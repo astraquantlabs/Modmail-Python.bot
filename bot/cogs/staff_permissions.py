@@ -31,7 +31,7 @@ class StaffPermissions(commands.Cog, name="Staff Permissions"):
             if role_ids is None:
                 description = "uses the existing Staff role"
             elif not role_ids:
-                description = "admins and server owner only"
+                description = "admins, server owner and configured bot owner only"
             else:
                 description = ", ".join(f"<@&{role_id}>" for role_id in role_ids)
             lines.append(f"**{category.title()}** — {description}")
@@ -53,7 +53,7 @@ class StaffPermissions(commands.Cog, name="Staff Permissions"):
         self.bot.store.save()
         await ctx.reply(
             f"✅ {category.title()} access is now limited to {role.mention}, "
-            "server administrators and the server owner. The legacy Staff role "
+            "server administrators, the server owner and configured bot owners. The legacy Staff role "
             "no longer grants this category unless it is added."
         )
 
@@ -99,7 +99,7 @@ class StaffPermissions(commands.Cog, name="Staff Permissions"):
         self.bot.store.save()
         await ctx.reply(
             f"✅ Removed {role.mention} from {category} access. "
-            "An empty list means only administrators and the server owner retain access."
+            "An empty list means only administrators, the server owner and configured bot owners retain access."
         )
 
     @staffperm.command(name="reset", description="Restore the legacy Staff role for a category.")
