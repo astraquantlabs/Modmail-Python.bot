@@ -1,0 +1,128 @@
+"""The bot class: loads every file in bot/cogs automatically."""
+from __future__ import annotations
+
+import logging
+import time
+from pathlib import Path
+from typing import Optional
+
+import aiohttp
+import discord
+from discord.ext import commands
+
+from bot.config import DATA_FILE, DISABLED_COGS, OWNER_IDS, PREFIX, SETUP_PREFIX
+from bot.store import Store
+from bot.utils.helpers import dm
+
+log = logging.getLogger("pydis")
+
+
+def get_prefix(bot, message):
+    if message.content.startswith(SETUP_PREFIX):
+        return SETUP_PREFIX
+    return commands.when_mentioned_or(PREFIX)(bot, message)
+
+
+class PyBot(commands.Bot):
+    def __init__(self):
+        intents = discord.Intents.default()
+        intents.members = True            # privileged: enable "Server Members Intent" in the Developer Portal
+        intents.message_content = True    # privileged: enable "Message Content Intent" in the Developer Portal
+        super().__init__(
+            command_prefix=get_prefix,
+            intents=intents,
+            help_command=None,
+            allowed_mentions=discord.AllowedMentions.none(),
+        )
+        self.store = Store(DATA_FILE)
+        self.session: Optional[aiohttp.ClientSession] = None
+        self.started_at = time.time()
+        self.suppressed_deletes: set[int] = set()   # message ids automod removed (so the message log skips them)
+        self.add_check(self._prefix_gate)
+
+    # ---- helpers used by every cog ---------------------------------------------------------
+    @staticmethod
+    async def _prefix_gate(ctx: commands.Context) -> bool:
+        """`$` works ONLY for the setup command, and the setup command works ONLY with `$`."""
+        return (ctx.prefix == SETUP_PREFIX) == (ctx.command is not None and ctx.command.name == "setup")
+
+    def settings(self, guild_id: int) -> dict:
+        return self.store.guild(guild_id)
+
+    def is_staff(self, m) -> bool:
+        if not isinstance(m, discord.Member):
+            return False
+        rid = self.settings(m.guild.id)["staff_role"]
+        return (m.id in OWNER_IDS or m.id == m.guild.owner_id or m.guild_permissions.administrator
+                or (rid is not None and any(r.id == rid for r in m.roles)))
+
+    def is_exempt(self, m) -> bool:
+        """Staff and the optional 'trusted' role skip automod."""
+        if self.is_staff(m):
+            return True
+        tid = self.settings(m.guild.id)["trusted_role"]
+        return tid is not None and any(r.id == tid for r in m.roles)
+
+    async def log_to(self, guild: discord.Guild, key: str, embed: discord.Embed = None, **kw) -> bool:
+        """Send to a configured log channel ('mod_log', 'msg_log', 'mm_log')."""
+        cid = self.settings(guild.id).get(key)
+        ch = guild.get_channel(cid) if cid else None
+        if ch is None:
+            return False
+        try:
+            await ch.send(embed=embed, **kw)
+            return True
+        except discord.HTTPException:
+            return False
+
+    async def notify_owner(self, text: str) -> None:
+        for oid in list(OWNER_IDS):
+            try:
+                u = self.get_user(oid) or await self.fetch_user(oid)
+            except discord.HTTPException:
+                continue
+            await dm(u, text)
+
+    # ---- lifecycle -------------------------------------------------------------------------
+    async def setup_hook(self):
+        self.session = aiohttp.ClientSession()
+        if not OWNER_IDS:
+            log.warning("OWNER_ID is not set in .env - only the server owner can use $setup")
+        for path in sorted((Path(__file__).parent / "cogs").glob("*.py")):
+            name = path.stem
+            if name.startswith("_") or name in DISABLED_COGS:
+                continue
+            try:
+                await self.load_extension(f"bot.cogs.{name}")
+                log.info("loaded cog: %s", name)
+            except Exception:
+                log.exception("failed to load cog: %s", name)
+        try:
+            await self.tree.sync()
+        except Exception:
+            log.exception("slash command sync failed")
+
+    async def close(self):
+        if self.session:
+            await self.session.close()
+        await super().close()
+
+    async def on_ready(self):
+        log.info("Logged in as %s (%s)", self.user, self.user.id)
+        await self.change_presence(activity=discord.Game(name=f"{PREFIX}help | DM for modmail"))
+
+    async def on_message(self, message: discord.Message):
+        if message.author.bot:
+            return
+        if message.guild is None:      # DMs belong to the modmail cog (it listens to on_message itself)
+            return
+        # Automod runs first; if it removed the message we don't run commands for it.
+        if message.guild and isinstance(message.author, discord.Member) and not self.is_exempt(message.author):
+            automod = self.get_cog("AutoMod")
+            if automod is not None:
+                try:
+                    if await automod.check(message):
+                        return
+                except Exception:
+                    log.exception("automod crashed on a message (message is let through)")
+        await self.process_commands(message)
