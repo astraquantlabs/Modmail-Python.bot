@@ -1,0 +1,102 @@
+import json
+
+from bot.store import Store
+
+
+def test_store_save_round_trips_existing_data(tmp_path):
+    path = tmp_path / "data.json"
+    store = Store(path)
+    store.d["cases"].append({"id": 1, "reason": "test"})
+
+    store.save()
+
+    assert json.loads(path.read_text(encoding="utf-8"))["cases"] == [
+        {"id": 1, "reason": "test"}
+    ]
+    assert not list(tmp_path.glob("*.tmp"))
+
+
+def test_store_preserves_corrupt_file_instead_of_overwriting_it(tmp_path):
+    path = tmp_path / "data.json"
+    original = '{"cases": [ this is not valid JSON'
+    path.write_text(original, encoding="utf-8")
+
+    store = Store(path)
+    backups = list(tmp_path.glob("data.json.corrupt-*"))
+
+    assert len(backups) == 1
+    assert backups[0].read_text(encoding="utf-8") == original
+    assert not path.exists()
+
+    store.d["cases"].append({"id": 1})
+    store.save()
+    assert json.loads(path.read_text(encoding="utf-8"))["cases"] == [{"id": 1}]
+    assert backups[0].read_text(encoding="utf-8") == original
+
+
+def test_store_rejects_non_object_json_and_preserves_it(tmp_path):
+    path = tmp_path / "data.json"
+    path.write_text('["unexpected", "list"]', encoding="utf-8")
+
+    Store(path)
+
+    backups = list(tmp_path.glob("data.json.corrupt-*"))
+    assert len(backups) == 1
+    assert backups[0].read_text(encoding="utf-8") == '["unexpected", "list"]'
+
+
+def test_store_preserves_data_with_invalid_known_collection_type(tmp_path):
+    path = tmp_path / "data.json"
+    original = json.dumps({"settings": [], "cases": [], "reminders": [], "jail": {},
+                           "mm_blocked": [], "afk": {}, "giveaways": {}})
+    path.write_text(original, encoding="utf-8")
+
+    Store(path)
+
+    backups = list(tmp_path.glob("data.json.corrupt-*"))
+    assert len(backups) == 1
+    assert backups[0].read_text(encoding="utf-8") == original
+    assert not path.exists()
+
+
+def test_guild_defaults_are_independent_between_servers(tmp_path):
+    store = Store(tmp_path / "data.json")
+
+    first = store.guild(100)
+    second = store.guild(200)
+    first["words"].append("example")
+    first["automod"]["links"] = False
+
+    assert second["words"] == []
+    assert second["automod"]["links"] is True
+
+
+def test_store_preserves_data_with_invalid_per_guild_settings(tmp_path):
+    path = tmp_path / "data.json"
+    original = json.dumps({"settings": {"42": {"automod": []}}})
+    path.write_text(original, encoding="utf-8")
+
+    Store(path)
+
+    backups = list(tmp_path.glob("data.json.corrupt-*"))
+    assert len(backups) == 1
+    assert backups[0].read_text(encoding="utf-8") == original
+
+
+def test_store_refuses_to_overwrite_corrupt_file_when_backup_fails(tmp_path, monkeypatch):
+    from pathlib import Path
+    import pytest
+
+    path = tmp_path / "data.json"
+    original = "not json"
+    path.write_text(original, encoding="utf-8")
+
+    def fail_replace(self, target):
+        raise OSError("simulated filesystem failure")
+
+    monkeypatch.setattr(Path, "replace", fail_replace)
+    store = Store(path)
+
+    with pytest.raises(RuntimeError, match="refusing to overwrite unreadable data file"):
+        store.save()
+    assert path.read_text(encoding="utf-8") == original
