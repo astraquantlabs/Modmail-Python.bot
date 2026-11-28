@@ -76,15 +76,37 @@ class AntiNuke(commands.Cog, name="AntiNuke"):
         if action == discord.AuditLogAction.bot_add:
             if bot_member is None or bot_member.id != target_id:
                 return
+
+            # A bot added by a server manager is not an unauthorised addition.
+            # Resolve the inviter before taking action; if their permissions
+            # cannot be verified, fail safely and alert the configured owner.
             try:
-                await guild.kick(bot_member, reason="Anti-nuke: unauthorised bot")
+                actor_member = guild.get_member(actor.id) or await guild.fetch_member(actor.id)
+            except discord.HTTPException:
+                await self.bot.notify_owner(
+                    f"⚠️ A bot (**{bot_member}**) was added to {guild.name}, but I could not "
+                    f"verify inviter **{actor}**. No automatic removal was attempted."
+                )
+                return
+
+            permissions = actor_member.guild_permissions
+            if permissions.administrator or permissions.manage_guild:
+                await self.bot.notify_owner(
+                    f"ℹ️ Bot **{bot_member}** was added to {guild.name} by authorised server "
+                    f"manager **{actor}**. No action was taken."
+                )
+                return
+
+            try:
+                await guild.kick(bot_member, reason="Anti-nuke: bot added by a non-manager")
             except discord.HTTPException:
                 await self.bot.notify_owner(
                     f"🛡️ Could not remove bot **{bot_member}** added by **{actor}** in {guild.name}."
                 )
                 return
             await self.bot.notify_owner(
-                f"🛡️ Kicked bot **{bot_member}** added by **{actor}** in {guild.name}."
+                f"🛡️ Kicked bot **{bot_member}** added by **{actor}** without Manage Server "
+                f"or Administrator in {guild.name}."
             )
             return
 

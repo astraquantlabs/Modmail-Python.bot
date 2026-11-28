@@ -58,7 +58,7 @@ The source channels need to be visible to the bot and the bot needs Read Message
 - Member and join events do not work: enable Server Members Intent in the Developer Portal.
 - Moderation action fails: check the bot's permission and role position; Discord does not allow bots to moderate members with equal or higher roles.
 - Modmail channel cannot be created: check Manage Channels and category permissions; run $setup as the server owner or configured bot owner.
-- Anti-nuke cannot identify an actor: grant View Audit Log. Discord audit-log events can be delayed; the bot deliberately avoids attributing an unrelated event when it cannot correlate the target.
+- Anti-nuke cannot identify an actor: grant View Audit Log. Discord audit-log events can be delayed; the bot deliberately avoids attributing an unrelated event when it cannot correlate the target. A newly added bot is removed only when its inviter is verified and lacks both Manage Server and Administrator. If the inviter cannot be verified, the bot alerts the configured owner and takes no automatic removal action.
 - A cog fails to load: read the startup log, verify dependencies, and check whether the cog was listed in DISABLED_COGS.
 
 ## Privacy and moderation transparency

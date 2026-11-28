@@ -1,0 +1,22 @@
+# Feature guide
+
+The bot keeps its existing prefix/slash command conventions and loads cogs from `bot/cogs/`. Features that are optional remain disabled or inactive until configured.
+
+## Core features
+
+- **Moderation:** shared moderation service, role-hierarchy checks, case history, warnings, timeouts, kick/ban, unban, jail/unjail and channel tools.
+- **Modmail:** private staff threads from member DMs, staff replies, anonymous replies, transcripts, blocking and legacy-thread migration.
+- **Automod:** configurable link, spam, mention, attachment, phishing, credential-leak, formatting, duplicate, caps, emoji and raid checks.
+- **Anti-nuke and raid guard:** audit-log-correlated destructive-action detection and join-flood protection.
+- **Community tools:** AFK, reminders, tags, welcome messages, giveaways, subscriptions and Python/developer lookup commands.
+- **Starboard (optional):** reaction-based message highlights. Configure it with `!starboard set #channel 3 ⭐`; disable it with `!starboard disable`.
+
+## Compatibility and deployment
+
+- Python package layout and existing cogs are retained.
+- JSON remains the default storage backend; no database server is required.
+- Existing legacy settings and Modmail channel-topic metadata remain readable.
+- Optional cogs can be skipped with `DISABLED_COGS`.
+- The bot is intended to run as one process against one persistent data file.
+
+See [OPERATIONS.md](OPERATIONS.md) for deployment, permissions, backups, privacy and troubleshooting.

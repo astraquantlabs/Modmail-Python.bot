@@ -118,3 +118,92 @@ def test_audit_log_retries_do_not_hold_the_shared_bookkeeping_lock():
         assert len(cog.log[(guild.id, 123)]) == 1
 
     asyncio.run(go())
+
+
+def test_bot_add_by_authorised_server_manager_is_not_kicked():
+    async def go():
+        from unittest.mock import AsyncMock
+
+        actor = SimpleNamespace(id=123)
+        entry = SimpleNamespace(id=77, user=actor)
+        bot = SimpleNamespace(user=SimpleNamespace(id=999), notify_owner=AsyncMock())
+        cog = AntiNuke(bot)
+        cog._matching_entry = AsyncMock(return_value=entry)
+
+        authorised = SimpleNamespace(
+            guild_permissions=SimpleNamespace(administrator=False, manage_guild=True)
+        )
+        guild = SimpleNamespace(
+            id=10, owner_id=1, name="test",
+            me=SimpleNamespace(guild_permissions=SimpleNamespace(view_audit_log=True)),
+            get_member=lambda _uid: authorised,
+            kick=AsyncMock(),
+        )
+        member = SimpleNamespace(id=456, bot=True)
+
+        await cog.guard(guild, discord.AuditLogAction.bot_add, 456, bot_member=member)
+
+        guild.kick.assert_not_awaited()
+        bot.notify_owner.assert_awaited_once()
+
+    asyncio.run(go())
+
+
+def test_bot_add_is_not_automatically_removed_when_inviter_cannot_be_verified():
+    async def go():
+        from unittest.mock import AsyncMock
+
+        actor = SimpleNamespace(id=123)
+        entry = SimpleNamespace(id=78, user=actor)
+        bot = SimpleNamespace(user=SimpleNamespace(id=999), notify_owner=AsyncMock())
+        cog = AntiNuke(bot)
+        cog._matching_entry = AsyncMock(return_value=entry)
+
+        async def fail_fetch(_uid):
+            raise discord.NotFound(response=None, message="member not found")
+
+        guild = SimpleNamespace(
+            id=10, owner_id=1, name="test",
+            me=SimpleNamespace(guild_permissions=SimpleNamespace(view_audit_log=True)),
+            get_member=lambda _uid: None,
+            fetch_member=fail_fetch,
+            kick=AsyncMock(),
+        )
+        member = SimpleNamespace(id=456, bot=True)
+
+        await cog.guard(guild, discord.AuditLogAction.bot_add, 456, bot_member=member)
+
+        guild.kick.assert_not_awaited()
+        bot.notify_owner.assert_awaited_once()
+
+    asyncio.run(go())
+
+
+def test_bot_add_by_non_manager_is_removed():
+    async def go():
+        from unittest.mock import AsyncMock
+
+        actor = SimpleNamespace(id=123)
+        entry = SimpleNamespace(id=79, user=actor)
+        bot = SimpleNamespace(user=SimpleNamespace(id=999), notify_owner=AsyncMock())
+        cog = AntiNuke(bot)
+        cog._matching_entry = AsyncMock(return_value=entry)
+
+        inviter = SimpleNamespace(
+            guild_permissions=SimpleNamespace(administrator=False, manage_guild=False)
+        )
+        guild = SimpleNamespace(
+            id=10, owner_id=1, name="test",
+            me=SimpleNamespace(guild_permissions=SimpleNamespace(view_audit_log=True)),
+            get_member=lambda _uid: inviter,
+            kick=AsyncMock(),
+        )
+        member = SimpleNamespace(id=456, bot=True)
+
+        await cog.guard(guild, discord.AuditLogAction.bot_add, 456, bot_member=member)
+
+        guild.kick.assert_awaited_once_with(
+            member, reason="Anti-nuke: bot added by a non-manager"
+        )
+
+    asyncio.run(go())
