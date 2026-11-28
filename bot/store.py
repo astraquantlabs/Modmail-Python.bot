@@ -108,6 +108,8 @@ class Store:
                     raise ValueError(f"staff_permissions for guild {guild_id!r} must map categories to role ID lists")
                 if any(type(role_id) is not int or role_id <= 0 for role_id in role_ids):
                     raise ValueError(f"staff_permissions for guild {guild_id!r} contains an invalid role ID")
+                if len(role_ids) != len(set(role_ids)):
+                    raise ValueError(f"staff_permissions for guild {guild_id!r} contains duplicate role IDs")
             scalar_types = {"starboard_channel": (int, type(None)),
                             "starboard_emoji": str, "starboard_threshold": int,
                             "suggestion_channel": (int, type(None))}
