@@ -196,19 +196,19 @@ class Modmail(commands.Cog, name="Modmail"):
 
     @commands.command(name="reply", aliases=["r"], description="Reply to the user in this modmail thread")
     @commands.guild_only()
-    @staff_only()
+    @staff_only("modmail")
     async def reply_cmd(self, ctx, *, message: str):
         await self._reply(ctx, message, anon=False)
 
     @commands.command(name="areply", description="Reply anonymously in this modmail thread")
     @commands.guild_only()
-    @staff_only()
+    @staff_only("modmail")
     async def areply_cmd(self, ctx, *, message: str):
         await self._reply(ctx, message, anon=True)
 
     @commands.command(name="close", description="Close this modmail thread and save a transcript")
     @commands.guild_only()
-    @staff_only()
+    @staff_only("modmail")
     async def close_cmd(self, ctx, *, reason: Optional[str] = None):
         uid = thread_user(ctx.channel, self.bot)
         if uid is None:
@@ -237,7 +237,7 @@ class Modmail(commands.Cog, name="Modmail"):
 
     @commands.command(description="Block a user from using modmail (or the thread's user if you leave it empty)")
     @commands.guild_only()
-    @staff_only()
+    @staff_only("modmail")
     async def block(self, ctx, user: Optional[discord.User] = None):
         uid = user.id if user else thread_user(ctx.channel, self.bot)
         if uid is None:
@@ -252,7 +252,7 @@ class Modmail(commands.Cog, name="Modmail"):
 
     @commands.command(description="Let a blocked user use modmail again")
     @commands.guild_only()
-    @staff_only()
+    @staff_only("modmail")
     async def unblock(self, ctx, user: discord.User):
         if user.id in self.bot.store.d["mm_blocked"]:
             self.bot.store.d["mm_blocked"].remove(user.id)
@@ -264,7 +264,7 @@ class Modmail(commands.Cog, name="Modmail"):
 
     @commands.command(description="Open a modmail thread with a member")
     @commands.guild_only()
-    @staff_only()
+    @staff_only("modmail")
     async def contact(self, ctx, member: discord.Member):
         if not self.category(ctx.guild):
             return await ctx.reply("Modmail isn't set up. Owner: use `$setup`.", ephemeral=True)
