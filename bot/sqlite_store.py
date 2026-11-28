@@ -61,10 +61,15 @@ class SQLiteStore(Store):
                     ) from exc
                 self.d.update(loaded)
             elif legacy_path is not None and Path(legacy_path).exists():
-                # Store handles legacy single-file migrations and preserves
-                # corrupt JSON as a timestamped backup. Never delete the source.
-                legacy = Store(Path(legacy_path))
-                self.d.update(legacy.d)
+                # Load and validate directly rather than constructing Store:
+                # Store performs an in-place legacy-format migration on disk.
+                # This import must leave the original JSON file byte-for-byte intact.
+                with Path(legacy_path).open(encoding="utf-8") as source:
+                    legacy_data = json.load(source)
+                if not isinstance(legacy_data, dict):
+                    raise ValueError("legacy JSON state root must be an object")
+                self._validate_loaded_data(legacy_data)
+                self.d.update(legacy_data)
 
             self._migrate_old_format()
             if row is None:
