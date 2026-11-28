@@ -33,7 +33,7 @@ This section explains how to create the Discord bot application, install the pro
 
 ### Requirements
 
-- Python 3.10 or newer; Python 3.11 or 3.12 is recommended.
+- Python 3.10–3.14; use a version supported by your hosting provider.
 - A Discord account allowed to create applications and add bots to your server.
 - Access to a terminal or a Python hosting panel.
 
