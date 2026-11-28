@@ -50,3 +50,15 @@ def test_matching_entry_ignores_stale_audit_entries():
     ))
 
     assert result is None
+
+def test_matching_entry_does_not_count_an_audit_entry_twice():
+    cog = AntiNuke(SimpleNamespace())
+    cog.seen.append(2)
+    guild = AuditGuild([AuditEntry(2, 456)])
+
+    result = asyncio.run(cog._matching_entry(
+        guild, discord.AuditLogAction.channel_delete, target_id=456
+    ))
+
+    assert result is None
+
