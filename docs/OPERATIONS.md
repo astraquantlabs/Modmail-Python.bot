@@ -41,6 +41,20 @@ If the JSON file is invalid, the bot attempts to preserve it as <filename>.corru
 
 Use one bot process per data file/database. Both backends retain the existing in-memory state-dictionary interface and are intended for one bot process. SQLite transactions protect snapshot commits, but this is not a multi-process application architecture or a row-level ORM.
 
+## Granular staff permissions
+
+By default, existing staff-role behavior is unchanged. A member with Manage Server can configure separate access roles for moderation, modmail, automod and community commands:
+
+```text
+!staffperm
+!staffperm set moderation @Moderators
+!staffperm add moderation @SeniorModerators
+!staffperm remove moderation @Moderators
+!staffperm reset moderation
+```
+
+Setting a category replaces its legacy Staff-role fallback: only configured roles, server administrators and the server owner can use that category. An empty configured list denies ordinary staff access. Resetting the category restores the original global Staff-role behavior. Configure these permissions carefully to avoid locking staff out.
+
 ## Optional starboard
 
 The starboard is disabled until configured by a member with Manage Server:
