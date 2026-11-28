@@ -175,7 +175,7 @@ class BasePanel(discord.ui.View):
         self.bot, self.target_id = bot, target_id
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
-        if not self.bot.is_staff(interaction.user):
+        if not self.bot.has_staff_permission(interaction.user, "moderation"):
             await interaction.response.send_message("Staff only.", ephemeral=True)
             return False
         return True
@@ -324,7 +324,7 @@ class Moderation(commands.Cog, name="Moderation"):
     @app_commands.describe(user="Member or user to moderate. Leave empty for channel tools (clear, slowmode, say).")
     @app_commands.default_permissions(moderate_members=True)
     @commands.guild_only()
-    @staff_only()
+    @staff_only("moderation")
     async def mod_cmd(self, ctx, user: Optional[discord.User] = None):
         if user is None:
             e = E("Channel tools", f"Tools for {ctx.channel.mention}. To moderate someone use `/mod @user`.", color=ORANGE)

@@ -10,8 +10,11 @@ import aiohttp
 import discord
 from discord.ext import commands
 
-from bot.config import DATA_FILE, DISABLED_COGS, OWNER_IDS, PREFIX, SETUP_PREFIX
+from bot.config import (DATA_FILE, DISABLED_COGS, OWNER_IDS, PREFIX, SETUP_PREFIX,
+                        SQLITE_FILE, STORAGE_BACKEND)
 from bot.store import Store
+from bot.sqlite_store import SQLiteStore
+from bot.services.staff_permissions import role_has_permission
 from bot.utils.helpers import dm
 
 log = logging.getLogger("pydis")
@@ -34,7 +37,12 @@ class PyBot(commands.Bot):
             help_command=None,
             allowed_mentions=discord.AllowedMentions.none(),
         )
-        self.store = Store(DATA_FILE)
+        if STORAGE_BACKEND == "json":
+            self.store = Store(DATA_FILE)
+        elif STORAGE_BACKEND == "sqlite":
+            self.store = SQLiteStore(SQLITE_FILE, legacy_path=DATA_FILE)
+        else:
+            raise ValueError("STORAGE_BACKEND must be either 'json' or 'sqlite'")
         self.session: Optional[aiohttp.ClientSession] = None
         self.started_at = time.time()
         self.suppressed_deletes: set[int] = set()   # message ids automod removed (so the message log skips them)
@@ -55,6 +63,21 @@ class PyBot(commands.Bot):
         rid = self.settings(m.guild.id)["staff_role"]
         return (m.id in OWNER_IDS or m.id == m.guild.owner_id or m.guild_permissions.administrator
                 or (rid is not None and any(r.id == rid for r in m.roles)))
+
+    def has_staff_permission(self, m, category: str) -> bool:
+        """Check a category override, falling back to the legacy staff role.
+
+        Server owners, administrators and configured bot owners always retain
+        access. An explicitly configured empty role list denies ordinary staff.
+        """
+        if not isinstance(m, discord.Member):
+            return False
+        if m.id in OWNER_IDS or m.id == m.guild.owner_id or m.guild_permissions.administrator:
+            return True
+        allowed_roles = self.settings(m.guild.id)["staff_permissions"].get(category)
+        if allowed_roles is None:
+            return self.is_staff(m)
+        return role_has_permission((role.id for role in m.roles), allowed_roles)
 
     def is_exempt(self, m) -> bool:
         """Staff and the optional 'trusted' role skip automod."""
@@ -103,9 +126,14 @@ class PyBot(commands.Bot):
             log.exception("slash command sync failed")
 
     async def close(self):
-        if self.session:
-            await self.session.close()
-        await super().close()
+        try:
+            if self.session:
+                await self.session.close()
+            await super().close()
+        finally:
+            close_store = getattr(self.store, "close", None)
+            if close_store is not None:
+                close_store()
 
     async def on_ready(self):
         log.info("Logged in as %s (%s)", self.user, self.user.id)

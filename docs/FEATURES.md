@@ -13,11 +13,12 @@ The bot keeps its existing prefix/slash command conventions and loads cogs from 
 - **Polls:** create reaction polls with 2–5 unique options using `!poll question | option 1 | option 2` or `/poll`.
 - **Suggestion inbox:** members submit ideas with `!suggest` or `/suggest`; managers configure the destination with `!suggestions set #channel`.
 - **Self-assignable roles:** managers allowlist roles with `!selfroles add @role`; members opt in/out with `!iam @role` and `!iamnot @role`. Role hierarchy and integration-managed roles are checked.
+- **Granular staff permissions:** managers can configure separate role allowlists for moderation, modmail, automod and community commands using `!staffperm`, `!staffperm set`, `!staffperm add`, `!staffperm remove` and `!staffperm reset`. Unconfigured categories preserve the existing Staff-role behavior; server owners and administrators always retain access.
 
 ## Compatibility and deployment
 
 - Python package layout and existing cogs are retained.
-- JSON remains the default storage backend; no database server is required.
+- JSON remains the default storage backend; no database server is required. An optional SQLite backend uses the Python standard library, WAL journaling and transactional snapshot writes. Set STORAGE_BACKEND=sqlite to enable it; first startup imports DATA_FILE without deleting or changing the original JSON file. Both backends currently target one bot process and preserve the existing state-dictionary API.
 - Existing legacy settings and Modmail channel-topic metadata remain readable.
 - Optional cogs can be skipped with `DISABLED_COGS`.
 - The bot is intended to run as one process against one persistent data file.

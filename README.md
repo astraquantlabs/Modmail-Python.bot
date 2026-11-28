@@ -33,7 +33,7 @@ This section explains how to create the Discord bot application, install the pro
 
 ### Requirements
 
-- Python 3.10 or newer; Python 3.11 or 3.12 is recommended.
+- Python 3.10–3.14; use a version supported by your hosting provider.
 - A Discord account allowed to create applications and add bots to your server.
 - Access to a terminal or a Python hosting panel.
 
@@ -76,7 +76,7 @@ OWNER_ID=123456789012345678
 DATA_FILE=data/pydis_data.json
 ```
 
-Optional variables such as INVITE, APPEAL_URL, DISABLED_COGS, SHUTDOWN_AFTER_HOURS, and HOSTING_URL are explained in .env.example.
+Optional variables such as INVITE, APPEAL_URL, DISABLED_COGS, SHUTDOWN_AFTER_HOURS, HOSTING_URL, STORAGE_BACKEND, and SQLITE_FILE are explained in .env.example. JSON remains the default. To opt into SQLite, set STORAGE_BACKEND=sqlite; on first startup, the bot imports DATA_FILE into SQLITE_FILE without deleting or modifying the original JSON file.
 
 ### 4. Install and start
 
@@ -116,6 +116,7 @@ Other common staff workflows:
 - **!raidmode** — enable raid protection when needed.
 - **!giveaway** — use the giveaway command group and its subcommands.
 - **!welcomemsg** — manage the welcome message after choosing a welcome channel in $setup.
+- **!staffperm** — configure separate staff roles for moderation, modmail, automod and community tools (Manage Server required).
 - **!reply**, **!areply**, **!close**, **!block**, **!unblock**, and **!contact** — modmail staff commands.
 
 Use !help or /help in Discord for the live command syntax and permission requirements. Some commands are staff-only or owner-only.
@@ -142,7 +143,7 @@ Use !help or /help in Discord for the live command syntax and permission require
 
 ### Storage, backups and troubleshooting
 
-This version uses JSON file storage, not SQLite or PostgreSQL. The default file is data/pydis_data.json; change it with DATA_FILE. It stores server settings, moderation cases, reminders, jail state, blocked modmail users, AFK data, and giveaways.
+JSON remains the default storage backend. The default file is data/pydis_data.json; change it with DATA_FILE. For an optional SQLite backend, set STORAGE_BACKEND=sqlite and SQLITE_FILE=data/pydis_data.sqlite3. On first SQLite startup, the bot imports the existing DATA_FILE when present and leaves that JSON file untouched as a rollback copy. Both backends store server settings, moderation cases, reminders, jail state, blocked modmail users, AFK data, and giveaways.
 
 To back up data, stop the bot and copy the configured data file to a private location. To restore it, stop the bot and put the backup back at the configured path. Do not edit the data file while the bot is running.
 

@@ -1,6 +1,7 @@
 """Tiny JSON-file storage with atomic writes (no database needed)."""
 from __future__ import annotations
 
+import copy
 import json
 import logging
 import os
@@ -22,7 +23,7 @@ GUILD_DEFAULTS = {
     "automod": {f: True for f in AUTOMOD_FEATURES},
     "link_allow": [], "words": [], "perm_warned": [],
     "starboard_channel": None, "starboard_emoji": "⭐", "starboard_threshold": 3,
-    "starboard_posts": {},
+    "starboard_posts": {}, "suggestion_channel": None, "self_roles": [], "staff_permissions": {},
 }
 
 
@@ -89,6 +90,8 @@ class Store:
             "words": list,
             "perm_warned": list,
             "starboard_posts": dict,
+            "self_roles": list,
+            "staff_permissions": dict,
         }
         for guild_id, guild_settings in settings.items():
             if not isinstance(guild_settings, dict):
@@ -99,11 +102,27 @@ class Store:
                         f"settings field {key!r} for guild {guild_id!r} "
                         f"must be {expected_type.__name__}"
                     )
+            staff_permissions = guild_settings.get("staff_permissions", {})
+            for category, role_ids in staff_permissions.items():
+                if not isinstance(category, str) or not isinstance(role_ids, list):
+                    raise ValueError(f"staff_permissions for guild {guild_id!r} must map categories to role ID lists")
+                if any(type(role_id) is not int or role_id <= 0 for role_id in role_ids):
+                    raise ValueError(f"staff_permissions for guild {guild_id!r} contains an invalid role ID")
+                if len(role_ids) != len(set(role_ids)):
+                    raise ValueError(f"staff_permissions for guild {guild_id!r} contains duplicate role IDs")
             scalar_types = {"starboard_channel": (int, type(None)),
-                            "starboard_emoji": str, "starboard_threshold": int}
+                            "starboard_emoji": str, "starboard_threshold": int,
+                            "suggestion_channel": (int, type(None))}
             for key, expected_type in scalar_types.items():
-                if key in guild_settings and not isinstance(guild_settings[key], expected_type):
-                    raise ValueError(f"settings field {key!r} for guild {guild_id!r} has an invalid type")
+                value = guild_settings.get(key)
+                if key in guild_settings:
+                    valid_type = type(value) in expected_type if isinstance(expected_type, tuple) else type(value) is expected_type
+                    if not valid_type:
+                        raise ValueError(f"settings field {key!r} for guild {guild_id!r} has an invalid type")
+                if key in guild_settings and key in {"starboard_channel", "suggestion_channel"} and value is not None and value <= 0:
+                    raise ValueError(f"settings field {key!r} for guild {guild_id!r} must be a positive ID")
+            if "starboard_threshold" in guild_settings and not 1 <= guild_settings["starboard_threshold"] <= 50:
+                raise ValueError(f"starboard_threshold for guild {guild_id!r} must be between 1 and 50")
 
     def _migrate_old_format(self) -> None:
         """Understands the data file written by the old single-file app.py."""
@@ -121,14 +140,15 @@ class Store:
         self.save()
 
     def guild(self, guild_id) -> dict:
-        """Per-guild settings, with defaults filled in."""
-        s = self.d["settings"].setdefault(str(guild_id), {})
-        for k, v in GUILD_DEFAULTS.items():
-            if k not in s:
-                s[k] = json.loads(json.dumps(v))
-        for k, v in GUILD_DEFAULTS["automod"].items():
-            s["automod"].setdefault(k, v)
-        return s
+        """Per-guild settings, with independent defaults filled in safely."""
+        with self._lock:
+            s = self.d["settings"].setdefault(str(guild_id), {})
+            for k, v in GUILD_DEFAULTS.items():
+                if k not in s:
+                    s[k] = copy.deepcopy(v)
+            for k, v in GUILD_DEFAULTS["automod"].items():
+                s["automod"].setdefault(k, v)
+            return s
 
     def save(self) -> None:
         """Atomically persist data without sharing a fixed temporary filename.

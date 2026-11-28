@@ -138,3 +138,76 @@ def test_store_preserves_invalid_starboard_settings(tmp_path):
     backups = list(tmp_path.glob("data.json.corrupt-*"))
     assert len(backups) == 1
     assert backups[0].read_text(encoding="utf-8") == original
+
+
+def test_new_community_settings_have_independent_defaults(tmp_path):
+    store = Store(tmp_path / "data.json")
+    first = store.guild(100)
+    second = store.guild(200)
+
+    first["self_roles"].append(123)
+
+    assert first["suggestion_channel"] is None
+    assert second["self_roles"] == []
+
+
+def test_store_rejects_boolean_and_out_of_range_starboard_thresholds(tmp_path):
+    for index, threshold in enumerate((True, 0, 51)):
+        path = tmp_path / f"invalid-{index}.json"
+        original = json.dumps({"settings": {"42": {"starboard_threshold": threshold}}})
+        path.write_text(original, encoding="utf-8")
+
+        Store(path)
+
+        backups = list(tmp_path.glob(f"{path.name}.corrupt-*"))
+        assert len(backups) == 1
+        assert backups[0].read_text(encoding="utf-8") == original
+
+
+def test_store_rejects_boolean_channel_ids(tmp_path):
+    path = tmp_path / "invalid-channel.json"
+    original = json.dumps({"settings": {"42": {"starboard_channel": True}}})
+    path.write_text(original, encoding="utf-8")
+
+    Store(path)
+
+    backups = list(tmp_path.glob("invalid-channel.json.corrupt-*"))
+    assert len(backups) == 1
+    assert backups[0].read_text(encoding="utf-8") == original
+
+
+def test_guild_initialization_is_safe_for_concurrent_callers(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+
+    store = Store(tmp_path / "data.json")
+    with ThreadPoolExecutor(max_workers=12) as pool:
+        settings = list(pool.map(store.guild, [42] * 100))
+
+    assert all(item is settings[0] for item in settings)
+    assert settings[0]["automod"]["links"] is True
+    assert settings[0]["self_roles"] == []
+
+
+def test_staff_permission_defaults_are_independent_per_guild(tmp_path):
+    store = Store(tmp_path / "data.json")
+    first = store.guild(1)
+    second = store.guild(2)
+
+    first["staff_permissions"]["moderation"] = [123]
+
+    assert second["staff_permissions"] == {}
+
+
+def test_store_preserves_invalid_staff_permission_role_ids(tmp_path):
+    for index, role_ids in enumerate(([0], [-1], [True], ["123"], [123, 123])):
+        path = tmp_path / f"invalid-staff-{index}.json"
+        original = json.dumps({
+            "settings": {"42": {"staff_permissions": {"moderation": role_ids}}}
+        })
+        path.write_text(original, encoding="utf-8")
+
+        Store(path)
+
+        backups = list(tmp_path.glob(f"{path.name}.corrupt-*"))
+        assert len(backups) == 1
+        assert backups[0].read_text(encoding="utf-8") == original
