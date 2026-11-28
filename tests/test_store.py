@@ -174,3 +174,15 @@ def test_store_rejects_boolean_channel_ids(tmp_path):
     backups = list(tmp_path.glob("invalid-channel.json.corrupt-*"))
     assert len(backups) == 1
     assert backups[0].read_text(encoding="utf-8") == original
+
+
+def test_guild_initialization_is_safe_for_concurrent_callers(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+
+    store = Store(tmp_path / "data.json")
+    with ThreadPoolExecutor(max_workers=12) as pool:
+        settings = list(pool.map(store.guild, [42] * 100))
+
+    assert all(item is settings[0] for item in settings)
+    assert settings[0]["automod"]["links"] is True
+    assert settings[0]["self_roles"] == []
