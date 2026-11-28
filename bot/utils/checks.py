@@ -13,11 +13,14 @@ class NotBotOwner(commands.CheckFailure):
     pass
 
 
-def staff_only():
-    """Command check: server staff (staff role, admins, server owner, bot owner)."""
+def staff_only(permission: str | None = None):
+    """Require legacy staff access or a configured category-specific role."""
     async def predicate(ctx: commands.Context) -> bool:
-        if not ctx.bot.is_staff(ctx.author):
-            raise NotStaff("Staff only.")
+        allowed = (ctx.bot.has_staff_permission(ctx.author, permission)
+                   if permission else ctx.bot.is_staff(ctx.author))
+        if not allowed:
+            label = f"{permission.title()} staff only." if permission else "Staff only."
+            raise NotStaff(label)
         return True
     return commands.check(predicate)
 
