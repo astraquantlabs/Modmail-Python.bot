@@ -13,6 +13,7 @@ The bot keeps its existing prefix/slash command conventions and loads cogs from 
 - **Polls:** create reaction polls with 2–5 unique options using `!poll question | option 1 | option 2` or `/poll`.
 - **Suggestion inbox:** members submit ideas with `!suggest` or `/suggest`; managers configure the destination with `!suggestions set #channel`.
 - **Self-assignable roles:** managers allowlist roles with `!selfroles add @role`; members opt in/out with `!iam @role` and `!iamnot @role`. Role hierarchy and integration-managed roles are checked.
+- **Granular staff permissions:** managers can configure separate role allowlists for moderation, modmail, automod and community commands using `!staffperm`, `!staffperm set`, `!staffperm add`, `!staffperm remove` and `!staffperm reset`. Unconfigured categories preserve the existing Staff-role behavior; server owners and administrators always retain access.
 
 ## Compatibility and deployment
 
