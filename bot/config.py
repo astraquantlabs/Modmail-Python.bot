@@ -58,6 +58,10 @@ APPEAL_URL = os.getenv("APPEAL_URL", "")
 DATA_FILE = Path(os.getenv("DATA_FILE", "data/pydis_data.json"))
 if not DATA_FILE.is_absolute():
     DATA_FILE = ROOT / DATA_FILE
+STORAGE_BACKEND = os.getenv("STORAGE_BACKEND", "json").strip().lower()
+SQLITE_FILE = Path(os.getenv("SQLITE_FILE", "data/pydis_data.sqlite3"))
+if not SQLITE_FILE.is_absolute():
+    SQLITE_FILE = ROOT / SQLITE_FILE
 DISABLED_COGS = {c.strip() for c in os.getenv("DISABLED_COGS", "").split(",") if c.strip()}
 SHUTDOWN_AFTER_HOURS = _int("SHUTDOWN_AFTER_HOURS", 0)
 HOSTING_URL = os.getenv("HOSTING_URL", "")
