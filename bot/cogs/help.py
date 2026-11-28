@@ -35,47 +35,53 @@ def _line(cmd: commands.Command, slash: bool) -> str:
 
 
 def build_pages(bot: commands.Bot, is_owner: bool) -> list[discord.Embed]:
-    fields: list[tuple[str, str]] = []
-    for name, cog in sorted(bot.cogs.items()):
-        if name in OWNER_ONLY_COGS and not is_owner:
-            continue
-        lines = []
-        for cmd in cog.get_commands():
-            if cmd.hidden and name not in OWNER_ONLY_COGS:
-                continue
-            for c in _flatten(cmd):
-                lines.append(_line(c, slash=isinstance(c, commands.HybridCommand)))
-        if not lines:
-            continue
-        chunk, size, part = [], 0, 1
-        for ln in lines:
-            if size + len(ln) > 950 and chunk:
-                fields.append((name if part == 1 else f"{name} (cont.)", "\n".join(chunk)))
-                chunk, size, part = [], 0, part + 1
-            chunk.append(ln)
-            size += len(ln) + 1
-        if chunk:
-            fields.append((name if part == 1 else f"{name} (cont.)", "\n".join(chunk)))
-
-    pages, cur, size = [], [], 0
-    for f in fields:
-        if cur and (len(cur) >= 5 or size + len(f[1]) > 3800):
-            pages.append(cur)
-            cur, size = [], 0
-        cur.append(f)
-        size += len(f[1])
-    if cur:
-        pages.append(cur)
+    """Build exactly three role-based help pages: public, staff, and owner."""
+    staff_cogs = {"Moderation", "Modmail", "AutoMod", "RaidGuard", "Giveaway", "Welcome"}
+    categories = [
+        ("🌐 Public Commands", lambda name: name not in staff_cogs and name not in OWNER_ONLY_COGS),
+        ("🛡️ Staff Commands", lambda name: name in staff_cogs),
+        ("👑 Owner Commands", lambda name: name in OWNER_ONLY_COGS),
+    ]
 
     embeds = []
-    for i, page in enumerate(pages, 1):
+    for title, belongs in categories:
         e = discord.Embed(color=COLOR)
-        e.set_author(name="❓ Command Help")
-        for n, v in page:
-            e.add_field(name=n, value=v, inline=False)
-        e.set_footer(text=f"Page {i}/{len(pages)} • /name = slash command, {PREFIX}name = prefix command")
+        e.set_author(name=f"❓ Command Help • {title}")
+        field_count = 0
+        for name, cog in sorted(bot.cogs.items()):
+            if not belongs(name):
+                continue
+            if name in OWNER_ONLY_COGS and not is_owner:
+                continue
+
+            lines = []
+            for cmd in cog.get_commands():
+                if cmd.hidden and name not in OWNER_ONLY_COGS:
+                    continue
+                for command in _flatten(cmd):
+                    lines.append(_line(command, slash=isinstance(command, commands.HybridCommand)))
+
+            chunk, size, part = [], 0, 1
+            for line in lines:
+                if size + len(line) > 950 and chunk:
+                    field_name = name if part == 1 else f"{name} (cont.)"
+                    e.add_field(name=field_name, value="\\n".join(chunk), inline=False)
+                    field_count += 1
+                    chunk, size, part = [], 0, part + 1
+                chunk.append(line)
+                size += len(line) + 1
+            if chunk:
+                field_name = name if part == 1 else f"{name} (cont.)"
+                e.add_field(name=field_name, value="\\n".join(chunk), inline=False)
+                field_count += 1
+
+        if field_count == 0:
+            e.description = "No commands in this category."
+        e.set_footer(text=f"Page {len(embeds) + 1}/3 • Use the buttons to switch categories.")
         embeds.append(e)
-    return embeds or [E("Help", "No commands loaded.")]
+
+    return embeds
+
 
 
 class HelpView(discord.ui.View):
