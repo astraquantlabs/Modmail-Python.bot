@@ -65,14 +65,14 @@ def build_pages(bot: commands.Bot, is_owner: bool) -> list[discord.Embed]:
             for line in lines:
                 if size + len(line) > 950 and chunk:
                     field_name = name if part == 1 else f"{name} (cont.)"
-                    e.add_field(name=field_name, value="\\n".join(chunk), inline=False)
+                    e.add_field(name=field_name, value="\n".join(chunk), inline=False)
                     field_count += 1
                     chunk, size, part = [], 0, part + 1
                 chunk.append(line)
                 size += len(line) + 1
             if chunk:
                 field_name = name if part == 1 else f"{name} (cont.)"
-                e.add_field(name=field_name, value="\\n".join(chunk), inline=False)
+                e.add_field(name=field_name, value="\n".join(chunk), inline=False)
                 field_count += 1
 
         if field_count == 0:
