@@ -116,6 +116,7 @@ Other common staff workflows:
 - **!raidmode** — enable raid protection when needed.
 - **!giveaway** — use the giveaway command group and its subcommands.
 - **!welcomemsg** — manage the welcome message after choosing a welcome channel in $setup.
+- **!staffperm** — configure separate staff roles for moderation, modmail, automod and community tools (Manage Server required).
 - **!reply**, **!areply**, **!close**, **!block**, **!unblock**, and **!contact** — modmail staff commands.
 
 Use !help or /help in Discord for the live command syntax and permission requirements. Some commands are staff-only or owner-only.
