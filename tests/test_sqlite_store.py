@@ -85,3 +85,23 @@ def test_sqlite_store_uses_wal_journal_mode(tmp_path):
     mode = store._connection.execute("PRAGMA journal_mode").fetchone()[0]
     assert mode.lower() == "wal"
     store.close()
+
+def test_sqlite_store_imports_legacy_single_file_format_without_changing_json(tmp_path):
+    legacy_path = tmp_path / "legacy.json"
+    database_path = tmp_path / "bot.sqlite3"
+    original = json.dumps({
+        "staff_role": {"42": 123},
+        "modmail": {"guild": 42, "category": 456, "log": 789},
+        "sub_roles": {"42": [321]},
+    })
+    legacy_path.write_text(original, encoding="utf-8")
+
+    store = SQLiteStore(database_path, legacy_path=legacy_path)
+
+    settings = store.guild(42)
+    assert settings["staff_role"] == 123
+    assert settings["mm_category"] == 456
+    assert settings["mm_log"] == 789
+    assert settings["subs"] == [321]
+    assert legacy_path.read_text(encoding="utf-8") == original
+    store.close()
