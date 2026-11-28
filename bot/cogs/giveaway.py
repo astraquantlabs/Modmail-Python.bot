@@ -81,7 +81,7 @@ class Giveaway(commands.Cog, name="Giveaway"):
 
     @commands.group(name="giveaway", invoke_without_command=True, description="List active giveaways")
     @commands.guild_only()
-    @staff_only()
+    @staff_only("community")
     async def giveaway(self, ctx):
         act = [(m, g) for m, g in self.data.items() if g["guild"] == ctx.guild.id and not g["ended"]]
         if not act:
@@ -91,7 +91,7 @@ class Giveaway(commands.Cog, name="Giveaway"):
 
     @giveaway.command(name="start", description="Start a giveaway, e.g. start 1h 1 Nitro")
     @commands.guild_only()
-    @staff_only()
+    @staff_only("community")
     async def start(self, ctx, duration: str, winners: commands.Range[int, 1, 20], *, prize: str):
         secs = parse_duration(duration)
         if not secs or not 10 <= secs <= 30 * 86400:
@@ -106,7 +106,7 @@ class Giveaway(commands.Cog, name="Giveaway"):
 
     @giveaway.command(name="end", description="End a giveaway now (give the giveaway message ID)")
     @commands.guild_only()
-    @staff_only()
+    @staff_only("community")
     async def end(self, ctx, message_id: str):
         gw = self.data.get(message_id)
         if not gw or gw["guild"] != ctx.guild.id or gw["ended"]:
@@ -115,7 +115,7 @@ class Giveaway(commands.Cog, name="Giveaway"):
 
     @giveaway.command(name="reroll", description="Pick new winners for an ended giveaway")
     @commands.guild_only()
-    @staff_only()
+    @staff_only("community")
     async def reroll(self, ctx, message_id: str):
         gw = self.data.get(message_id)
         if not gw or gw["guild"] != ctx.guild.id or not gw["ended"]:
