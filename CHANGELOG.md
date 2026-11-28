@@ -1,5 +1,12 @@
 # Changelog
 
+## Storage, staff access and engineering quality (unreleased)
+- Added an optional standard-library SQLite backend with WAL journaling and transactional snapshot writes; JSON remains the default.
+- Added first-start import from the existing JSON file, including legacy single-file settings, without modifying or deleting the source JSON.
+- Added safeguards and tests for malformed SQLite payloads, invalid persisted settings, guild-default isolation and concurrent initialization.
+- Added category-specific staff role permissions for moderation, modmail, automod and community commands, with legacy Staff-role fallback, manager configuration commands, and administrator/server-owner bypass.
+- Expanded CI to Python 3.10–3.14.
+
 ## Reliability, safety and community improvements (unreleased)
 - Added opt-in self-assignable roles for language, project and notification groups, with an explicit allowlist and role-hierarchy/integration checks.
 - Added a Community cog with reaction polls (2–5 validated choices) and a per-server suggestion inbox with manager-only configuration; both prefix and slash entry points are supported where appropriate.
@@ -15,7 +22,7 @@
 - Added an optional per-server starboard with configurable channel, reaction and threshold; posts are updated in place and tracked across restarts.
 - Moved anti-nuke audit-log retries outside the shared lock and added per-actor enforcement guards so one guild cannot block another.
 - Batched legacy Modmail mapping saves and added storage-failure recovery without abandoning a created support channel.
-- Expanded CI coverage to Python 3.10–3.13 and added contributor, operations and issue-reporting guidance.
+- Expanded CI coverage to Python 3.10–3.14 and added contributor, operations and issue-reporting guidance.
 
 ## 7.0
 - Automod: leaked-secret removal, phishing/scam detection, blocked words, emoji/caps/formatting rules, duplicate detection, strikes with automatic escalation, edited-message re-checks.
