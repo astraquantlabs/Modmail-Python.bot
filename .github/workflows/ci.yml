@@ -12,5 +12,6 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: pip install -r requirements-dev.txt
+      - run: python -m compileall -q bot main.py
       - run: python -m pyflakes bot main.py
       - run: python -m pytest -q
