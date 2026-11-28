@@ -14,6 +14,7 @@ from bot.config import (DATA_FILE, DISABLED_COGS, OWNER_IDS, PREFIX, SETUP_PREFI
                         SQLITE_FILE, STORAGE_BACKEND)
 from bot.store import Store
 from bot.sqlite_store import SQLiteStore
+from bot.services.staff_permissions import role_has_permission
 from bot.utils.helpers import dm
 
 log = logging.getLogger("pydis")
@@ -62,6 +63,21 @@ class PyBot(commands.Bot):
         rid = self.settings(m.guild.id)["staff_role"]
         return (m.id in OWNER_IDS or m.id == m.guild.owner_id or m.guild_permissions.administrator
                 or (rid is not None and any(r.id == rid for r in m.roles)))
+
+    def has_staff_permission(self, m, category: str) -> bool:
+        """Check a category override, falling back to the legacy staff role.
+
+        Server owners, administrators and configured bot owners always retain
+        access. An explicitly configured empty role list denies ordinary staff.
+        """
+        if not isinstance(m, discord.Member):
+            return False
+        if m.id in OWNER_IDS or m.id == m.guild.owner_id or m.guild_permissions.administrator:
+            return True
+        allowed_roles = self.settings(m.guild.id)["staff_permissions"].get(category)
+        if allowed_roles is None:
+            return self.is_staff(m)
+        return role_has_permission((role.id for role in m.roles), allowed_roles)
 
     def is_exempt(self, m) -> bool:
         """Staff and the optional 'trusted' role skip automod."""
