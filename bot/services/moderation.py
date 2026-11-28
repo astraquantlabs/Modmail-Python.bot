@@ -148,9 +148,11 @@ async def perform(bot, guild: discord.Guild, mod, target: discord.Member, action
             return f"🔊 Unmuted {target.mention} (case #{cid})."
 
         if action == "kick":
-            await dm(target, embed=infraction_dm(guild, "kick", reason, auto=auto), view=appeal_view())
             uid = target.id
+            # Perform the Discord action first. A failed kick must not send a
+            # notification claiming that the member was removed.
             await guild.kick(target, reason=audit)
+            await dm(target, embed=infraction_dm(guild, "kick", reason, auto=auto), view=appeal_view())
             cid = add_case(bot, guild.id, uid, mod.id, "kick", reason)
             await log_case(bot, guild, cid, "kick", target, mod, reason)
             if purge:
@@ -161,9 +163,10 @@ async def perform(bot, guild: discord.Guild, mod, target: discord.Member, action
             return f"👢 Kicked **{target}** (case #{cid})."
 
         if action == "ban":
-            await dm(target, embed=infraction_dm(guild, "ban", reason, auto=auto), view=appeal_view())
             uid = target.id
+            # Notify only after Discord confirms the ban succeeded.
             await guild.ban(target, reason=audit, delete_message_seconds=delete_seconds)
+            await dm(target, embed=infraction_dm(guild, "ban", reason, auto=auto), view=appeal_view())
             cid = add_case(bot, guild.id, uid, mod.id, "ban", reason)
             await log_case(bot, guild, cid, "ban", target, mod, reason)
             return f"🔨 Banned **{target}** (case #{cid})."
