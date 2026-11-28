@@ -1,6 +1,6 @@
 # Operations and troubleshooting
 
-This guide is for people self-hosting the bot. The project intentionally keeps JSON storage and does not require PostgreSQL, Redis, Docker or a web dashboard.
+This guide is for people self-hosting the bot. JSON remains the default storage backend for existing installations. An optional SQLite backend is available without adding a third-party dependency; PostgreSQL, Redis and a web dashboard are not required.
 
 ## Requirements
 
@@ -25,7 +25,9 @@ All supported environment variables and their defaults are documented in .env.ex
 
 - PREFIX: command prefix (default !). $setup remains reserved for the setup command.
 - OWNER_ID: your Discord user ID; keep this private.
-- DATA_FILE: JSON data path (default data/pydis_data.json).
+- DATA_FILE: JSON data path and SQLite import source (default data/pydis_data.json).
+- STORAGE_BACKEND: `json` (default) or `sqlite`.
+- SQLITE_FILE: SQLite database path (default data/pydis_data.sqlite3).
 - DISABLED_COGS: comma-separated optional cogs to skip at startup.
 - APPEAL_URL: optional appeal link shown in moderation DMs.
 
@@ -33,11 +35,11 @@ Do not commit .env, bot tokens, Discord user data, logs or transcripts. If a tok
 
 ## Data safety and backups
 
-The bot writes its JSON file atomically. Stop the bot before making a manual backup or restoring a backup; do not edit the live file while the process is running. Keep backups outside the public repository and restrict access because the file can contain server configuration, moderation cases, reminders and user IDs.
+The JSON backend writes its file atomically. SQLite uses WAL journaling and transactional snapshot updates. Stop the bot before making a manual backup or restoring a backup; for SQLite, copy the database only while the bot is stopped (or use SQLite’s online backup API). Keep backups outside the public repository and restrict access because the data can contain server configuration, moderation cases, reminders and user IDs.
 
 If the JSON file is invalid, the bot attempts to preserve it as <filename>.corrupt-<timestamp> rather than silently replacing it. Inspect and restore the backup before deleting it. If the original file cannot be moved, the bot refuses to overwrite it on save.
 
-Use one bot process per data file. The built-in lock protects concurrent writes within one process; it is not a multi-process database lock.
+Use one bot process per data file/database. Both backends retain the existing in-memory state-dictionary interface and are intended for one bot process. SQLite transactions protect snapshot commits, but this is not a multi-process application architecture or a row-level ORM.
 
 ## Optional starboard
 
