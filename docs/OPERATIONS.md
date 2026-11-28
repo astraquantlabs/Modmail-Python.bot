@@ -4,7 +4,7 @@ This guide is for people self-hosting the bot. JSON remains the default storage 
 
 ## Requirements
 
-- Python 3.10–3.13 (newer versions may work, but are not yet in the CI matrix).
+- Python 3.10–3.14.
 - A Discord application and bot token.
 - The dependencies in requirements.txt.
 
