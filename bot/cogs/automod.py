@@ -326,7 +326,7 @@ class AutoMod(commands.Cog, name="AutoMod"):
     # ---- settings commands -----------------------------------------------------------------
     @commands.group(name="automod", invoke_without_command=True, description="Show automod settings")
     @commands.guild_only()
-    @staff_only()
+    @staff_only("automod")
     async def automod(self, ctx):
         s = self.bot.settings(ctx.guild.id)
         lines = [f"{'✅' if s['automod'].get(f, True) else '❌'} **{f}**" for f in AUTOMOD_FEATURES]
@@ -339,7 +339,7 @@ class AutoMod(commands.Cog, name="AutoMod"):
 
     @automod.command(name="toggle", description="Turn an automod feature on or off")
     @commands.guild_only()
-    @staff_only()
+    @staff_only("automod")
     async def toggle(self, ctx, feature: FeatureName, enabled: bool):
         self.bot.settings(ctx.guild.id)["automod"][feature] = enabled
         self.bot.store.save()
@@ -347,7 +347,7 @@ class AutoMod(commands.Cog, name="AutoMod"):
 
     @automod.command(name="allow", description="Allow links to a domain, e.g. example.com")
     @commands.guild_only()
-    @staff_only()
+    @staff_only("automod")
     async def allow(self, ctx, domain: str):
         d = domain.lower().replace("https://", "").replace("http://", "").strip("/ ")
         lst = self.bot.settings(ctx.guild.id)["link_allow"]
@@ -358,7 +358,7 @@ class AutoMod(commands.Cog, name="AutoMod"):
 
     @automod.command(name="disallow", description="Stop allowing links to a domain you added")
     @commands.guild_only()
-    @staff_only()
+    @staff_only("automod")
     async def disallow(self, ctx, domain: str):
         d = domain.lower().strip("/ ")
         lst = self.bot.settings(ctx.guild.id)["link_allow"]
@@ -370,13 +370,13 @@ class AutoMod(commands.Cog, name="AutoMod"):
 
     @automod.group(name="word", invoke_without_command=True, description="Manage the blocked-word list")
     @commands.guild_only()
-    @staff_only()
+    @staff_only("automod")
     async def word(self, ctx):
         await ctx.reply(f"Use `{ctx.prefix}automod word add <word>`, `remove <word>` or `list`.")
 
     @word.command(name="add", description="Block a word (matches l33t-speak and stretched letters too)")
     @commands.guild_only()
-    @staff_only()
+    @staff_only("automod")
     async def word_add(self, ctx, *, word: str):
         words = self.bot.settings(ctx.guild.id)["words"]
         word = word.strip().lower()[:50]
@@ -391,7 +391,7 @@ class AutoMod(commands.Cog, name="AutoMod"):
 
     @word.command(name="remove", description="Unblock a word")
     @commands.guild_only()
-    @staff_only()
+    @staff_only("automod")
     async def word_remove(self, ctx, *, word: str):
         words, word = self.bot.settings(ctx.guild.id)["words"], word.strip().lower()
         if word in words:
@@ -402,7 +402,7 @@ class AutoMod(commands.Cog, name="AutoMod"):
 
     @word.command(name="list", description="Show the blocked words (sent to you privately)")
     @commands.guild_only()
-    @staff_only()
+    @staff_only("automod")
     async def word_list(self, ctx):
         words = self.bot.settings(ctx.guild.id)["words"]
         sent = await dm(ctx.author, "Blocked words: " + (", ".join(f"||{w}||" for w in words) or "none"))
