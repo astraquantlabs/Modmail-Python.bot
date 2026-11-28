@@ -10,8 +10,10 @@ import aiohttp
 import discord
 from discord.ext import commands
 
-from bot.config import DATA_FILE, DISABLED_COGS, OWNER_IDS, PREFIX, SETUP_PREFIX
+from bot.config import (DATA_FILE, DISABLED_COGS, OWNER_IDS, PREFIX, SETUP_PREFIX,
+                        SQLITE_FILE, STORAGE_BACKEND)
 from bot.store import Store
+from bot.sqlite_store import SQLiteStore
 from bot.utils.helpers import dm
 
 log = logging.getLogger("pydis")
@@ -34,7 +36,12 @@ class PyBot(commands.Bot):
             help_command=None,
             allowed_mentions=discord.AllowedMentions.none(),
         )
-        self.store = Store(DATA_FILE)
+        if STORAGE_BACKEND == "json":
+            self.store = Store(DATA_FILE)
+        elif STORAGE_BACKEND == "sqlite":
+            self.store = SQLiteStore(SQLITE_FILE, legacy_path=DATA_FILE)
+        else:
+            raise ValueError("STORAGE_BACKEND must be either 'json' or 'sqlite'")
         self.session: Optional[aiohttp.ClientSession] = None
         self.started_at = time.time()
         self.suppressed_deletes: set[int] = set()   # message ids automod removed (so the message log skips them)
@@ -103,9 +110,14 @@ class PyBot(commands.Bot):
             log.exception("slash command sync failed")
 
     async def close(self):
-        if self.session:
-            await self.session.close()
-        await super().close()
+        try:
+            if self.session:
+                await self.session.close()
+            await super().close()
+        finally:
+            close_store = getattr(self.store, "close", None)
+            if close_store is not None:
+                close_store()
 
     async def on_ready(self):
         log.info("Logged in as %s (%s)", self.user, self.user.id)
