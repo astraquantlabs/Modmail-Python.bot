@@ -43,15 +43,23 @@ class Information(commands.Cog, name="Information"):
             e.add_field(name="Server CPU / RAM", value=f"{psutil.cpu_percent()}% / {psutil.virtual_memory().percent}%")
         await ctx.reply(embed=e)
 
-    @commands.hybrid_command(description="Link to the source code this bot is modelled on")
+    @commands.hybrid_command(description="Link to this bot's source code and website")
     async def source(self, ctx):
-        await ctx.reply(embed=E("Source", "Modelled on Python Discord's bot, with ideas from Tortoise Community's bot.\n"
-                                          "https://github.com/python-discord/bot\n"
-                                          "https://github.com/Tortoise-Community/tortoise-bot"))
+        await ctx.reply(embed=E(
+            "Source Code",
+            "**Modmail Python — Python D.S**\n"
+            "GitHub: https://github.com/astraquantlabs/Modmail-Python.bot\n"
+            "Website: https://python.discordserver.workers.dev/\n\n"
+            "Upstream projects: Python Discord's bot and Tortoise Community's bot."
+        ))
 
-    @commands.hybrid_command(description="Python Discord branding assets")
+    @commands.hybrid_command(description="Official Python D.S project branding and links")
     async def branding(self, ctx):
-        await ctx.reply(embed=E("Branding", "https://github.com/python-discord/branding"))
+        await ctx.reply(embed=E(
+            "Python D.S — Branding",
+            "Website: https://python.discordserver.workers.dev/\n"
+            "GitHub: https://github.com/astraquantlabs/Modmail-Python.bot"
+        ))
 
     @commands.hybrid_command(description="Get the server invite link")
     async def invite(self, ctx):
