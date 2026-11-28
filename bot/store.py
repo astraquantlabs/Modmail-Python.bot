@@ -23,7 +23,7 @@ GUILD_DEFAULTS = {
     "automod": {f: True for f in AUTOMOD_FEATURES},
     "link_allow": [], "words": [], "perm_warned": [],
     "starboard_channel": None, "starboard_emoji": "⭐", "starboard_threshold": 3,
-    "starboard_posts": {}, "suggestion_channel": None, "self_roles": [],
+    "starboard_posts": {}, "suggestion_channel": None, "self_roles": [], "staff_permissions": {},
 }
 
 
@@ -91,6 +91,7 @@ class Store:
             "perm_warned": list,
             "starboard_posts": dict,
             "self_roles": list,
+            "staff_permissions": dict,
         }
         for guild_id, guild_settings in settings.items():
             if not isinstance(guild_settings, dict):
@@ -101,6 +102,12 @@ class Store:
                         f"settings field {key!r} for guild {guild_id!r} "
                         f"must be {expected_type.__name__}"
                     )
+            staff_permissions = guild_settings.get("staff_permissions", {})
+            for category, role_ids in staff_permissions.items():
+                if not isinstance(category, str) or not isinstance(role_ids, list):
+                    raise ValueError(f"staff_permissions for guild {guild_id!r} must map categories to role ID lists")
+                if any(type(role_id) is not int or role_id <= 0 for role_id in role_ids):
+                    raise ValueError(f"staff_permissions for guild {guild_id!r} contains an invalid role ID")
             scalar_types = {"starboard_channel": (int, type(None)),
                             "starboard_emoji": str, "starboard_threshold": int,
                             "suggestion_channel": (int, type(None))}
