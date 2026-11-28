@@ -28,6 +28,8 @@ All supported environment variables and their defaults are documented in .env.ex
 - DATA_FILE: JSON data path and SQLite import source (default data/pydis_data.json).
 - STORAGE_BACKEND: `json` (default) or `sqlite`.
 - SQLITE_FILE: SQLite database path (default data/pydis_data.sqlite3).
+
+To opt into SQLite, stop the bot, set `STORAGE_BACKEND=sqlite`, and start it once. If the database does not yet contain state, the bot imports `DATA_FILE` when it exists. The JSON source is left untouched as a pre-migration copy; it is not updated after SQLite becomes the active source of truth. Do not switch back to JSON expecting it to contain changes made after migration.
 - DISABLED_COGS: comma-separated optional cogs to skip at startup.
 - APPEAL_URL: optional appeal link shown in moderation DMs.
 
