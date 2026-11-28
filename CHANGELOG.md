@@ -1,5 +1,9 @@
 # Changelog
 
+## Reliability, safety and community improvements (unreleased)
+- Added a Community cog with reaction polls (2–5 validated choices) and a per-server suggestion inbox with manager-only configuration; both prefix and slash entry points are supported where appropriate.
+- Added pure validation helpers and regression tests for poll parsing and suggestion length/normalization.
+
 ## Reliability and safety improvements (unreleased)
 - Anti-nuke now correlates audit-log entries to the exact affected target, retries briefly for Discord audit-log delay, and avoids counting the same entry twice during concurrent events.
 - Anti-nuke reports failed enforcement instead of claiming a ban or bot removal succeeded.

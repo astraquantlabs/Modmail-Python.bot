@@ -10,6 +10,8 @@ The bot keeps its existing prefix/slash command conventions and loads cogs from 
 - **Anti-nuke and raid guard:** audit-log-correlated destructive-action detection and join-flood protection.
 - **Community tools:** AFK, reminders, tags, welcome messages, giveaways, subscriptions and Python/developer lookup commands.
 - **Starboard (optional):** reaction-based message highlights. Configure it with `!starboard set #channel 3 ⭐`; disable it with `!starboard disable`.
+- **Polls:** create reaction polls with 2–5 unique options using `!poll question | option 1 | option 2` or `/poll`.
+- **Suggestion inbox:** members submit ideas with `!suggest` or `/suggest`; managers configure the destination with `!suggestions set #channel`.
 
 ## Compatibility and deployment
 

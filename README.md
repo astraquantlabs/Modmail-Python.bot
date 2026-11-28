@@ -261,3 +261,16 @@ the timestamp mass-ban. Tell me if you want any of them back in a lightweight fo
 ## License
 
 MIT - see `LICENSE`.
+
+
+## Community toolkit
+
+The optional Community cog adds two lightweight tools for discussion and programming servers:
+
+- `!poll question | option 1 | option 2` or `/poll` — create a reaction poll with 2–5 unique choices.
+- `!suggest idea text` or `/suggest` — send an idea to the configured suggestion inbox.
+- `!suggestions set #channel` — configure the inbox (Manage Server required).
+- `!suggestions` — show the configured inbox.
+- `!suggestions disable` — turn off new submissions without deleting existing posts.
+
+The suggestion channel needs View Channel, Send Messages, Embed Links and Add Reactions. The bot uses the existing JSON store and adds no required packages or database service.
