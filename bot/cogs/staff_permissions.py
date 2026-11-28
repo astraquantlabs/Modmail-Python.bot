@@ -69,7 +69,13 @@ class StaffPermissions(commands.Cog, name="Staff Permissions"):
         if role.is_default():
             return await ctx.reply("❌ @everyone cannot be a staff permission role.")
         settings = self.bot.settings(ctx.guild.id)
-        roles = settings["staff_permissions"].setdefault(category, [])
+        roles = settings["staff_permissions"].get(category)
+        if roles is None:
+            # Adding to an unconfigured category should not unexpectedly
+            # revoke the existing Staff role's access.
+            legacy_staff_role = settings.get("staff_role")
+            roles = [legacy_staff_role] if legacy_staff_role else []
+            settings["staff_permissions"][category] = roles
         if role.id in roles:
             return await ctx.reply(f"{role.mention} already has {category} access.")
         roles.append(role.id)
