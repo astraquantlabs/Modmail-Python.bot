@@ -160,7 +160,8 @@ def test_bot_add_is_not_automatically_removed_when_inviter_cannot_be_verified():
         cog._matching_entry = AsyncMock(return_value=entry)
 
         async def fail_fetch(_uid):
-            raise discord.NotFound(response=None, message="member not found")
+            response = SimpleNamespace(status=404, reason="Not Found")
+            raise discord.NotFound(response=response, message="member not found")
 
         guild = SimpleNamespace(
             id=10, owner_id=1, name="test",
