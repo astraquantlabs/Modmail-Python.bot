@@ -100,3 +100,21 @@ def test_store_refuses_to_overwrite_corrupt_file_when_backup_fails(tmp_path, mon
     with pytest.raises(RuntimeError, match="refusing to overwrite unreadable data file"):
         store.save()
     assert path.read_text(encoding="utf-8") == original
+
+def test_legacy_single_file_settings_are_migrated_without_losing_values(tmp_path):
+    path = tmp_path / "data.json"
+    path.write_text(json.dumps({
+        "staff_role": {"42": 123},
+        "modmail": {"guild": 42, "category": 456, "log": 789},
+        "sub_roles": {"42": [321]},
+    }), encoding="utf-8")
+
+    store = Store(path)
+    settings = store.guild(42)
+
+    assert settings["staff_role"] == 123
+    assert settings["mm_category"] == 456
+    assert settings["mm_log"] == 789
+    assert settings["subs"] == [321]
+    assert json.loads(path.read_text(encoding="utf-8"))["settings"]["42"]["mm_category"] == 456
+
