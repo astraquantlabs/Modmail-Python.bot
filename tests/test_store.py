@@ -138,3 +138,39 @@ def test_store_preserves_invalid_starboard_settings(tmp_path):
     backups = list(tmp_path.glob("data.json.corrupt-*"))
     assert len(backups) == 1
     assert backups[0].read_text(encoding="utf-8") == original
+
+
+def test_new_community_settings_have_independent_defaults(tmp_path):
+    store = Store(tmp_path / "data.json")
+    first = store.guild(100)
+    second = store.guild(200)
+
+    first["self_roles"].append(123)
+
+    assert first["suggestion_channel"] is None
+    assert second["self_roles"] == []
+
+
+def test_store_rejects_boolean_and_out_of_range_starboard_thresholds(tmp_path):
+    for index, threshold in enumerate((True, 0, 51)):
+        path = tmp_path / f"invalid-{index}.json"
+        original = json.dumps({"settings": {"42": {"starboard_threshold": threshold}}})
+        path.write_text(original, encoding="utf-8")
+
+        Store(path)
+
+        backups = list(tmp_path.glob(f"{path.name}.corrupt-*"))
+        assert len(backups) == 1
+        assert backups[0].read_text(encoding="utf-8") == original
+
+
+def test_store_rejects_boolean_channel_ids(tmp_path):
+    path = tmp_path / "invalid-channel.json"
+    original = json.dumps({"settings": {"42": {"starboard_channel": True}}})
+    path.write_text(original, encoding="utf-8")
+
+    Store(path)
+
+    backups = list(tmp_path.glob("invalid-channel.json.corrupt-*"))
+    assert len(backups) == 1
+    assert backups[0].read_text(encoding="utf-8") == original
