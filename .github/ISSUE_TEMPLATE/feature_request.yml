@@ -1,0 +1,25 @@
+name: Feature request
+description: Suggest a useful, maintainable improvement.
+title: "feature: "
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem should this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Describe the feature
+      description: Explain how server owners and members would use it.
+    validations:
+      required: true
+  - type: textarea
+    id: compatibility
+    attributes:
+      label: Compatibility considerations
+      description: Mention any effect on existing commands, JSON data, hosting or permissions.
+    validations:
+      required: false

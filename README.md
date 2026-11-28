@@ -179,6 +179,10 @@ Light violations delete the message and add a **strike**; strikes fade after 30 
 (3 = 10 min timeout, 5 = 1 h, 8 = 24 h). Edited messages are re-checked. Staff, admins and the *trusted* role are exempt.
 Every number lives in `bot/config.py`; any rule can be switched off with `!automod toggle <rule> off`.
 
+## Optional starboard
+
+The starboard is off until a server administrator configures it. It tracks the selected reaction and threshold per server, updates an existing post instead of creating duplicates, and removes a post if its reaction count falls below the threshold. The destination channel needs View Channel, Send Messages, Embed Links and Read Message History. The bot also needs Read Message History in source channels.
+
 ## Development
 
 ```bash
@@ -186,7 +190,7 @@ pip install -r requirements-dev.txt
 python -m pyflakes bot main.py && python -m pytest -q
 ```
 
-Contributions welcome. Each feature is one file in `bot/cogs/`; text analysis is in `bot/services/filters.py` (pure functions, unit-tested).
+Contributions welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/OPERATIONS.md](docs/OPERATIONS.md). Each feature is one file in `bot/cogs/`; text analysis is in `bot/services/filters.py` (pure functions, unit-tested).
 
 ## Layout
 
@@ -217,12 +221,13 @@ bot/cogs/
   messagelog.py    deleted/edited/bulk-deleted messages, member join/leave
   welcome.py       welcome message + DM, welcomemsg
   giveaway.py      giveaway start/end/reroll with a persistent Join button
+  starboard.py     optional per-server reaction starboard with persistent post tracking
   setup_panel.py   $setup (server owner only; Auto-create button)
   owner.py         load unload reload sync shutdown (+ optional scheduled shutdown reminder)
   errors.py        friendly error messages
 ```
 
-Public commands work as both `/slash` and `!prefix`. Staff tools are kept out of the slash menu on purpose:
+Public commands work as both `/slash` and `!prefix`. The optional starboard is a prefix command group and requires Manage Server. Configure it with `!starboard set #channel 3 ⭐`, inspect it with `!starboard`, and disable it with `!starboard disable`. Existing starboard posts are not deleted when the feature is disabled. Staff tools are kept out of the slash menu on purpose:
 `/mod` (also `!mod`) is the only staff slash command; modmail (`!reply`, `!areply`, `!close`, `!block`, `!unblock`, `!contact`),
 `!automod ...`, `!raidmode`, `!giveaway ...` and `!welcomemsg` are prefix-only, and `$setup` + the owner tools are prefix-only too.
 `/mod` is hidden from members without the *Moderate Members* permission (Server Settings -> Integrations can change that).
@@ -256,3 +261,28 @@ the timestamp mass-ban. Tell me if you want any of them back in a lightweight fo
 ## License
 
 MIT - see `LICENSE`.
+
+
+## Community toolkit
+
+The optional Community cog adds two lightweight tools for discussion and programming servers:
+
+- `!poll question | option 1 | option 2` or `/poll` — create a reaction poll with 2–5 unique choices.
+- `!suggest idea text` or `/suggest` — send an idea to the configured suggestion inbox.
+- `!suggestions set #channel` — configure the inbox (Manage Server required).
+- `!suggestions` — show the configured inbox.
+- `!suggestions disable` — turn off new submissions without deleting existing posts.
+
+The suggestion channel needs View Channel, Send Messages, Embed Links and Add Reactions. The bot uses the existing JSON store and adds no required packages or database service.
+
+
+## Self-assignable roles
+
+Large communities can offer opt-in roles for programming languages, project areas or notification groups:
+
+- Managers use `!selfroles add @role` and `!selfroles remove @role` to manage the allowlist (Manage Roles required).
+- Members use `!iam @role` or `/iam` to opt in, and `!iamnot @role` or `/iamnot` to remove a role from themselves.
+- Only explicitly allowlisted roles can be granted. The bot rejects @everyone, integration-managed roles and roles at or above its highest role.
+- Removing a role from the allowlist prevents new assignments; existing members keep the role until they remove it or staff change it.
+
+The bot needs Manage Roles, and its highest role must be above every role it manages.

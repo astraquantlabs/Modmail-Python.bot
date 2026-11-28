@@ -4,6 +4,9 @@ from __future__ import annotations
 import json
 import logging
 import os
+import tempfile
+import threading
+import time
 from pathlib import Path
 
 from bot.config import AUTOMOD_FEATURES
@@ -13,26 +16,94 @@ log = logging.getLogger(__name__)
 GUILD_DEFAULTS = {
     "staff_role": None, "trusted_role": None,
     "mod_log": None, "msg_log": None,
-    "mm_category": None, "mm_log": None,
+    "mm_category": None, "mm_log": None, "mm_threads": {},
     "bait_channel": None, "welcome_channel": None, "welcome_text": None,
     "subs": [],
     "automod": {f: True for f in AUTOMOD_FEATURES},
     "link_allow": [], "words": [], "perm_warned": [],
+    "starboard_channel": None, "starboard_emoji": "⭐", "starboard_threshold": 3,
+    "starboard_posts": {},
 }
 
 
 class Store:
     def __init__(self, path: Path):
         self.path = Path(path)
+        self._lock = threading.RLock()
+        self._load_failed_unpreserved = False
         self.d: dict = {"settings": {}, "cases": [], "reminders": [], "jail": {},
                         "mm_blocked": [], "afk": {}, "giveaways": {}}
         if self.path.exists():
             try:
-                with open(self.path, encoding="utf-8") as f:
-                    self.d.update(json.load(f))
-            except Exception:
-                log.exception("could not load data file")
+                with self.path.open(encoding="utf-8") as f:
+                    loaded = json.load(f)
+                if not isinstance(loaded, dict):
+                    raise ValueError("data file root must be a JSON object")
+                self._validate_loaded_data(loaded)
+                self.d.update(loaded)
+            except (OSError, UnicodeError, json.JSONDecodeError, ValueError):
+                # Preserve the original bytes: a later save must never silently
+                # replace an unreadable data file with empty defaults.
+                backup = self.path.with_name(f"{self.path.name}.corrupt-{time.time_ns()}")
+                try:
+                    self.path.replace(backup)
+                    log.exception("could not load data file; preserved it as %s", backup)
+                except OSError:
+                    self._load_failed_unpreserved = True
+                    log.exception("could not load or preserve data file %s", self.path)
         self._migrate_old_format()
+
+    @staticmethod
+    def _validate_loaded_data(loaded: dict) -> None:
+        """Reject malformed known collections before they can break commands.
+
+        Unknown keys are retained for forward compatibility. Missing keys are
+        supplied by the defaults in ``__init__``.
+        """
+        expected = {
+            "settings": dict,
+            "cases": list,
+            "reminders": list,
+            "jail": dict,
+            "mm_blocked": list,
+            "afk": dict,
+            "giveaways": dict,
+            # Legacy single-file fields are still accepted, but must retain
+            # their documented mapping shapes for migration to be safe.
+            "staff_role": dict,
+            "modmail": (dict, type(None)),
+            "sub_roles": dict,
+        }
+        for key, expected_type in expected.items():
+            if key in loaded and not isinstance(loaded[key], expected_type):
+                expected_name = (" or ".join(t.__name__ for t in expected_type)
+                                 if isinstance(expected_type, tuple) else expected_type.__name__)
+                raise ValueError(f"data file field {key!r} must be {expected_name}")
+
+        settings = loaded.get("settings", {})
+        guild_collection_types = {
+            "automod": dict,
+            "mm_threads": dict,
+            "subs": list,
+            "link_allow": list,
+            "words": list,
+            "perm_warned": list,
+            "starboard_posts": dict,
+        }
+        for guild_id, guild_settings in settings.items():
+            if not isinstance(guild_settings, dict):
+                raise ValueError(f"settings for guild {guild_id!r} must be an object")
+            for key, expected_type in guild_collection_types.items():
+                if key in guild_settings and not isinstance(guild_settings[key], expected_type):
+                    raise ValueError(
+                        f"settings field {key!r} for guild {guild_id!r} "
+                        f"must be {expected_type.__name__}"
+                    )
+            scalar_types = {"starboard_channel": (int, type(None)),
+                            "starboard_emoji": str, "starboard_threshold": int}
+            for key, expected_type in scalar_types.items():
+                if key in guild_settings and not isinstance(guild_settings[key], expected_type):
+                    raise ValueError(f"settings field {key!r} for guild {guild_id!r} has an invalid type")
 
     def _migrate_old_format(self) -> None:
         """Understands the data file written by the old single-file app.py."""
@@ -60,8 +131,29 @@ class Store:
         return s
 
     def save(self) -> None:
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = self.path.with_suffix(".tmp")
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(self.d, f)
-        os.replace(tmp, self.path)
+        """Atomically persist data without sharing a fixed temporary filename.
+
+        The lock protects concurrent saves from this Store instance. The unique
+        temporary file prevents collisions with stale files or other instances.
+        """
+        with self._lock:
+            if self._load_failed_unpreserved:
+                raise RuntimeError(
+                    f"refusing to overwrite unreadable data file {self.path}; "
+                    "restore or move the original file first"
+                )
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            fd, tmp_name = tempfile.mkstemp(prefix=f".{self.path.name}.", suffix=".tmp",
+                                            dir=self.path.parent)
+            try:
+                with os.fdopen(fd, "w", encoding="utf-8") as f:
+                    json.dump(self.d, f, ensure_ascii=False)
+                    f.flush()
+                    os.fsync(f.fileno())
+                os.replace(tmp_name, self.path)
+            except Exception:
+                try:
+                    os.unlink(tmp_name)
+                except FileNotFoundError:
+                    pass
+                raise

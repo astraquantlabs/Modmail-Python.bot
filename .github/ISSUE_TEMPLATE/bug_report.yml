@@ -1,0 +1,42 @@
+name: Bug report
+description: Report a reproducible problem with the bot.
+title: "bug: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Do not include bot tokens, passwords, private modmail transcripts or personal data."
+  - type: input
+    id: version
+    attributes:
+      label: Commit or release
+      description: Paste the commit hash or release tag.
+    validations:
+      required: true
+  - type: input
+    id: python
+    attributes:
+      label: Python and discord.py versions
+      placeholder: Python 3.12, discord.py 2.x
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: List the exact commands or events that trigger the issue.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and actual behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Sanitised error logs
+      description: Remove tokens, user IDs and private content before posting.
+    validations:
+      required: false

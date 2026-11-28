@@ -1,0 +1,66 @@
+# Operations and troubleshooting
+
+This guide is for people self-hosting the bot. The project intentionally keeps JSON storage and does not require PostgreSQL, Redis, Docker or a web dashboard.
+
+## Requirements
+
+- Python 3.10–3.13 (newer versions may work, but are not yet in the CI matrix).
+- A Discord application and bot token.
+- The dependencies in requirements.txt.
+
+Install and start:
+
+```bash
+python -m pip install -r requirements.txt
+cp .env.example .env
+# Edit .env and set DISCORD_TOKEN and OWNER_ID.
+python main.py
+```
+
+Enable Server Members Intent and Message Content Intent in the Discord Developer Portal. Invite the bot with only the permissions needed by the features you enable. Moderation, modmail setup and anti-nuke require additional permissions such as Manage Messages, Moderate Members, Kick Members, Ban Members, Manage Channels and View Audit Log. The bot's role must be above roles it needs to moderate.
+
+## Configuration
+
+All supported environment variables and their defaults are documented in .env.example. Important settings:
+
+- PREFIX: command prefix (default !). $setup remains reserved for the setup command.
+- OWNER_ID: your Discord user ID; keep this private.
+- DATA_FILE: JSON data path (default data/pydis_data.json).
+- DISABLED_COGS: comma-separated optional cogs to skip at startup.
+- APPEAL_URL: optional appeal link shown in moderation DMs.
+
+Do not commit .env, bot tokens, Discord user data, logs or transcripts. If a token is exposed, reset it immediately in the Developer Portal.
+
+## Data safety and backups
+
+The bot writes its JSON file atomically. Stop the bot before making a manual backup or restoring a backup; do not edit the live file while the process is running. Keep backups outside the public repository and restrict access because the file can contain server configuration, moderation cases, reminders and user IDs.
+
+If the JSON file is invalid, the bot attempts to preserve it as <filename>.corrupt-<timestamp> rather than silently replacing it. Inspect and restore the backup before deleting it. If the original file cannot be moved, the bot refuses to overwrite it on save.
+
+Use one bot process per data file. The built-in lock protects concurrent writes within one process; it is not a multi-process database lock.
+
+## Optional starboard
+
+The starboard is disabled until configured by a member with Manage Server:
+
+```text
+!starboard set #starboard 3 ⭐
+!starboard
+!starboard disable
+```
+
+The source channels need to be visible to the bot and the bot needs Read Message History there. The destination needs View Channel, Send Messages, Embed Links and Read Message History. Disabling the starboard leaves existing posts in place.
+
+## Troubleshooting
+
+- Bot says no token was found: create .env next to main.py, or set DISCORD_TOKEN in the host's environment panel.
+- Prefix commands do not respond: enable Message Content Intent in both the Developer Portal and the bot's code configuration; check PREFIX.
+- Member and join events do not work: enable Server Members Intent in the Developer Portal.
+- Moderation action fails: check the bot's permission and role position; Discord does not allow bots to moderate members with equal or higher roles.
+- Modmail channel cannot be created: check Manage Channels and category permissions; run $setup as the server owner or configured bot owner.
+- Anti-nuke cannot identify an actor: grant View Audit Log. Discord audit-log events can be delayed; the bot deliberately avoids attributing an unrelated event when it cannot correlate the target. A newly added bot is removed only when its inviter is verified and lacks both Manage Server and Administrator. If the inviter cannot be verified, the bot alerts the configured owner and takes no automatic removal action.
+- A cog fails to load: read the startup log, verify dependencies, and check whether the cog was listed in DISABLED_COGS.
+
+## Privacy and moderation transparency
+
+Message logging, modmail transcripts and moderation cases may contain personal information. Configure their channels as private, limit staff access, set a retention policy appropriate for your community, and tell members what is logged in your server rules or privacy notice. Do not publish private transcripts or credentials.

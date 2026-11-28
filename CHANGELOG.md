@@ -1,7 +1,30 @@
 # Changelog
 
+## Reliability, safety and community improvements (unreleased)
+- Added opt-in self-assignable roles for language, project and notification groups, with an explicit allowlist and role-hierarchy/integration checks.
+- Added a Community cog with reaction polls (2–5 validated choices) and a per-server suggestion inbox with manager-only configuration; both prefix and slash entry points are supported where appropriate.
+- Added pure validation helpers and regression tests for poll parsing and suggestion length/normalization.
+
+## Reliability and safety improvements (unreleased)
+- Anti-nuke now correlates audit-log entries to the exact affected target, retries briefly for Discord audit-log delay, and avoids counting the same entry twice during concurrent events.
+- Anti-nuke reports failed enforcement instead of claiming a ban or bot removal succeeded.
+- Modmail thread ownership is stored by channel ID; legacy topic-based threads are migrated when found.
+- Moderation DMs are sent only after Discord confirms a kick or ban.
+- JSON storage uses unique temporary files, flushes data before atomic replacement, validates known collection shapes, and preserves unreadable data files rather than silently overwriting them.
+- Added regression tests for audit-log matching, modmail mapping, moderation action ordering, storage recovery and legacy-data migration.
+- Added an optional per-server starboard with configurable channel, reaction and threshold; posts are updated in place and tracked across restarts.
+- Moved anti-nuke audit-log retries outside the shared lock and added per-actor enforcement guards so one guild cannot block another.
+- Batched legacy Modmail mapping saves and added storage-failure recovery without abandoning a created support channel.
+- Expanded CI coverage to Python 3.10–3.13 and added contributor, operations and issue-reporting guidance.
+
 ## 7.0
 - Automod: leaked-secret removal, phishing/scam detection, blocked words, emoji/caps/formatting rules, duplicate detection, strikes with automatic escalation, edited-message re-checks.
 - Join-raid protection (`!raidmode`).
 - Owner-only `$setup` (optional Auto-create button); owner and token come from `.env`.
 - Removed hardcoded owner ID and invite; added tests, CI, MIT license.
+
+## Unreleased
+
+- Prevent anti-nuke from removing bots invited by verified server managers.
+- Fail safely and notify the configured owner when an inviter cannot be verified.
+- Add security-model and feature documentation for self-hosters.
