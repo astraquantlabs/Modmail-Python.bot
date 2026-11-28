@@ -51,16 +51,27 @@ def test_matching_entry_ignores_stale_audit_entries():
 
     assert result is None
 
-def test_matching_entry_does_not_count_an_audit_entry_twice():
-    cog = AntiNuke(SimpleNamespace())
-    cog.seen.append(2)
-    guild = AuditGuild([AuditEntry(2, 456)])
+def test_guard_does_not_count_a_seen_audit_entry_twice():
+    async def go():
+        from unittest.mock import AsyncMock
 
-    result = asyncio.run(cog._matching_entry(
-        guild, discord.AuditLogAction.channel_delete, target_id=456
-    ))
+        bot = SimpleNamespace(user=SimpleNamespace(id=999), notify_owner=AsyncMock())
+        cog = AntiNuke(bot)
+        cog.seen.append(2)
+        guild = AuditGuild([AuditEntry(2, 456)])
+        guild.id = 10
+        guild.owner_id = 1
+        guild.name = "test"
+        guild.me = SimpleNamespace(
+            guild_permissions=SimpleNamespace(view_audit_log=True)
+        )
+        guild.get_member = lambda _user_id: None
 
-    assert result is None
+        await cog.guard(guild, discord.AuditLogAction.channel_delete, target_id=456)
+
+        assert len(cog.log[(guild.id, 123)]) == 0
+
+    asyncio.run(go())
 
 
 
