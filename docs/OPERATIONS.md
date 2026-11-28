@@ -53,7 +53,7 @@ By default, existing staff-role behavior is unchanged. A member with Manage Serv
 !staffperm reset moderation
 ```
 
-Setting a category replaces its legacy Staff-role fallback: only configured roles, server administrators and the server owner can use that category. An empty configured list denies ordinary staff access. Resetting the category restores the original global Staff-role behavior. Configure these permissions carefully to avoid locking staff out.
+Using `set` replaces that category's legacy Staff-role fallback. The first use of `add` preserves the existing Staff role and adds the new role. Once configured, only listed roles, server administrators and the server owner can use that category. An empty configured list denies ordinary staff access. Resetting the category restores the original global Staff-role behavior. Configure these permissions carefully to avoid locking staff out.
 
 ## Optional starboard
 
