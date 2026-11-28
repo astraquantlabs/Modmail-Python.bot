@@ -274,3 +274,15 @@ The optional Community cog adds two lightweight tools for discussion and program
 - `!suggestions disable` — turn off new submissions without deleting existing posts.
 
 The suggestion channel needs View Channel, Send Messages, Embed Links and Add Reactions. The bot uses the existing JSON store and adds no required packages or database service.
+
+
+## Self-assignable roles
+
+Large communities can offer opt-in roles for programming languages, project areas or notification groups:
+
+- Managers use `!selfroles add @role` and `!selfroles remove @role` to manage the allowlist (Manage Roles required).
+- Members use `!iam @role` or `/iam` to opt in, and `!iamnot @role` or `/iamnot` to remove a role from themselves.
+- Only explicitly allowlisted roles can be granted. The bot rejects @everyone, integration-managed roles and roles at or above its highest role.
+- Removing a role from the allowlist prevents new assignments; existing members keep the role until they remove it or staff change it.
+
+The bot needs Manage Roles, and its highest role must be above every role it manages.

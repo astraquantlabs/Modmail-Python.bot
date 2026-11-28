@@ -1,6 +1,7 @@
 # Changelog
 
 ## Reliability, safety and community improvements (unreleased)
+- Added opt-in self-assignable roles for language, project and notification groups, with an explicit allowlist and role-hierarchy/integration checks.
 - Added a Community cog with reaction polls (2–5 validated choices) and a per-server suggestion inbox with manager-only configuration; both prefix and slash entry points are supported where appropriate.
 - Added pure validation helpers and regression tests for poll parsing and suggestion length/normalization.
 
