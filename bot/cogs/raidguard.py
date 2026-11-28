@@ -59,7 +59,7 @@ class RaidGuard(commands.Cog, name="RaidGuard"):
 
     @commands.command(name="raidmode", description="Show / switch raid protection: !raidmode [on|off]")
     @commands.guild_only()
-    @staff_only()
+    @staff_only("automod")
     async def raidmode(self, ctx, state: str = ""):
         state = state.lower()
         if state == "on":
