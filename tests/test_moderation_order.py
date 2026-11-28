@@ -46,3 +46,24 @@ def test_kick_notification_is_sent_only_after_discord_kick_succeeds():
 
     assert events == ["kick", "dm"]
     assert "Kicked" in result
+
+def test_ban_notification_is_sent_only_after_discord_ban_succeeds():
+    events = []
+    guild = FakeGuild(events)
+    target = FakeTarget()
+    mod = SimpleNamespace(id=2)
+    bot = FakeBot()
+
+    async def send_dm(*args, **kwargs):
+        events.append("dm")
+        return True
+
+    with patch.object(moderation, "can_act", return_value=None), \
+         patch.object(moderation, "dm", side_effect=send_dm), \
+         patch.object(moderation, "add_case", return_value=1), \
+         patch.object(moderation, "log_case", new=AsyncMock()):
+        result = asyncio.run(moderation.perform(bot, guild, mod, target, "ban", "test"))
+
+    assert events == ["ban", "dm"]
+    assert "Banned" in result
+
