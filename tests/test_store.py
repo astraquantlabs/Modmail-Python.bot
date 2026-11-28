@@ -186,3 +186,28 @@ def test_guild_initialization_is_safe_for_concurrent_callers(tmp_path):
     assert all(item is settings[0] for item in settings)
     assert settings[0]["automod"]["links"] is True
     assert settings[0]["self_roles"] == []
+
+
+def test_staff_permission_defaults_are_independent_per_guild(tmp_path):
+    store = Store(tmp_path / "data.json")
+    first = store.guild(1)
+    second = store.guild(2)
+
+    first["staff_permissions"]["moderation"] = [123]
+
+    assert second["staff_permissions"] == {}
+
+
+def test_store_preserves_invalid_staff_permission_role_ids(tmp_path):
+    for index, role_ids in enumerate(([0], [-1], [True], ["123"], [123, 123])):
+        path = tmp_path / f"invalid-staff-{index}.json"
+        original = json.dumps({
+            "settings": {"42": {"staff_permissions": {"moderation": role_ids}}}
+        })
+        path.write_text(original, encoding="utf-8")
+
+        Store(path)
+
+        backups = list(tmp_path.glob(f"{path.name}.corrupt-*"))
+        assert len(backups) == 1
+        assert backups[0].read_text(encoding="utf-8") == original
