@@ -21,6 +21,8 @@ GUILD_DEFAULTS = {
     "subs": [],
     "automod": {f: True for f in AUTOMOD_FEATURES},
     "link_allow": [], "words": [], "perm_warned": [],
+    "starboard_channel": None, "starboard_emoji": "⭐", "starboard_threshold": 3,
+    "starboard_posts": {},
 }
 
 
@@ -86,6 +88,7 @@ class Store:
             "link_allow": list,
             "words": list,
             "perm_warned": list,
+            "starboard_posts": dict,
         }
         for guild_id, guild_settings in settings.items():
             if not isinstance(guild_settings, dict):
@@ -96,6 +99,11 @@ class Store:
                         f"settings field {key!r} for guild {guild_id!r} "
                         f"must be {expected_type.__name__}"
                     )
+            scalar_types = {"starboard_channel": (int, type(None)),
+                            "starboard_emoji": str, "starboard_threshold": int}
+            for key, expected_type in scalar_types.items():
+                if key in guild_settings and not isinstance(guild_settings[key], expected_type):
+                    raise ValueError(f"settings field {key!r} for guild {guild_id!r} has an invalid type")
 
     def _migrate_old_format(self) -> None:
         """Understands the data file written by the old single-file app.py."""

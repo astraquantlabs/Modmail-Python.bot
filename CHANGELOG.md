@@ -6,7 +6,9 @@
 - Modmail thread ownership is stored by channel ID; legacy topic-based threads are migrated when found.
 - Moderation DMs are sent only after Discord confirms a kick or ban.
 - JSON storage uses unique temporary files, flushes data before atomic replacement, validates known collection shapes, and preserves unreadable data files rather than silently overwriting them.
-- Added regression tests for audit-log matching, modmail mapping, moderation action ordering, and storage recovery.
+- Added regression tests for audit-log matching, modmail mapping, moderation action ordering, storage recovery and legacy-data migration.
+- Added an optional per-server starboard with configurable channel, reaction and threshold; posts are updated in place and tracked across restarts.
+- Expanded CI coverage to Python 3.10–3.13 and added contributor, operations and issue-reporting guidance.
 
 ## 7.0
 - Automod: leaked-secret removal, phishing/scam detection, blocked words, emoji/caps/formatting rules, duplicate detection, strikes with automatic escalation, edited-message re-checks.

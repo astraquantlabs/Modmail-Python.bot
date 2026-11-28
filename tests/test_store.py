@@ -118,3 +118,23 @@ def test_legacy_single_file_settings_are_migrated_without_losing_values(tmp_path
     assert settings["subs"] == [321]
     assert json.loads(path.read_text(encoding="utf-8"))["settings"]["42"]["mm_category"] == 456
 
+
+def test_starboard_defaults_are_safe_and_independent_between_servers(tmp_path):
+    store = Store(tmp_path / "data.json")
+    first = store.guild(100)
+    second = store.guild(200)
+    first["starboard_posts"]["123"] = 456
+    assert first["starboard_channel"] is None
+    assert first["starboard_emoji"] == "⭐"
+    assert first["starboard_threshold"] == 3
+    assert second["starboard_posts"] == {}
+
+
+def test_store_preserves_invalid_starboard_settings(tmp_path):
+    path = tmp_path / "data.json"
+    original = json.dumps({"settings": {"42": {"starboard_threshold": "three"}}})
+    path.write_text(original, encoding="utf-8")
+    Store(path)
+    backups = list(tmp_path.glob("data.json.corrupt-*"))
+    assert len(backups) == 1
+    assert backups[0].read_text(encoding="utf-8") == original
