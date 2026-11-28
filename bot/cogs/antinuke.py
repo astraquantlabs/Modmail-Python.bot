@@ -25,6 +25,7 @@ class AntiNuke(commands.Cog, name="AntiNuke"):
         self.log = defaultdict(deque)
         self.seen: deque[int] = deque(maxlen=500)
         self._audit_lock = asyncio.Lock()
+        self._enforcing: set[tuple[int, int]] = set()
 
     async def _matching_entry(self, guild: discord.Guild, action: discord.AuditLogAction,
                               target_id: int) -> Optional[discord.AuditLogEntry]:
@@ -45,8 +46,6 @@ class AntiNuke(commands.Cog, name="AntiNuke"):
                     target = entry.target
                     if getattr(target, "id", None) != target_id:
                         continue
-                    if entry.id in self.seen:
-                        return None
                     return entry
             except discord.HTTPException:
                 return None
@@ -60,12 +59,13 @@ class AntiNuke(commands.Cog, name="AntiNuke"):
         if me is None or not me.guild_permissions.view_audit_log:
             return
 
-        # Gateway events can arrive together. Serialize audit-log correlation
-        # so two handlers cannot both count the same entry before it is marked
-        # as seen.
+        # Audit-log I/O and retry sleeps must not hold a process-wide lock.
+        # Only the in-memory duplicate/threshold bookkeeping is protected.
+        entry = await self._matching_entry(guild, action, target_id)
+        if entry is None:
+            return
         async with self._audit_lock:
-            entry = await self._matching_entry(guild, action, target_id)
-            if entry is None:
+            if entry.id in self.seen:
                 return
             self.seen.append(entry.id)
 
@@ -89,39 +89,48 @@ class AntiNuke(commands.Cog, name="AntiNuke"):
             return
 
         key = (guild.id, actor.id)
-        dq = self.log[key]
-        now = time.monotonic()
-        dq.append(now)
-        while dq and now - dq[0] > NUKE_SECONDS:
-            dq.popleft()
+        async with self._audit_lock:
+            dq = self.log[key]
+            now = time.monotonic()
+            dq.append(now)
+            while dq and now - dq[0] > NUKE_SECONDS:
+                dq.popleft()
+            if len(dq) < NUKE_COUNT or key in self._enforcing:
+                return
+            self._enforcing.add(key)
 
-        if len(dq) < NUKE_COUNT:
-            return
-
-        # Do not claim an enforcement action succeeded if Discord rejects it.
-        actor_member = guild.get_member(actor.id)
-        if actor_member is not None and actor_member.top_role >= me.top_role:
-            await self.bot.notify_owner(
-                f"⚠️ Anti-nuke threshold reached for **{actor}** in {guild.name}, "
-                "but the bot cannot ban this role position."
-            )
-            dq.clear()
-            return
         try:
-            await guild.ban(actor, reason="Anti-nuke: mass destructive actions")
-        except discord.HTTPException:
-            await self.bot.notify_owner(
-                f"⚠️ Anti-nuke threshold reached for **{actor}** in {guild.name}, "
-                "but Discord rejected the ban."
-            )
-            dq.clear()
-            return
+            actor_member = guild.get_member(actor.id)
+            if actor_member is not None and actor_member.top_role >= me.top_role:
+                await self.bot.notify_owner(
+                    f"⚠️ Anti-nuke threshold reached for **{actor}** in {guild.name}, "
+                    "but the bot cannot ban this role position."
+                )
+                return
+            try:
+                await guild.ban(actor, reason="Anti-nuke: mass destructive actions")
+            except discord.HTTPException:
+                await self.bot.notify_owner(
+                    f"⚠️ Anti-nuke threshold reached for **{actor}** in {guild.name}, "
+                    "but Discord rejected the ban."
+                )
+                return
 
-        dq.clear()
-        add_case(self.bot, guild.id, actor.id, self.bot.user.id, "anti-nuke ban", action.name)
-        await self.bot.notify_owner(
-            f"🛡️ Anti-nuke banned **{actor}** in {guild.name} ({action.name})."
-        )
+            try:
+                add_case(self.bot, guild.id, actor.id, self.bot.user.id, "anti-nuke ban", action.name)
+            except (OSError, RuntimeError, TypeError):
+                await self.bot.notify_owner(
+                    f"🛡️ Anti-nuke banned **{actor}** in {guild.name} ({action.name}), "
+                    "but the moderation case could not be saved. Check the bot data file."
+                )
+            else:
+                await self.bot.notify_owner(
+                    f"🛡️ Anti-nuke banned **{actor}** in {guild.name} ({action.name})."
+                )
+        finally:
+            async with self._audit_lock:
+                dq.clear()
+                self._enforcing.discard(key)
 
     @commands.Cog.listener()
     async def on_member_join(self, member: discord.Member):

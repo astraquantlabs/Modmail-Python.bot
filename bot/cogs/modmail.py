@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import io
+import logging
 import re
 from typing import Optional
 
@@ -21,8 +22,22 @@ from bot.services.moderation import user_cases
 from bot.utils.checks import staff_only
 from bot.utils.helpers import E
 
+log = logging.getLogger(__name__)
 
-def thread_user(channel, bot=None) -> Optional[int]:
+
+def _save_store(bot) -> bool:
+    """Persist Modmail state without turning a storage outage into lost delivery."""
+    try:
+        bot.store.save()
+    except (OSError, RuntimeError, TypeError):
+        setattr(bot, "_modmail_pending_store_save", True)
+        log.exception("could not persist Modmail state; it will be retried")
+        return False
+    setattr(bot, "_modmail_pending_store_save", False)
+    return True
+
+
+def thread_user(channel, bot=None, *, persist: bool = True) -> Optional[int]:
     """Resolve a thread from persistent channel metadata.
 
     The topic fallback supports threads created by older bot versions. New
@@ -43,7 +58,8 @@ def thread_user(channel, bot=None) -> Optional[int]:
     user_id = int(m.group(1))
     if bot is not None and channel.guild is not None:
         bot.settings(channel.guild.id).setdefault("mm_threads", {})[str(channel.id)] = user_id
-        bot.store.save()
+        if persist:
+            _save_store(bot)
     return user_id
 
 
@@ -59,11 +75,23 @@ class Modmail(commands.Cog, name="Modmail"):
 
     def find_thread(self, guild, user_id: int) -> Optional[discord.TextChannel]:
         cat = self.category(guild)
+        found = None
+        migrated = False
         if cat:
+            mapping = self.bot.settings(guild.id).setdefault("mm_threads", {})
             for ch in cat.text_channels:
-                if thread_user(ch, self.bot) == user_id:
-                    return ch
-        return None
+                key = str(ch.id)
+                had_mapping = key in mapping
+                owner_id = thread_user(ch, self.bot, persist=False)
+                if not had_mapping and owner_id is not None:
+                    migrated = True
+                if owner_id == user_id:
+                    found = ch
+        if migrated:
+            setattr(self.bot, "_modmail_pending_store_save", True)
+        if migrated or getattr(self.bot, "_modmail_pending_store_save", False):
+            _save_store(self.bot)
+        return found
 
     def find_guild(self, user_id: int) -> Optional[discord.Guild]:
         for g in self.bot.guilds:
@@ -85,7 +113,7 @@ class Modmail(commands.Cog, name="Modmail"):
         ch = await guild.create_text_channel(name, category=self.category(guild), overwrites=ow,
                                              topic=f"modmail:{user.id} | {user}", reason="Modmail thread")
         s.setdefault("mm_threads", {})[str(ch.id)] = user.id
-        self.bot.store.save()
+        _save_store(self.bot)
         member = guild.get_member(user.id)
         e = E("New modmail thread", f"{user.mention} (`{user.id}`)" + (f"\nOpened by {opened_by.mention}" if opened_by else ""), color=BLUE)
         e.set_thumbnail(url=user.display_avatar.url)
@@ -105,7 +133,7 @@ class Modmail(commands.Cog, name="Modmail"):
         settings = self.bot.settings(channel.guild.id)
         threads = settings.setdefault("mm_threads", {})
         if threads.pop(str(channel.id), None) is not None:
-            self.bot.store.save()
+            _save_store(self.bot)
 
     # ---- user side (DMs) -------------------------------------------------------------------
     @commands.Cog.listener()
@@ -134,6 +162,11 @@ class Modmail(commands.Cog, name="Modmail"):
         if new:
             await msg.channel.send(embed=E("Message sent", "Staff have been notified and will reply here. "
                                                            "Anything you send me is forwarded to them.", color=GREEN))
+        if getattr(self.bot, "_modmail_pending_store_save", False):
+            await msg.channel.send(
+                "⚠️ Your message was delivered, but I couldn't save the Modmail thread metadata. "
+                "I'll retry automatically; if the bot restarts before storage recovers, staff may need to reopen the thread."
+            )
 
     # ---- staff side ------------------------------------------------------------------------
     async def _reply(self, ctx, message: str, anon: bool):
@@ -211,8 +244,11 @@ class Modmail(commands.Cog, name="Modmail"):
             return await ctx.reply("Mention a user or use this inside a modmail thread.", ephemeral=True)
         if uid not in self.bot.store.d["mm_blocked"]:
             self.bot.store.d["mm_blocked"].append(uid)
-            self.bot.store.save()
-        await ctx.reply(f"🚫 <@{uid}> can no longer use modmail.")
+            saved = _save_store(self.bot)
+        else:
+            saved = not getattr(self.bot, "_modmail_pending_store_save", False)
+        suffix = "" if saved else " (storage failed; this may not survive a restart)"
+        await ctx.reply(f"🚫 <@{uid}> can no longer use modmail.{suffix}")
 
     @commands.command(description="Let a blocked user use modmail again")
     @commands.guild_only()
@@ -220,8 +256,11 @@ class Modmail(commands.Cog, name="Modmail"):
     async def unblock(self, ctx, user: discord.User):
         if user.id in self.bot.store.d["mm_blocked"]:
             self.bot.store.d["mm_blocked"].remove(user.id)
-            self.bot.store.save()
-        await ctx.reply(f"✅ {user.mention} can use modmail again.")
+            saved = _save_store(self.bot)
+        else:
+            saved = not getattr(self.bot, "_modmail_pending_store_save", False)
+        suffix = "" if saved else " (storage failed; this may not survive a restart)"
+        await ctx.reply(f"✅ {user.mention} can use modmail again.{suffix}")
 
     @commands.command(description="Open a modmail thread with a member")
     @commands.guild_only()

@@ -62,3 +62,48 @@ def test_matching_entry_does_not_count_an_audit_entry_twice():
 
     assert result is None
 
+
+
+def test_audit_log_retries_do_not_hold_the_shared_bookkeeping_lock():
+    async def go():
+        from unittest.mock import AsyncMock
+
+        first_started = asyncio.Event()
+        second_started = asyncio.Event()
+        release_first = asyncio.Event()
+
+        class ConcurrentAuditGuild(AuditGuild):
+            async def audit_logs(self, *, limit, action):
+                self.calls.append((limit, action))
+                if len(self.calls) == 1:
+                    first_started.set()
+                    await release_first.wait()
+                else:
+                    second_started.set()
+                yield AuditEntry(77, 456)
+
+        guild = ConcurrentAuditGuild([])
+        guild.id = 10
+        guild.owner_id = 1
+        guild.name = "test"
+        guild.me = SimpleNamespace(
+            guild_permissions=SimpleNamespace(view_audit_log=True),
+            top_role=SimpleNamespace(),
+        )
+        guild.get_member = lambda _user_id: None
+        bot = SimpleNamespace(user=SimpleNamespace(id=999), notify_owner=AsyncMock())
+        cog = AntiNuke(bot)
+
+        first = asyncio.create_task(cog.guard(guild, discord.AuditLogAction.channel_delete, 456))
+        await asyncio.wait_for(first_started.wait(), timeout=1)
+        second = asyncio.create_task(cog.guard(guild, discord.AuditLogAction.channel_delete, 456))
+        try:
+            await asyncio.wait_for(second_started.wait(), timeout=0.2)
+        finally:
+            release_first.set()
+        await asyncio.gather(first, second)
+
+        assert len(cog.seen) == 1
+        assert len(cog.log[(guild.id, 123)]) == 1
+
+    asyncio.run(go())

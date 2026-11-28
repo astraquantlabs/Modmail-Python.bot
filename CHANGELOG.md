@@ -8,6 +8,8 @@
 - JSON storage uses unique temporary files, flushes data before atomic replacement, validates known collection shapes, and preserves unreadable data files rather than silently overwriting them.
 - Added regression tests for audit-log matching, modmail mapping, moderation action ordering, storage recovery and legacy-data migration.
 - Added an optional per-server starboard with configurable channel, reaction and threshold; posts are updated in place and tracked across restarts.
+- Moved anti-nuke audit-log retries outside the shared lock and added per-actor enforcement guards so one guild cannot block another.
+- Batched legacy Modmail mapping saves and added storage-failure recovery without abandoning a created support channel.
 - Expanded CI coverage to Python 3.10–3.13 and added contributor, operations and issue-reporting guidance.
 
 ## 7.0
