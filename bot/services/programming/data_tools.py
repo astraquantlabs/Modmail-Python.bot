@@ -97,7 +97,7 @@ def _has_excessive_repetition(pattern: str) -> bool:
             escaped = False
             index += 1
             continue
-        if char == "\\\\":
+        if char == "\\":
             escaped = True
             index += 1
             continue
@@ -111,7 +111,7 @@ def _has_excessive_repetition(pattern: str) -> bool:
             end = pattern.find("}", index + 1)
             if end != -1:
                 quantifier = pattern[index + 1:end]
-                if re.fullmatch(r"\\d*,\\d*", quantifier) and (quantifier.endswith(",") or quantifier.startswith(",")):
+                if re.fullmatch(r"\d*,\d*", quantifier) and (quantifier.endswith(",") or quantifier.startswith(",")):
                     repeats += 1
                 index = end
         index += 1
