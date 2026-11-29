@@ -139,6 +139,17 @@ class AntiNuke(commands.Cog, name="AntiNuke"):
                     )
                     return
 
+            if policy["mode"] == "monitor":
+                await self._record(
+                    guild, "bot_add", actor_id=actor.id, target_id=target_id,
+                    outcome="monitor_only", details="Monitor mode records the event without removing the bot.",
+                )
+                await self.bot.notify_owner(
+                    f"ℹ️ An unauthorised bot (**{bot_member}**) was added to {guild.name} by "
+                    f"**{actor}**. Monitor mode is enabled, so no action was taken."
+                )
+                return
+
             permissions = actor_member.guild_permissions
             if permissions.administrator or permissions.manage_guild:
                 await self._record(
@@ -180,13 +191,17 @@ class AntiNuke(commands.Cog, name="AntiNuke"):
             while events and now - events[0] > policy["nuke_window"]:
                 events.popleft()
             event_count = len(events)
-            if event_count < policy["nuke_threshold"] or key in self._enforcing:
-                await self._record(
-                    guild, action.name.lower(), actor_id=actor.id, target_id=target_id,
-                    outcome="observed", details=f"{event_count}/{policy['nuke_threshold']} events",
-                )
-                return
-            self._enforcing.add(key)
+            below_threshold = event_count < policy["nuke_threshold"]
+            already_enforcing = key in self._enforcing
+            if not below_threshold and not already_enforcing:
+                self._enforcing.add(key)
+
+        if below_threshold or already_enforcing:
+            await self._record(
+                guild, action.name.lower(), actor_id=actor.id, target_id=target_id,
+                outcome="observed", details=f"{event_count}/{policy['nuke_threshold']} events",
+            )
+            return
 
         try:
             decision = evaluate_security_event(
