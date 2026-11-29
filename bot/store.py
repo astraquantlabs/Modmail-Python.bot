@@ -36,7 +36,7 @@ class Store:
         self._lock = threading.RLock()
         self._load_failed_unpreserved = False
         self.d: dict = {"settings": {}, "cases": [], "reminders": [], "jail": {},
-                        "mm_blocked": [], "afk": {}, "giveaways": {}}
+                        "mm_blocked": [], "afk": {}, "giveaways": {}, "security_events": []}
         if self.path.exists():
             try:
                 with self.path.open(encoding="utf-8") as f:
@@ -72,6 +72,7 @@ class Store:
             "mm_blocked": list,
             "afk": dict,
             "giveaways": dict,
+            "security_events": list,
             # Legacy single-file fields are still accepted, but must retain
             # their documented mapping shapes for migration to be safe.
             "staff_role": dict,
