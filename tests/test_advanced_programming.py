@@ -6,7 +6,7 @@ import pytest
 
 from bot.services.programming.project import analyze_project_upload, ProjectInputError
 from bot.services.programming.code_review import review_python
-from bot.services.programming.data_tools import format_json, format_yaml, test_regex
+from bot.services.programming.data_tools import format_json, format_yaml, test_regex as validate_regex
 from bot.services.programming.learning import get_quiz, grade_quiz
 
 
@@ -83,13 +83,13 @@ def test_yaml_formatter_uses_safe_loader_and_handles_optional_dependency(monkeyp
 
 
 def test_regex_tester_compiles_matches_and_rejects_risky_patterns():
-    valid = test_regex(r"^hello\\s+world$", "hello world")
+    valid = validate_regex(r"^hello\\s+world$", "hello world")
     assert valid.valid and valid.matches is True
 
-    invalid = test_regex("[", "text")
+    invalid = validate_regex("[", "text")
     assert not invalid.valid
 
-    risky = test_regex(r"(a+)+$", "a" * 100)
+    risky = validate_regex(r"(a+)+$", "a" * 100)
     assert not risky.valid
     assert "unsafe" in risky.message.lower()
 
@@ -101,3 +101,21 @@ def test_quiz_catalog_and_answer_grading_are_deterministic():
     assert grade_quiz("python-basics", 0, quiz.questions[0].answer) is True
     assert grade_quiz("python-basics", 0, "not-the-answer") is False
     assert grade_quiz("missing", 0, "x") is None
+
+from bot.services.programming.documentation import generate_python_docs
+from bot.services.programming.dependencies import analyze_dependencies
+
+
+def test_documentation_generator_extracts_functions_and_class_docstrings():
+    result = generate_python_docs('"""Module summary."""\ndef greet(name: str) -> str:\n    """Greet a person."""\n    return name\n')
+
+    assert "Module summary." in result
+    assert "greet" in result
+    assert "Greet a person." in result
+
+
+def test_dependency_analyzer_supports_pyproject_and_rejects_unknown_manifests():
+    result = analyze_dependencies("pyproject.toml", '[project]\ndependencies = ["aiohttp>=3.9", "discord.py>=2.4"]\n')
+
+    assert result.dependencies == ("aiohttp", "discord.py")
+    assert analyze_dependencies("setup.cfg", "").message
