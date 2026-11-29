@@ -139,17 +139,6 @@ class AntiNuke(commands.Cog, name="AntiNuke"):
                     )
                     return
 
-            if policy["mode"] == "monitor":
-                await self._record(
-                    guild, "bot_add", actor_id=actor.id, target_id=target_id,
-                    outcome="monitor_only", details="Monitor mode records the event without removing the bot.",
-                )
-                await self.bot.notify_owner(
-                    f"ℹ️ An unauthorised bot (**{bot_member}**) was added to {guild.name} by "
-                    f"**{actor}**. Monitor mode is enabled, so no action was taken."
-                )
-                return
-
             permissions = actor_member.guild_permissions
             if permissions.administrator or permissions.manage_guild:
                 await self._record(
@@ -159,6 +148,17 @@ class AntiNuke(commands.Cog, name="AntiNuke"):
                 await self.bot.notify_owner(
                     f"ℹ️ Bot **{bot_member}** was added to {guild.name} by authorised server "
                     f"manager **{actor}**. No action was taken."
+                )
+                return
+
+            if policy["mode"] == "monitor":
+                await self._record(
+                    guild, "bot_add", actor_id=actor.id, target_id=target_id,
+                    outcome="monitor_only", details="Monitor mode records the event without removing the bot.",
+                )
+                await self.bot.notify_owner(
+                    f"ℹ️ An unauthorised bot (**{bot_member}**) was added to {guild.name} by "
+                    f"**{actor}**. Monitor mode is enabled, so no action was taken."
                 )
                 return
 
