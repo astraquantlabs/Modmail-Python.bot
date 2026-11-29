@@ -176,7 +176,7 @@ class ProgrammingTools(commands.Cog, name="Programming"):
         embed = discord.Embed(title="Python source outline", color=discord.Color.blurple())
         for label, key in (("Imports", "imports"), ("Classes", "classes"), ("Functions", "functions")):
             values = outline[key]
-            field_value = "\\n".join(f"`{value}`" for value in values[:20]) or "None found"
+            field_value = "\n".join(f"`{value}`" for value in values[:20]) or "None found"
             if len(field_value) > 1000:
                 field_value = field_value[:997] + "..."
             embed.add_field(
