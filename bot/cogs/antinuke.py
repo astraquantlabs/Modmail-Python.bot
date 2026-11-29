@@ -11,7 +11,7 @@ import discord
 from discord.ext import commands
 
 from bot.config import OWNER_IDS
-from bot.services.moderation import add_case, perform
+from bot.services.security_enforcement import apply_security_action
 from bot.services.security_audit import record_security_event
 from bot.services.security_engine import is_dangerous_role_update, newly_granted_dangerous_permissions
 from bot.services.security_policy import (
@@ -219,29 +219,23 @@ class AntiNuke(commands.Cog, name="AntiNuke"):
                     outcome = "alert"
                     details += " Automatic ban skipped because actor membership or role hierarchy was not verified."
                 else:
-                    try:
-                        await guild.ban(actor, reason="Anti-nuke: verified destructive-action threshold")
-                    except discord.HTTPException:
+                    result = await apply_security_action(
+                        self.bot, guild, actor_member, "ban",
+                        "Anti-nuke: verified destructive-action threshold",
+                    )
+                    if result.startswith("❌"):
                         outcome = "ban_failed"
-                        details += " Discord rejected the ban."
-                    else:
-                        try:
-                            add_case(
-                                self.bot, guild.id, actor.id, self.bot.user.id,
-                                "anti-nuke ban", action.name,
-                            )
-                        except (OSError, RuntimeError, TypeError):
-                            details += " Ban succeeded but the moderation case could not be saved."
+                        details += f" Shared moderation service rejected the ban: {result[:250]}"
 
             elif outcome == "contain":
                 if actor_member is None:
                     outcome = "alert"
                     details += " Timeout skipped because actor membership could not be verified."
                 else:
-                    result = await perform(
-                        self.bot, guild, self.bot.user, actor_member, "timeout",
+                    result = await apply_security_action(
+                        self.bot, guild, actor_member, "timeout",
                         "Anti-nuke: verified destructive-action threshold",
-                        decision["duration"], auto=True, purge=False,
+                        decision["duration"],
                     )
                     if result.startswith("❌"):
                         outcome = "containment_failed"
