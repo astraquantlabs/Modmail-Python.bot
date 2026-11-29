@@ -165,6 +165,45 @@ class Store:
                 s["automod"].setdefault(k, v)
             return s
 
+    def integrity_check(self) -> bool:
+        """Validate the current in-memory snapshot before it is persisted."""
+        with self._lock:
+            self._validate_loaded_data(self.d)
+            json.dumps(self.d, ensure_ascii=False)
+            return True
+
+    def backup(self, backup_dir: Path | None = None, *, keep: int = 7) -> Path:
+        """Create an atomic, timestamped copy and retain only the newest backups."""
+        import shutil
+        from datetime import datetime, timezone
+
+        if type(keep) is not int or keep < 1:
+            raise ValueError("keep must be a positive integer")
+        with self._lock:
+            if not self.path.is_file():
+                raise FileNotFoundError(f"storage file does not exist: {self.path}")
+            directory = Path(backup_dir) if backup_dir is not None else self.path.parent / "backups"
+            directory.mkdir(parents=True, exist_ok=True)
+            stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%f")
+            destination = directory / f"{self.path.name}.backup-{stamp}"
+            fd, temporary = tempfile.mkstemp(prefix=f".{destination.name}.", suffix=".tmp", dir=directory)
+            try:
+                with os.fdopen(fd, "wb") as target, self.path.open("rb") as source:
+                    shutil.copyfileobj(source, target)
+                    target.flush()
+                    os.fsync(target.fileno())
+                os.replace(temporary, destination)
+            except Exception:
+                try:
+                    os.unlink(temporary)
+                except FileNotFoundError:
+                    pass
+                raise
+            backups = sorted(directory.glob(f"{self.path.name}.backup-*"), key=lambda item: item.name)
+            for old in backups[:-keep]:
+                old.unlink()
+            return destination
+
     def save(self) -> None:
         """Atomically persist data without sharing a fixed temporary filename.
 
