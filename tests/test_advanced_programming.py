@@ -44,7 +44,7 @@ def test_project_analyzer_rejects_zip_path_traversal():
 def test_project_analyzer_rejects_non_project_uploads_and_oversized_input():
     with pytest.raises(ProjectInputError):
         analyze_project_upload("image.png", b"not a project")
-    with pytest.raises(ProjectInputError, match="size"):
+    with pytest.raises(ProjectInputError, match="1 MB"):
         analyze_project_upload("project.zip", b"x" * (1024 * 1024 + 1))
 
 
