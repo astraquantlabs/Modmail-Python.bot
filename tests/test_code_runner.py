@@ -156,3 +156,28 @@ def test_submission_validation_enforces_utf8_byte_limits():
         validate_submission("python", "é" * (MAX_SOURCE_BYTES // 2 + 1), "")
     with pytest.raises(ValueError, match="standard input"):
         validate_submission("python", "pass", "x" * (MAX_STDIN_BYTES + 1))
+
+
+@pytest.mark.parametrize(("filename", "expected"), [
+    ("main.py", "python"),
+    ("main.js", "javascript"),
+    ("main.c", "c"),
+    ("main.cpp", "cpp"),
+    ("Main.java", "java"),
+    ("notes.txt", None),
+    ("../main.py", "python"),
+    ("archive.tar.gz", None),
+])
+def test_attachment_language_is_allowlisted_by_extension(filename, expected):
+    from bot.services.programming.submissions import language_for_attachment
+
+    assert language_for_attachment(filename) == expected
+
+
+def test_code_runner_cog_registers_run_and_runner_configuration_commands():
+    from bot.cogs.code_runner import CodeRunner
+
+    commands = {command.name for command in CodeRunner.__cog_commands__}
+
+    assert "run" in commands
+    assert "runner" in commands
