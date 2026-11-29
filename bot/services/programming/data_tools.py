@@ -124,7 +124,7 @@ def test_regex(pattern: str, sample: str = "") -> RegexResult:
         return RegexResult(False, message="Pattern must be text no longer than 200 characters.")
     if not isinstance(sample, str) or len(sample) > MAX_REGEX_SAMPLE:
         return RegexResult(False, message="Sample text must be no longer than 256 characters.")
-    if any(token in pattern for token in (r"\1", r"\2", "(?=", "(?!", "(?<", "(?P=")):
+    if re.search(r"\\[1-9]", pattern) or any(token in pattern for token in ("(?=", "(?!", "(?<", "(?P=")):
         return RegexResult(False, message="This tester disables backreferences and lookaround assertions for safety.")
     if _has_risky_group_repetition(pattern) or _has_excessive_repetition(pattern):
         return RegexResult(False, message="Potentially unsafe nested or ambiguous repetition was rejected.")
