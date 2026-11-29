@@ -70,3 +70,8 @@ def test_python_analysis_handles_excessive_nesting_without_raising():
 
     assert result.status == "invalid"
     assert result.message
+
+def test_json_depth_scanner_ignores_delimiters_inside_strings():
+    result = analyze_source("json", '{"text": "[{}] and \\"quoted\\""}')
+
+    assert result.status == "valid"
