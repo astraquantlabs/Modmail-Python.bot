@@ -124,3 +124,48 @@ def test_join_raid_can_be_disabled_per_guild():
         assert not cog.active(guild.id)
 
     asyncio.run(go())
+
+
+
+def test_trusted_user_is_exempt_from_raid_screening(monkeypatch):
+    async def go():
+        from bot.cogs import raidguard
+
+        action = AsyncMock()
+        monkeypatch.setattr(raidguard, "apply_security_action", action)
+        policy = {**DEFAULT_SECURITY_POLICY, "trusted_users": [1]}
+        bot = make_bot(policy)
+        guild = SimpleNamespace(id=42, owner_id=500)
+        member = make_member(guild, 1, 1)
+        member.roles = []
+        guild.get_member = lambda _member_id: member
+        cog = RaidGuard(bot)
+        cog.until[guild.id] = time.time() + 120
+
+        await cog.screen(member)
+
+        action.assert_not_awaited()
+
+    asyncio.run(go())
+
+
+def test_trusted_role_is_exempt_from_raid_screening(monkeypatch):
+    async def go():
+        from bot.cogs import raidguard
+
+        action = AsyncMock()
+        monkeypatch.setattr(raidguard, "apply_security_action", action)
+        policy = {**DEFAULT_SECURITY_POLICY, "trusted_roles": [88]}
+        bot = make_bot(policy)
+        guild = SimpleNamespace(id=42, owner_id=500)
+        member = make_member(guild, 2, 1)
+        member.roles = [SimpleNamespace(id=88)]
+        guild.get_member = lambda _member_id: member
+        cog = RaidGuard(bot)
+        cog.until[guild.id] = time.time() + 120
+
+        await cog.screen(member)
+
+        action.assert_not_awaited()
+
+    asyncio.run(go())
