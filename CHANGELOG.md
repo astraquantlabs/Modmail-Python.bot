@@ -1,5 +1,11 @@
 # Changelog
 
+## Documentation refresh (unreleased)
+- Reframed the project documentation around Programming Bot as a programming-community Discord bot.
+- Replaced the oversized README with a concise project overview, feature summary, quick start, architecture map and documentation index.
+- Added a dedicated setup and deployment guide and a high-level project history.
+- Clarified current single-process and file-backed storage limitations; no unverified scale claims are made.
+
 ## Storage, staff access and engineering quality (unreleased)
 - Added an optional standard-library SQLite backend with WAL journaling and transactional snapshot writes; JSON remains the default.
 - Added first-start import from the existing JSON file, including legacy single-file settings, without modifying or deleting the source JSON.
@@ -31,7 +37,6 @@
 - Removed hardcoded owner ID and invite; added tests, CI, MIT license.
 
 ## Unreleased
-
 - Prevent anti-nuke from removing bots invited by verified server managers.
 - Fail safely and notify the configured owner when an inviter cannot be verified.
 - Add security-model and feature documentation for self-hosters.

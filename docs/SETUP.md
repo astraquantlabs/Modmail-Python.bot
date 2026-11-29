@@ -1,0 +1,172 @@
+# Setup and deployment
+
+This guide covers creating the Discord application, installing Programming Bot, configuring it, inviting it to a server and running it on a host.
+
+## 1. Requirements
+
+- Python 3.10 or newer. Use a Python version supported by your host and the project's dependencies.
+- A Discord account allowed to create applications and add bots.
+- A terminal or a Python hosting panel.
+- Persistent storage for the bot's data file or SQLite database.
+
+## 2. Create the Discord application
+
+1. Open the [Discord Developer Portal](https://discord.com/developers/applications).
+2. Select **New Application** and give it the name **Programming Bot**.
+3. Open the **Bot** page and create the bot user if necessary.
+4. Under **Privileged Gateway Intents**, enable:
+   - **Server Members Intent**
+   - **Message Content Intent**
+5. Copy the bot token and store it privately. Anyone with this token can control the bot. If it is exposed, reset it in the Developer Portal.
+
+## 3. Invite the bot
+
+1. Open **OAuth2 → URL Generator** in the Developer Portal.
+2. Select the `bot` and `applications.commands` scopes.
+3. Select only the permissions required by the features you plan to use. Common permissions include:
+   - View Channels
+   - Send Messages
+   - Read Message History
+   - Embed Links
+   - Add Reactions
+   - Manage Messages
+   - Manage Roles
+   - Manage Channels
+   - Moderate Members
+   - Kick Members
+   - Ban Members
+   - View Audit Log
+4. Generate the invite URL and add the bot to your server.
+5. Put the bot's role above the roles it must manage, but do not place it above trusted senior staff unnecessarily.
+
+Do not grant Administrator merely to avoid configuring permissions. Some features will be unavailable if the corresponding permission is missing.
+
+## 4. Download the project
+
+Clone the repository:
+
+```bash
+git clone https://github.com/astraquantlabs/Modmail-Python.bot.git
+cd Modmail-Python.bot
+```
+
+Alternatively, download the repository ZIP from GitHub and extract it. Keep the project structure intact; `main.py`, `requirements.txt`, `.env.example` and the `bot/` directory must remain together.
+
+## 5. Configure environment variables
+
+Create a file named `.env` in the same directory as `main.py`. Copy the contents of `.env.example` and edit the values:
+
+```dotenv
+DISCORD_TOKEN=your_real_bot_token
+PREFIX=!
+OWNER_ID=123456789012345678
+DATA_FILE=data/pydis_data.json
+STORAGE_BACKEND=json
+SQLITE_FILE=data/pydis_data.sqlite3
+```
+
+Replace the example token and ID with your own values. To copy your Discord user ID, enable **User Settings → Advanced → Developer Mode**, then use **Copy User ID** on your profile.
+
+Important settings:
+
+| Variable | Purpose |
+|---|---|
+| `DISCORD_TOKEN` | Required Discord bot token |
+| `OWNER_ID` | Your Discord user ID for owner-only bot controls |
+| `PREFIX` | Prefix for prefix commands; defaults to `!` |
+| `DATA_FILE` | JSON data file and legacy SQLite import source |
+| `STORAGE_BACKEND` | `json` (default) or `sqlite` |
+| `SQLITE_FILE` | SQLite database path |
+| `DISABLED_COGS` | Comma-separated optional cogs to skip |
+| `APPEAL_URL` | Optional appeal link for moderation messages |
+| `INVITE` | Optional bot invite URL used by information commands |
+| `SHUTDOWN_AFTER_HOURS` | Optional scheduled shutdown; `0` disables it |
+| `HOSTING_URL` | Optional hosting/control URL used with scheduled shutdown |
+
+The complete variable list and comments are in [.env.example](../.env.example). Do not upload your real `.env` file.
+
+## 6. Install and start
+
+From the project directory:
+
+```bash
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+python main.py
+```
+
+If your system uses `python3`, substitute that command. Keep the process running and check the console for the successful login message. Slash commands are synced during startup and may take a short time to appear.
+
+## 7. Configure the Discord server
+
+1. Confirm the bot is online and has the permissions required by the features you want.
+2. Run `$setup` in your server. The server owner or configured bot owner can open the setup panel.
+3. Select the Staff role, Modmail category, transcript channel, moderation log, message log, trusted role and optional welcome channel as needed.
+4. Use the panel's navigation controls to move between pages.
+5. Save your selections, or use **Auto-create** to create supported roles and channels.
+6. Read the result message and fix any missing-permission warnings.
+
+Modmail requires a configured Modmail category. If no Staff role is configured, the bot uses its documented administrator/server-owner access rules.
+
+## 8. Storage selection
+
+JSON is the default and preserves compatibility with existing installations.
+
+To use SQLite on a new or existing installation, stop the bot and set:
+
+```dotenv
+STORAGE_BACKEND=sqlite
+SQLITE_FILE=data/pydis_data.sqlite3
+```
+
+On first startup, if the SQLite database has no state and the configured JSON file exists, the bot imports that JSON state. The original JSON file is left untouched as a pre-migration copy. After import, SQLite becomes the active source of truth; later SQLite changes are not written back to the old JSON file. Do not switch back to JSON expecting it to contain newer data.
+
+Both storage backends currently preserve the existing state-dictionary API and are intended for one bot process per data file. See [Operations](OPERATIONS.md#data-safety-and-backups) before making backups or restoring data.
+
+## 9. Hosting panel deployment
+
+1. Upload the complete repository contents, not only `main.py`.
+2. Install dependencies from `requirements.txt`.
+3. Add environment variables in the host's configuration panel. Do not upload a public copy of your real token.
+4. Set the startup command to `python main.py`.
+5. Configure persistent storage for the `data/` directory or the path configured by `DATA_FILE` / `SQLITE_FILE`.
+6. Start the process and inspect the logs for successful login and extension loading.
+
+A host that deletes local files on restart is not suitable unless you attach persistent storage or use a supported external persistence design.
+
+## 10. First commands to try
+
+- `!help` or `/help` — open the help menu.
+- `$setup` — configure server resources.
+- `!mod` or `/mod` — open moderation tools, subject to permissions.
+- `!automod` — inspect automod controls.
+- `!raidmode` — manage raid mode.
+- `!security` — inspect the security policy.
+- `!poll question | option 1 | option 2` — create a poll.
+- `!suggest idea text` — submit a suggestion.
+- `!selfroles` — inspect self-assignable role commands.
+
+Use `!help` for the command syntax currently loaded by your bot. Some commands are restricted to staff, managers or the bot owner.
+
+## Troubleshooting
+
+| Problem | What to check |
+|---|---|
+| Token missing | Ensure `.env` is beside `main.py` and contains a non-empty `DISCORD_TOKEN`, or set it in the host panel. |
+| Prefix commands do not respond | Enable Message Content Intent in the Developer Portal, verify `PREFIX`, and check channel permissions. |
+| Member and join events do not work | Enable Server Members Intent in the Developer Portal. |
+| Slash commands are missing | Confirm the invite included `applications.commands`; inspect startup logs for sync errors. |
+| `$setup` says owner only | Run it as the server owner or set the correct `OWNER_ID`. |
+| Roles or channels cannot be created | Check Manage Roles / Manage Channels and the bot's role hierarchy. |
+| Modmail does not open | Configure a Modmail category and check category permissions. |
+| Settings disappear after restart | Configure persistent storage and keep the data path unchanged. |
+| Anti-nuke cannot identify an actor | Grant View Audit Log. The bot intentionally avoids punishment when attribution cannot be verified. |
+
+## Security checklist
+
+- Never commit `.env`, tokens, database files, backups or private transcripts.
+- Reset the bot token immediately if it is exposed.
+- Grant only the Discord permissions required by enabled features.
+- Keep moderation logs and Modmail transcripts private.
+- Restrict access to data files and backups.
+- Tell server members what information your server logs and define a retention policy.
