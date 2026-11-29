@@ -242,6 +242,20 @@ class Security(commands.Cog, name="Security"):
                 f'young-account screening threshold is **{updated["min_account_age_days"]} days**.'
             )
 
+    @policy.command(name="strikes", description="Set strike expiry and threshold/duration pairs.")
+    async def policy_strikes(self, ctx: commands.Context, window: int, *values: int):
+        if not values or len(values) % 2:
+            return await ctx.reply(
+                "Use: !security policy strikes WINDOW THRESHOLD DURATION [THRESHOLD DURATION ...]"
+            )
+        steps = [list(values[index:index + 2]) for index in range(0, len(values), 2)]
+        updated = await self._save_policy(ctx, strike_window=window, strike_steps=steps)
+        if updated is not None:
+            await ctx.reply(
+                f'✅ Strike policy saved: {len(updated["strike_steps"])} escalation levels, '
+                f'expiring after {updated["strike_window"]} seconds.'
+            )
+
     @security.command(name="logs", description="Show recent security events for this server.")
     @commands.guild_only()
     @staff_only("automod")
