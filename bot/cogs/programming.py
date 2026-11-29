@@ -8,7 +8,7 @@ import re
 import discord
 from discord.ext import commands
 
-from bot.services.code_analysis import MAX_SOURCE_LENGTH, analyze_source, format_json
+from bot.services.code_analysis import MAX_SOURCE_LENGTH, analyze_source, format_json, python_outline
 from bot.services.programming import (
     MAX_SNIPPET_LENGTH,
     delete_snippet,
@@ -155,6 +155,30 @@ class ProgrammingTools(commands.Cog, name="Programming"):
             color = discord.Color.orange()
         embed = discord.Embed(title=f"Code check • {result.language}", description=description, color=color)
         embed.set_footer(text="Static validation only • Submitted code is never executed")
+        await ctx.reply(embed=embed)
+
+
+    @commands.hybrid_command(description="Show top-level imports, classes, and functions in Python source")
+    async def pyoutline(self, ctx, *, source: str):
+        source = _strip_code_fence(source)
+        try:
+            outline = python_outline(source)
+        except SyntaxError as exc:
+            return await ctx.reply(
+                f"Python syntax error on line {exc.lineno or '?'}: {exc.msg}"
+            )
+        except ValueError as exc:
+            return await ctx.reply(str(exc))
+
+        embed = discord.Embed(title="Python source outline", color=discord.Color.blurple())
+        for label, key in (("Imports", "imports"), ("Classes", "classes"), ("Functions", "functions")):
+            values = outline[key]
+            embed.add_field(
+                name=f"{label} ({len(values)})",
+                value="\\n".join(f"`{value}`" for value in values[:20]) or "None found",
+                inline=False,
+            )
+        embed.set_footer(text="Top-level static analysis only • Source is never executed")
         await ctx.reply(embed=embed)
 
     @commands.hybrid_command(description="Format valid JSON with two-space indentation")
