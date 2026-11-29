@@ -24,6 +24,8 @@ DEFAULT_SECURITY_POLICY = {
     "join_window": 15,
     "raid_duration": 600,
     "min_account_age_days": 7,
+    "strike_window": 1800,
+    "strike_steps": [[3, 600], [5, 3600], [8, 86400]],
 }
 
 _ALLOWED_MODES = {"monitor", "balanced"}
@@ -48,6 +50,7 @@ def validate_security_policy(policy: Mapping[str, Any]) -> None:
         ("join_window", 5, 120),
         ("raid_duration", 60, 3600),
         ("min_account_age_days", 1, 30),
+        ("strike_window", 60, 3600),
     ):
         value = policy.get(key, DEFAULT_SECURITY_POLICY[key])
         if type(value) is not int or not minimum <= value <= maximum:
@@ -60,6 +63,20 @@ def validate_security_policy(policy: Mapping[str, Any]) -> None:
     containment = policy.get("containment_action", DEFAULT_SECURITY_POLICY["containment_action"])
     if not isinstance(containment, str) or containment not in _ALLOWED_CONTAINMENT:
         raise ValueError("containment_action must be 'none' or 'timeout'")
+
+    steps = policy.get("strike_steps", DEFAULT_SECURITY_POLICY["strike_steps"])
+    if not isinstance(steps, list) or not steps:
+        raise ValueError("strike_steps must be a non-empty list of [threshold, duration] pairs")
+    previous_threshold = 0
+    for step in steps:
+        if not isinstance(step, list) or len(step) != 2:
+            raise ValueError("each strike_steps entry must contain a threshold and duration")
+        threshold, duration = step
+        if type(threshold) is not int or threshold <= previous_threshold:
+            raise ValueError("strike thresholds must be strictly increasing positive integers")
+        if type(duration) is not int or not 1 <= duration <= 86400:
+            raise ValueError("strike durations must be integers between 1 and 86400 seconds")
+        previous_threshold = threshold
 
     for key in ("trusted_users", "trusted_roles"):
         values = policy.get(key, DEFAULT_SECURITY_POLICY[key])
