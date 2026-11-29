@@ -12,7 +12,6 @@ from pathlib import Path
 
 from bot.config import AUTOMOD_FEATURES
 from bot.services.security_policy import DEFAULT_SECURITY_POLICY, validate_security_policy
-from bot.services.security_policy import DEFAULT_SECURITY_POLICY, validate_security_policy
 
 log = logging.getLogger(__name__)
 
@@ -97,7 +96,6 @@ class Store:
             "self_roles": list,
             "staff_permissions": dict,
             "security": dict,
-            "security": dict,
         }
         for guild_id, guild_settings in settings.items():
             if not isinstance(guild_settings, dict):
@@ -108,8 +106,6 @@ class Store:
                         f"settings field {key!r} for guild {guild_id!r} "
                         f"must be {expected_type.__name__}"
                     )
-            if "security" in guild_settings:
-                validate_security_policy(guild_settings["security"])
             if "security" in guild_settings:
                 validate_security_policy(guild_settings["security"])
             staff_permissions = guild_settings.get("staff_permissions", {})
