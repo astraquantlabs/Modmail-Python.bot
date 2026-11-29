@@ -174,3 +174,31 @@ def validate_configuration(environ=None) -> list[str]:
             errors.append(f"{key} cannot be empty.")
 
     return errors
+
+
+def validate_storage_paths(storage_backend=None, data_file=None, sqlite_file=None) -> list[str]:
+    """Create the selected storage directory and report unusable file paths."""
+    from pathlib import Path
+
+    backend = STORAGE_BACKEND if storage_backend is None else str(storage_backend).strip().lower()
+    json_path = DATA_FILE if data_file is None else Path(data_file)
+    sqlite_path = SQLITE_FILE if sqlite_file is None else Path(sqlite_file)
+    active_path = sqlite_path if backend == "sqlite" else json_path
+    errors: list[str] = []
+
+    try:
+        active_path.parent.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        errors.append(f"Cannot create storage directory {active_path.parent}: {exc}")
+        return errors
+
+    if active_path.exists() and not active_path.is_file():
+        errors.append(f"Storage path {active_path} exists but is not a regular file.")
+    elif active_path.exists() and not os.access(active_path, os.R_OK | os.W_OK):
+        errors.append(f"Storage file {active_path} must be readable and writable by the bot process.")
+
+    if backend == "sqlite" and json_path.exists():
+        if not json_path.is_file() or not os.access(json_path, os.R_OK):
+            errors.append(f"Legacy JSON import file {json_path} must be a readable regular file.")
+
+    return errors
