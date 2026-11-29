@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import math
 import time
 from pathlib import Path
 from typing import Optional
@@ -11,7 +12,7 @@ import discord
 from discord.ext import commands
 
 from bot.config import (BOT_NAME, DATA_FILE, DISABLED_COGS, OWNER_IDS, PREFIX, SETUP_PREFIX,
-                        SQLITE_FILE, STORAGE_BACKEND)
+                        SHARDING_ENABLED, SQLITE_FILE, STORAGE_BACKEND)
 from bot.store import Store
 from bot.sqlite_store import SQLiteStore
 from bot.services.staff_permissions import role_has_permission
@@ -31,7 +32,7 @@ def get_prefix(bot, message):
     return commands.when_mentioned_or(PREFIX)(bot, message)
 
 
-class PyBot(commands.Bot):
+class PyBot(commands.AutoShardedBot):
     def __init__(self):
         intents = discord.Intents.default()
         intents.members = True            # privileged: enable "Server Members Intent" in the Developer Portal
@@ -41,6 +42,7 @@ class PyBot(commands.Bot):
             intents=intents,
             help_command=None,
             allowed_mentions=discord.AllowedMentions.none(),
+            shard_count=None if SHARDING_ENABLED else 1,
         )
         if STORAGE_BACKEND == "json":
             self.store = Store(DATA_FILE)
@@ -140,8 +142,30 @@ class PyBot(commands.Bot):
             if close_store is not None:
                 close_store()
 
+    def runtime_stats(self) -> dict:
+        """Return non-sensitive runtime and shard diagnostics for operators."""
+        latency = self.latency
+        shards = getattr(self, "shards", {}) or {}
+        return {
+            "shard_count": self.shard_count,
+            "active_shards": len(shards),
+            "shard_ids": sorted(shards),
+            "guild_count": len(self.guilds),
+            "latency_ms": round(latency * 1000, 1) if math.isfinite(latency) else None,
+            "uptime_seconds": max(0, int(time.time() - self.started_at)),
+        }
+
+    async def on_shard_ready(self, shard_id: int):
+        log.info("Shard %s is ready", shard_id)
+
+    async def on_shard_disconnect(self, shard_id: int):
+        log.warning("Shard %s disconnected", shard_id)
+
+    async def on_shard_resumed(self, shard_id: int):
+        log.info("Shard %s resumed its gateway session", shard_id)
+
     async def on_ready(self):
-        log.info("Logged in as %s (%s)", self.user, self.user.id)
+        log.info("Logged in as %s (%s); runtime=%s", self.user, self.user.id, self.runtime_stats())
         await self.change_presence(activity=discord.Game(name=build_presence_text(PREFIX)))
 
     async def on_message(self, message: discord.Message):
