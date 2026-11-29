@@ -212,3 +212,28 @@ def test_static_review_handles_ast_recursion_failure(monkeypatch):
 
     assert result.valid is False
     assert "nested too deeply" in result.error
+
+
+
+def test_dependency_analyzer_rejects_non_utf8_manifest_without_raising():
+    result = analyze_dependencies("requirements.txt", chr(0xD800))
+
+    assert result.dependencies == ()
+    assert "UTF-8" in result.message
+
+
+def test_documentation_generator_rejects_non_utf8_source_without_raising():
+    with pytest.raises(ValueError, match="UTF-8"):
+        generate_python_docs(chr(0xD800))
+
+
+def test_documentation_generator_handles_ast_recursion_failure(monkeypatch):
+    import bot.services.programming.documentation as documentation
+
+    def raise_recursion_error(_source):
+        raise RecursionError("synthetic parser depth failure")
+
+    monkeypatch.setattr(documentation.ast, "parse", raise_recursion_error)
+
+    with pytest.raises(ValueError, match="nested too deeply"):
+        documentation.generate_python_docs("value = 1")
