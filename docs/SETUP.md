@@ -185,7 +185,25 @@ Both storage backends preserve the existing state-dictionary API and are intende
 
 A host that deletes local files on restart is not suitable unless you attach persistent storage or use a supported external persistence design.
 
-## 10. First commands to try
+## 10. Developer toolkit
+
+The programming toolkit commands do not execute submitted source:
+
+- `!codecheck <python source>` or `/codecheck` — parse Python source and report syntax errors.
+- `!formatcode <python source>` or `/formatcode` — format Python using Black when installed.
+- `!explainerror <error text>` or `/explainerror` — explain common Python exceptions.
+- `!snippet hello-python` or `/snippet` — show a reviewed reusable snippet.
+- `!snippets` or `/snippets` — list available snippets.
+
+Black is optional. Install it in the bot's active Python environment to enable formatting:
+
+```bash
+python -m pip install black
+```
+
+If Black is absent, the formatter command reports that it is unavailable; all other toolkit commands continue working.
+
+## 11. First commands to try
 
 - `!help` or `/help` — open the help menu.
 - `$setup` — configure server resources.
