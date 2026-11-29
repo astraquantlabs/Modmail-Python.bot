@@ -25,6 +25,8 @@ def test_default_policy_is_balanced_and_never_auto_bans():
         "join_window": 15,
         "raid_duration": 600,
         "min_account_age_days": 7,
+        "strike_window": 1800,
+        "strike_steps": [[3, 600], [5, 3600], [8, 86400]],
     }
 
 
@@ -72,6 +74,9 @@ def test_update_policy_changes_only_requested_settings():
         {"join_window": 2},
         {"raid_duration": 30},
         {"min_account_age_days": 0},
+        {"strike_window": 0},
+        {"strike_steps": [[3, 600], [3, 900]]},
+        {"strike_steps": [[3, True]]},
     ],
 )
 def test_update_policy_rejects_invalid_values_without_partial_changes(updates):
