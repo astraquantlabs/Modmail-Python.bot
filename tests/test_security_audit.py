@@ -1,5 +1,3 @@
-from types import SimpleNamespace
-
 import pytest
 
 from bot.services.security_audit import recent_security_events, record_security_event
