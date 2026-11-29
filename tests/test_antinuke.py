@@ -235,6 +235,7 @@ def security_test_bot(policy):
         settings=lambda _guild_id: {"security": policy},
         store=SecurityEventStore(),
         notify_owner=AsyncMock(),
+        log_to=AsyncMock(),
     )
 
 
@@ -252,6 +253,8 @@ def security_test_guild(actor_member):
         get_member=lambda _user_id: actor_member,
         ban=AsyncMock(),
     )
+    actor_member.guild = guild
+    actor_member.send = AsyncMock()
     return guild
 
 
