@@ -55,7 +55,8 @@ def analyze_dependencies(filename: str, content: str) -> DependencyReport:
                         match = _NAME.match(str(entry))
                         if match:
                             found.add(match.group(1).replace("_", "-").lower())
-    poetry = data.get("tool", {}).get("poetry", {}).get("dependencies", {})
+    tool = data.get("tool", {})
+    poetry = tool.get("poetry", {}).get("dependencies", {}) if isinstance(tool, dict) else {}
     if isinstance(poetry, dict):
         found.update(str(key).replace("_", "-").lower() for key in poetry if key.lower() != "python")
     return DependencyReport(tuple(sorted(found)))
