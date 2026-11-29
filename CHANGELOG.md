@@ -1,5 +1,9 @@
 # Changelog
 
+## Programming toolkit validation fixes (unreleased)
+- Python syntax validation and static review now check compilation scope without executing submitted source.
+- JSON formatting rejects non-standard constants and numeric overflow, and safely serializes escaped surrogates while preserving valid Unicode.
+
 ## Self-hosting documentation and compatibility (unreleased)
 - Added the optional read-only `GITHUB_TOKEN` to the sample environment file and setup reference.
 - Added the conditional `tomli` dependency so Python 3.10 can inspect `pyproject.toml` manifests.
