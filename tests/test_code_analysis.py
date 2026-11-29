@@ -1,0 +1,52 @@
+import pytest
+
+from bot.services.code_analysis import analyze_source, format_json
+
+
+def test_python_analysis_uses_parser_and_accepts_valid_source():
+    result = analyze_source("py", "def add(a, b):\n    return a + b\n")
+
+    assert result.status == "valid"
+    assert result.language == "python"
+    assert result.engine == "ast"
+
+
+def test_python_analysis_reports_syntax_error_location():
+    result = analyze_source("python", "def broken(:\n    pass\n")
+
+    assert result.status == "invalid"
+    assert result.line == 1
+    assert result.column is not None
+
+
+def test_json_analysis_accepts_valid_json():
+    result = analyze_source("json", '{"enabled": true, "count": 3}')
+
+    assert result.status == "valid"
+    assert result.engine == "json"
+
+
+def test_json_analysis_rejects_invalid_json_with_location():
+    result = analyze_source("json", '{"enabled": true,,}')
+
+    assert result.status == "invalid"
+    assert result.line == 1
+    assert result.column is not None
+
+
+def test_unsupported_language_is_not_misreported_as_valid():
+    result = analyze_source("rust", "fn main() {}")
+
+    assert result.status == "unsupported"
+    assert "not available" in result.message.lower()
+
+
+def test_source_size_is_bounded():
+    with pytest.raises(ValueError, match="maximum"):
+        analyze_source("python", "x = 1\n" * 2000)
+
+
+def test_json_formatter_preserves_unicode_and_sorts_nothing():
+    formatted = format_json('{"z": 1, "name": "café"}')
+
+    assert formatted == '{\n  "z": 1,\n  "name": "café"\n}'
