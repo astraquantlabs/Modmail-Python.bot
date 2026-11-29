@@ -105,3 +105,13 @@ def test_npm_metadata_handles_incomplete_registry_data():
     assert info["name"] == "sample"
     assert info["version"] == "unknown"
     assert info["description"] == "No description."
+
+def test_npm_metadata_discards_malformed_or_non_https_links():
+    info = parse_npm_metadata({
+        "name": "sample",
+        "homepage": "javascript:alert(1)",
+        "repository": "https://[",
+    })
+
+    assert info["homepage"] is None
+    assert info["repository"] is None
