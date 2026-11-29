@@ -43,7 +43,7 @@ def validate_submission(language: str, source: str, stdin: str = "") -> tuple[st
     if len(source.encode("utf-8")) > MAX_SOURCE_BYTES:
         raise ValueError("Submitted source code exceeds the 32 KB limit.")
     if len(stdin.encode("utf-8")) > MAX_STDIN_BYTES:
-        raise ValueError("Standard input exceeds the 16 KB limit.")
+        raise ValueError("Submitted standard input exceeds the 16 KB limit.")
     return source, stdin
 
 
