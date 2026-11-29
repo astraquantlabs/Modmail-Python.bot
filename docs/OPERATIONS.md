@@ -23,6 +23,7 @@ Supported environment variables and defaults are documented in [.env.example](..
 - `STORAGE_BACKEND`: `json` (default) or `sqlite`.
 - `SQLITE_FILE`: SQLite database path (default `data/pydis_data.sqlite3`).
 - `DISABLED_COGS`: comma-separated optional cogs to skip at startup.
+- `SHARDING_ENABLED`: `false` (default) uses one shard; `true` asks Discord for the recommended automatic shard count.
 
 Do not commit `.env`, bot tokens, user data, logs or transcripts. If a token is exposed, reset it immediately in the Developer Portal. Startup validates required token presence, supported storage backend, optional owner ID, shutdown interval, URL values and configured file paths before connecting to Discord. It also creates the selected storage directory when missing and checks that existing storage files are regular files with the required access; SQLite imports additionally require a readable legacy JSON file. Validation messages never print token values.
 
@@ -78,6 +79,16 @@ Message logging, Modmail transcripts and moderation cases may contain personal i
 - **Modmail channel cannot be created:** check Manage Channels and category permissions; run `$setup` as the server owner or configured bot owner.
 - **Anti-nuke cannot identify an actor:** grant View Audit Log. Discord audit-log events can be delayed; the bot deliberately avoids attributing an unrelated event when it cannot correlate the target. If the inviter cannot be verified, it alerts the configured owner and takes no automatic removal action.
 - **A cog fails to load:** inspect startup logs, verify dependencies and check whether the cog is listed in `DISABLED_COGS`.
+
+## Sharding and gateway operations
+
+The bot uses discord.py's auto-sharded client, but remains single-shard by default. Set `SHARDING_ENABLED=true` to let discord.py request Discord's recommended shard count during gateway startup. This is an opt-in, single-process configuration: all shards still run inside the same Python process and share the same in-memory state and storage backend. It does not provide multi-machine scaling or make concurrent processes safe.
+
+Sharding distributes gateway guild connections across shard sessions; it does not remove command execution bottlenecks, full-snapshot storage costs, blocking work, or Discord REST rate limits. Check host memory, CPU, file descriptors, network stability and reconnect behavior before enabling it. Do not set a manual shard count unless you also design and test a coordinated shard deployment.
+
+The runtime diagnostics method `bot.runtime_stats()` returns the configured shard count, active shard IDs, cached guild count, gateway latency when available, and process uptime. Startup and shard lifecycle logs report readiness, disconnects and resumed sessions. The cached guild count is an operational snapshot, not a billing or capacity guarantee.
+
+Keep `SHARDING_ENABLED=false` for normal self-hosting. Before enabling sharding in production, test gateway reconnects, command execution, background tasks, automod, modmail, storage writes and shutdown on a staging application. Every shard shares one bot process; do not start multiple copies against the same JSON or SQLite file.
 
 ## Scale and reliability limitations
 
