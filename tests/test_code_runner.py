@@ -348,3 +348,143 @@ def test_code_runner_rejects_source_text_and_attachment_together():
 
     import asyncio
     asyncio.run(check())
+
+
+def test_code_runner_rejects_oversized_source_attachment_before_reading():
+    import asyncio
+    from types import SimpleNamespace
+
+    from bot.cogs.code_runner import CodeRunner
+    from bot.services.programming.submissions import MAX_ATTACHMENT_BYTES
+
+    class Attachment:
+        id = 1
+        filename = "main.py"
+        size = MAX_ATTACHMENT_BYTES + 1
+
+        async def read(self):
+            raise AssertionError("oversized attachment must not be read")
+
+    cog = CodeRunner(SimpleNamespace())
+
+    async def check():
+        with pytest.raises(ValueError, match="32 KB"):
+            await cog._resolve_source("python", "", Attachment(), None)
+
+    asyncio.run(check())
+
+
+def test_code_runner_maps_provider_timeout_to_safe_user_message():
+    import asyncio
+    from copy import deepcopy
+    from types import SimpleNamespace
+
+    from bot.cogs.code_runner import CodeRunner
+    from bot.services.programming.limits import DEFAULT_PROGRAMMING_SETTINGS
+    from bot.services.programming.providers.base import ProviderError
+
+    class Provider:
+        async def execute(self, _request):
+            raise ProviderError("timeout", "The execution provider request timed out.")
+
+    class Bot:
+        def __init__(self):
+            self.programming = deepcopy(DEFAULT_PROGRAMMING_SETTINGS)
+            self.programming["runner_enabled"] = True
+            self.execution_provider = Provider()
+
+        def settings(self, _guild_id):
+            return {"programming": self.programming}
+
+        def has_staff_permission(self, _member, _category):
+            return True
+
+    bot = Bot()
+    cog = CodeRunner(bot)
+    guild = SimpleNamespace(id=1, owner_id=99)
+    member = SimpleNamespace(id=10, guild=guild,
+                             guild_permissions=SimpleNamespace(administrator=False), roles=[])
+    sent = []
+
+    async def send(*args, **kwargs):
+        sent.append(args[0])
+
+    asyncio.run(cog._submit(guild=guild, member=member, language="python",
+                            source="pass", stdin="", send=send))
+
+    assert sent == ["The execution provider request timed out."]
+
+
+def test_code_runner_bounds_output_field_before_sending_embed():
+    import asyncio
+    from copy import deepcopy
+    from types import SimpleNamespace
+
+    from bot.cogs.code_runner import CodeRunner
+    from bot.services.programming.limits import DEFAULT_PROGRAMMING_SETTINGS
+    from bot.services.programming.providers.base import ExecutionResult
+
+    class Provider:
+        async def execute(self, _request):
+            return ExecutionResult("completed", "x" * 5000, "", 1, 0)
+
+    class Bot:
+        def __init__(self):
+            self.programming = deepcopy(DEFAULT_PROGRAMMING_SETTINGS)
+            self.programming["runner_enabled"] = True
+            self.execution_provider = Provider()
+
+        def settings(self, _guild_id):
+            return {"programming": self.programming}
+
+        def has_staff_permission(self, _member, _category):
+            return True
+
+    bot = Bot()
+    cog = CodeRunner(bot)
+    guild = SimpleNamespace(id=1, owner_id=99)
+    member = SimpleNamespace(id=10, guild=guild,
+                             guild_permissions=SimpleNamespace(administrator=False), roles=[])
+    sent = []
+
+    async def send(*args, **kwargs):
+        sent.append(kwargs)
+
+    asyncio.run(cog._submit(guild=guild, member=member, language="python",
+                            source="pass", stdin="", send=send))
+
+    embed = sent[0]["embed"]
+    output = next(field for field in embed.fields if field.name == "Standard output")
+    assert len(output.value) <= 1000
+
+
+def test_code_runner_listener_ignores_bots_direct_messages_and_commands():
+    import asyncio
+    from types import SimpleNamespace
+
+    from bot.cogs.code_runner import CodeRunner
+
+    class Bot:
+        async def get_context(self, _message):
+            return SimpleNamespace(valid=True)
+
+    cog = CodeRunner(Bot())
+    calls = []
+
+    async def reply(*args, **kwargs):
+        calls.append(args)
+
+    bot_message = SimpleNamespace(author=SimpleNamespace(bot=True), guild=SimpleNamespace(id=1))
+    dm_message = SimpleNamespace(author=SimpleNamespace(bot=False), guild=None)
+    command_message = SimpleNamespace(
+        author=SimpleNamespace(bot=False), guild=SimpleNamespace(id=1),
+        content="!run python pass", reply=reply,
+    )
+
+    async def run():
+        await cog.on_message(bot_message)
+        await cog.on_message(dm_message)
+        await cog.on_message(command_message)
+
+    asyncio.run(run())
+    assert calls == []
