@@ -72,6 +72,7 @@ class SQLiteStore(Store):
                 self._validate_loaded_data(legacy_data)
                 self.d.update(legacy_data)
 
+            self._last_saved_payload = row[0] if row is not None else None
             self._migrate_old_format()
             if row is None:
                 self.save()
@@ -85,6 +86,8 @@ class SQLiteStore(Store):
         """Commit a consistent JSON snapshot inside a SQLite write transaction."""
         with self._lock:
             payload = json.dumps(self.d, ensure_ascii=False, separators=(",", ":"))
+            if payload == self._last_saved_payload:
+                return
             try:
                 self._connection.execute("BEGIN IMMEDIATE")
                 self._connection.execute(
@@ -95,6 +98,7 @@ class SQLiteStore(Store):
                     (payload,),
                 )
                 self._connection.execute("COMMIT")
+                self._last_saved_payload = payload
             except Exception:
                 if self._connection.in_transaction:
                     self._connection.execute("ROLLBACK")
@@ -141,6 +145,36 @@ class SQLiteStore(Store):
             for old in backups[:-keep]:
                 old.unlink()
             return destination
+
+    def stats(self) -> dict:
+        """Return SQLite file, page, journal and collection-size diagnostics."""
+        with self._lock:
+            collections = {
+                key: len(value) for key, value in self.d.items()
+                if isinstance(value, (dict, list))
+            }
+            page_count = self._connection.execute("PRAGMA page_count").fetchone()[0]
+            freelist_count = self._connection.execute("PRAGMA freelist_count").fetchone()[0]
+            journal_mode = self._connection.execute("PRAGMA journal_mode").fetchone()[0]
+            return {
+                "backend": "sqlite",
+                "path": str(self.path),
+                "size_bytes": self.path.stat().st_size if self.path.is_file() else 0,
+                "guilds": len(self.d.get("settings", {})),
+                "collections": collections,
+                "page_count": page_count,
+                "freelist_count": freelist_count,
+                "journal_mode": journal_mode.lower(),
+            }
+
+    def maintenance(self) -> dict:
+        """Run SQLite's planner optimization and a non-blocking WAL checkpoint."""
+        with self._lock:
+            self._connection.execute("PRAGMA optimize")
+            checkpoint = self._connection.execute(
+                "PRAGMA wal_checkpoint(PASSIVE)"
+            ).fetchone()
+            return {"optimized": True, "checkpoint": tuple(checkpoint)}
 
     def close(self) -> None:
         """Close the SQLite connection after the bot has stopped using storage."""
