@@ -107,3 +107,23 @@ Both storage backends compare the serialized snapshot with the last committed sn
 For a live diagnostic snapshot, inspect `bot.store.stats()` from an owner-only maintenance context or a local Python debugger. It reports the backend, storage path, file size, guild count and collection sizes. Treat paths and counts as operational information and do not expose them publicly if your deployment considers them sensitive.
 
 Large deployments should evaluate Discord sharding, event throughput, storage contention, memory usage, API rate limits, persistent backups, monitoring and recovery. A multi-shard or multi-process design would require a deliberate shared-storage and coordination architecture; simply starting multiple copies against the same data file is not supported. The SQLite backend still stores one serialized state document, so very large datasets may eventually require a normalized, indexed schema and a migration plan rather than further tuning of snapshot writes.
+
+
+## Optional isolated code runner operations
+
+The code runner is a separate service. It is not required by the Discord bot and must be configured explicitly. The bot sends requests to the provider API; it never executes submitted source on the bot host. See [runner deployment and API documentation](../runner/README.md).
+
+Operational points:
+
+- Deploy the runner on a dedicated Linux host or VM with Docker Engine. Rootless Docker is strongly recommended.
+- The runner API needs access to a Docker socket. Access to a rootful Docker socket is effectively host-root access; never mount that socket into the Discord bot container.
+- Keep the API bound to loopback/private networking. For a remote bot, use a private authenticated network or TLS reverse proxy. Do not send bearer tokens over public plain HTTP.
+- Keep the runner bearer token separate from the Discord token. Rotate it immediately if exposed.
+- Execution containers are disposable, non-root, read-only, network-disabled, capability-dropped and bounded by CPU, memory, process, wall-time and output limits. Do not weaken these settings or add host mounts.
+- The runner API permits at most two concurrent executions. Requests over that limit receive HTTP 429; retry after a short delay rather than adding an unbounded client retry loop.
+- Build and update the five language images using the exact commands in the runner guide. Rebuild after upstream security updates and pin reviewed base-image digests before production release.
+- The public `/health` endpoint reports service readiness only. It is not an execution test and does not expose Docker daemon status or host details.
+
+The Discord-side per-user cooldown and per-guild rolling hourly quota are in-memory controls. They reset when the bot restarts and are not shared across multiple bot processes. The current bot storage architecture supports one process per data file; do not claim these counters provide distributed abuse protection.
+
+If execution is not needed, set `RUNNER_PROVIDER=disabled` or leave all runner settings unset. Existing moderation, Modmail, programming utilities and other cogs continue to work without Docker or a runner service. For runner failures, inspect private runner logs locally; do not paste host diagnostics, tokens or environment dumps into public support channels.
