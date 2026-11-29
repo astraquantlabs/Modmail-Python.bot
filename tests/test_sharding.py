@@ -12,7 +12,9 @@ def test_bot_uses_auto_sharded_client_with_single_shard_by_default(monkeypatch):
         assert isinstance(bot, commands.AutoShardedBot)
         assert bot.shard_count == 1
     finally:
-        bot.store.close()
+        close_store = getattr(bot.store, "close", None)
+        if close_store:
+            close_store()
 
 
 def test_bot_can_request_discord_recommended_shard_count(monkeypatch):
