@@ -12,7 +12,7 @@ import discord
 from discord.ext import commands
 
 from bot.config import (BOT_NAME, DATA_FILE, DISABLED_COGS, OWNER_IDS, PREFIX, SETUP_PREFIX,
-                        SHARDING_ENABLED, SQLITE_FILE, STORAGE_BACKEND)
+                        SHARDING_ENABLED, SQLITE_FILE, STORAGE_BACKEND, build_execution_provider)
 from bot.store import Store
 from bot.sqlite_store import SQLiteStore
 from bot.services.staff_permissions import role_has_permission
@@ -123,6 +123,11 @@ class PyBot(commands.AutoShardedBot):
     # ---- lifecycle -------------------------------------------------------------------------
     async def setup_hook(self):
         self.session = aiohttp.ClientSession()
+        self.execution_provider, self.execution_provider_status = build_execution_provider(self.session)
+        if self.execution_provider_status not in {"disabled", "ready"}:
+            log.warning("code execution provider is not ready (status=%s)", self.execution_provider_status)
+        elif self.execution_provider_status == "ready":
+            log.info("code execution provider configured (type=%s)", type(self.execution_provider).__name__)
         if not OWNER_IDS:
             log.warning("OWNER_ID is not set in .env - only the server owner can use $setup")
         for path in sorted((Path(__file__).parent / "cogs").glob("*.py")):
