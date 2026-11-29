@@ -167,7 +167,7 @@ def test_sqlite_store_prunes_old_backups(tmp_path):
     path = tmp_path / "bot.sqlite3"
     store = SQLiteStore(path)
     backup_dir = tmp_path / "backups"
-    backup_dir.mkdir()
+    backup_dir.mkdir(exist_ok=True)
     old = backup_dir / "bot.sqlite3.backup-20000101T000000000000"
     old.write_bytes(b"old")
 
@@ -183,7 +183,7 @@ def test_sqlite_store_rejects_invalid_backup_retention(tmp_path):
     store.close()
 
 
-def test_sqlite_store_integrity_check_detects_corruption(tmp_path):
+def test_sqlite_store_integrity_check_accepts_valid_database(tmp_path):
     path = tmp_path / "bot.sqlite3"
     store = SQLiteStore(path)
     assert store.integrity_check() is True
