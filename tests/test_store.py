@@ -305,3 +305,31 @@ def test_json_store_rejects_invalid_backup_retention(tmp_path):
     store = Store(tmp_path / "data.json")
     with pytest.raises(ValueError, match="keep"):
         store.backup(keep=0)
+
+
+def test_json_store_skips_disk_write_when_state_is_unchanged(tmp_path, monkeypatch):
+    import bot.store as store_module
+
+    path = tmp_path / "data.json"
+    store = Store(path)
+    store.d["cases"].append({"id": 1})
+    store.save()
+
+    def unexpected_write(*args, **kwargs):
+        raise AssertionError("unchanged state should not create a temporary file")
+
+    monkeypatch.setattr(store_module.tempfile, "mkstemp", unexpected_write)
+    store.save()
+
+
+def test_json_store_reports_storage_statistics(tmp_path):
+    store = Store(tmp_path / "data.json")
+    store.guild(42)
+    store.d["cases"].append({"id": 1})
+    store.save()
+
+    stats = store.stats()
+    assert stats["backend"] == "json"
+    assert stats["guilds"] == 1
+    assert stats["collections"]["cases"] == 1
+    assert stats["size_bytes"] > 0
