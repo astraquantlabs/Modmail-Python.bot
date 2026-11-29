@@ -125,3 +125,13 @@ def test_regex_tester_rejects_more_backreferences_and_ambiguous_repeats():
     assert not validate_regex(r"(a)\3", "aaa").valid
     assert not validate_regex("a*a*a*b", "a" * 200).valid
     assert not validate_regex(r"(a|aa)+$", "a" * 200).valid
+
+
+def test_static_review_flags_maintainability_hotspots():
+    long_function = "def large():\n" + "    pass\n" * 55
+    report = review_python(long_function)
+    assert "PY007" in {item.rule_id for item in report.findings}
+
+    many_parameters = "def too_many(a, b, c, d, e, f, g, h):\n    return a\n"
+    report = review_python(many_parameters)
+    assert "PY008" in {item.rule_id for item in report.findings}
