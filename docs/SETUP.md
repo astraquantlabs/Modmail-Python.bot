@@ -239,3 +239,44 @@ Use `!help` for the command syntax currently loaded by your bot. Some commands a
 - Keep moderation logs and Modmail transcripts private.
 - Restrict access to data files and backups.
 - Tell server members what information your server logs and define a retention policy.
+
+
+## 12. Optional isolated code execution
+
+Code execution is disabled by default and is not required to run the bot. Submitted programs are sent to a separately operated runner; the Discord bot process never executes user source code. Read the [self-hosted runner deployment guide](../runner/README.md) before enabling this feature.
+
+The bot operator configures the provider in the bot host's environment:
+
+| Variable | Purpose |
+|---|---|
+| `RUNNER_PROVIDER` | `disabled` (default), `external`, or `self_hosted` |
+| `RUNNER_ENDPOINT` | HTTPS base URL of the runner API |
+| `RUNNER_API_TOKEN` | Dedicated bearer secret shared with the runner; never reuse the Discord bot token |
+| `RUNNER_TIMEOUT` | Provider request timeout in seconds (1–60; default 20) |
+
+For a self-hosted runner, deploy it separately on a Linux host with Docker Engine. Do not deploy the runner on Android Termux, do not mount the Docker socket into the Discord bot, and do not expose an unauthenticated/plain-HTTP API to the public internet. Prefer rootless Docker and a private network or TLS reverse proxy. The runner guide explains image builds, resource ceilings, authentication and operational security.
+
+Example bot environment (replace the URL and secret with your own values):
+
+```dotenv
+RUNNER_PROVIDER=self_hosted
+RUNNER_ENDPOINT=https://runner.example.com
+RUNNER_API_TOKEN=replace_with_a_random_secret_of_at_least_32_characters
+RUNNER_TIMEOUT=20
+```
+
+After the provider is configured, a server manager must explicitly enable execution and choose the server policy. Examples using the default `!` prefix:
+
+```text
+!runner enable true
+!runner access staff
+!runner languages python,javascript,c,cpp,java
+!runner limits 10 50
+!run python "print('hello')"
+```
+
+Equivalent slash commands are available where Discord has synced the hybrid command group: `/runner enable`, `/runner access`, `/runner languages`, `/runner limits`, and `/run`. Runner access defaults to staff; supported modes are `staff`, `roles`, and `everyone`. Role mode requires an explicit role allowlist. Code-block auto-submission is off by default and must be opted into with `!runner codeblocks true`. Only one complete fenced block with an allowlisted language label is considered; ordinary messages and attachments are not auto-executed.
+
+Each server can enable a subset of Python, JavaScript, C, C++ and Java. Hard runner ceilings cannot be raised by server settings: 10 seconds, one CPU core, 64 processes, 16 KB combined output, 32 KB source, 16 KB stdin, 256 MiB memory for Python/JavaScript/C/C++, and 512 MiB for Java. The runner API also limits concurrent jobs. Per-user cooldown and per-guild hourly quota counters are in memory and reset when the bot restarts; they are not distributed quotas.
+
+If the runner is unavailable or not configured, normal bot features continue to work. Do not enable execution until you have reviewed the trust boundary and host requirements in the runner guide.
