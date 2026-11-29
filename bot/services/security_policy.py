@@ -33,7 +33,7 @@ def validate_security_policy(policy: Mapping[str, Any]) -> None:
         raise ValueError("security policy must be an object")
 
     mode = policy.get("mode", DEFAULT_SECURITY_POLICY["mode"])
-    if mode not in _ALLOWED_MODES:
+    if not isinstance(mode, str) or mode not in _ALLOWED_MODES:
         raise ValueError("security mode must be 'monitor' or 'balanced'")
 
     for key, minimum, maximum in (
@@ -50,7 +50,7 @@ def validate_security_policy(policy: Mapping[str, Any]) -> None:
         raise ValueError("auto_ban must be a boolean")
 
     containment = policy.get("containment_action", DEFAULT_SECURITY_POLICY["containment_action"])
-    if containment not in _ALLOWED_CONTAINMENT:
+    if not isinstance(containment, str) or containment not in _ALLOWED_CONTAINMENT:
         raise ValueError("containment_action must be 'none' or 'timeout'")
 
     for key in ("trusted_users", "trusted_roles"):
