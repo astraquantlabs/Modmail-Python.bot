@@ -29,13 +29,13 @@ JSON and YAML input is limited to 64 KB. YAML uses PyYAML's safe loader, disable
 
 ## Analysis boundaries
 
-The Python code review is AST-based and checks a deliberately small set of patterns (dynamic code operations, shell execution, unsafe pickle/YAML loading, mutable defaults and bare except clauses). It is not a full linter, malware scanner, dependency vulnerability database or proof of correctness. Project analysis does not install dependencies, import project modules or run tests.
+The Python code review is AST-based and checks a deliberately small set of patterns (dynamic code operations, shell execution, unsafe pickle/YAML loading, mutable defaults, bare except clauses, oversized functions, excessive parameters and complex control flow). It is not a full linter, malware scanner, dependency vulnerability database or proof of correctness. Project analysis does not install dependencies, import project modules or run tests.
 
 Documentation generation creates a draft from syntax trees and docstrings. Review generated content before publishing. Dependency inspection extracts declared package names only; it does not resolve versions or download packages.
 
 ## Regex safety
 
-The regex tester caps patterns at 200 characters and samples at 256 characters. It rejects backreferences, lookaround assertions, and quantified groups with nested quantifiers or alternation. This conservative subset reduces common catastrophic-backtracking patterns; it is not a general-purpose regex sandbox.
+The regex tester caps patterns at 200 characters and samples at 256 characters. It rejects numeric backreferences, lookaround assertions, quantified groups with nested quantifiers or alternation, and patterns with more than two variable repetition operators. This conservative subset reduces common catastrophic-backtracking patterns; it is not a general-purpose regex sandbox.
 
 ## GitHub integration
 
