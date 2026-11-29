@@ -21,3 +21,22 @@ Verification on main:
 - Runner remains optional; the bot starts and operates without Docker or provider configuration.
 - Resource limits: Python/JavaScript/C/C++ 256 MiB; Java 512 MiB; 10 seconds; 1 CPU core; 64 processes; 16 KB combined output; 32 KB source; 16 KB stdin.
 - All work in this implementation sequence was committed directly to `main`; no new feature branches or pull requests were created.
+
+
+Advanced Programming Features — Task 11:
+- Complete — bounded ZIP/Python project inspection without extraction or code execution; traversal, symlink, entry-count, per-file and total-size checks.
+- Complete — AST-based Python review for dynamic execution, shell invocation, unsafe deserialization/YAML loading, mutable defaults, bare excepts, oversized functions, excessive parameters and complex branching.
+- Complete — README-style API documentation draft generation from Python syntax trees and docstrings.
+- Complete — requirements.txt and pyproject.toml dependency-name inspection; no dependency installation or vulnerability claims.
+- Complete — read-only GitHub repository, issue and pull-request lookups against fixed api.github.com endpoints; optional GITHUB_TOKEN for authenticated rate limits.
+- Complete — bounded JSON formatting, optional PyYAML safe parsing with anchors/aliases disabled, and conservative regex compile/match checks.
+- Complete — deterministic Python fundamentals quiz and answer checking.
+- Complete — advanced command cog, README/feature documentation, optional environment configuration, and regression tests.
+
+Task 11 verification on main:
+- Verified commit before documentation-only follow-up: 2f315f304a7d4427f0dcc079c8bb033517fbf6be.
+- GitHub Actions CI passed on Python 3.10, 3.11, 3.12, 3.13 and 3.14; Python 3.11 reported 328 passed, 8 skipped, 1 dependency deprecation warning.
+- Compileall and Pyflakes passed on the same CI run.
+- Docker runner API and all five language images built successfully; real isolated-container smoke tests passed.
+- No new dependencies were added. YAML is optional (PyYAML); TOML parsing on Python 3.10 uses optional tomli if installed.
+- All Task 11 changes were committed directly to main. No branches or PRs were created by this work.
