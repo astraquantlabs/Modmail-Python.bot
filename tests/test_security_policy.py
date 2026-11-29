@@ -21,6 +21,10 @@ def test_default_policy_is_balanced_and_never_auto_bans():
         "auto_ban": False,
         "containment_action": "none",
         "timeout_seconds": 600,
+        "join_threshold": 8,
+        "join_window": 15,
+        "raid_duration": 600,
+        "min_account_age_days": 7,
     }
 
 
@@ -64,6 +68,10 @@ def test_update_policy_changes_only_requested_settings():
         {"auto_ban": 1},
         {"containment_action": "ban"},
         {"timeout_seconds": 30},
+        {"join_threshold": 1},
+        {"join_window": 2},
+        {"raid_duration": 30},
+        {"min_account_age_days": 0},
     ],
 )
 def test_update_policy_rejects_invalid_values_without_partial_changes(updates):
