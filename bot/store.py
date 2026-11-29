@@ -84,6 +84,15 @@ class Store:
                                  if isinstance(expected_type, tuple) else expected_type.__name__)
                 raise ValueError(f"data file field {key!r} must be {expected_name}")
 
+        for index, event in enumerate(loaded.get("security_events", [])):
+            if (
+                not isinstance(event, dict)
+                or type(event.get("guild")) is not int
+                or event["guild"] <= 0
+                or not isinstance(event.get("action"), str)
+            ):
+                raise ValueError(f"security_events entry {index} is malformed")
+
         settings = loaded.get("settings", {})
         guild_collection_types = {
             "automod": dict,
