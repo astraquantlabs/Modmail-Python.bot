@@ -161,7 +161,7 @@ class CodeRunner(commands.Cog, name="CodeRunner"):
 
     @commands.Cog.listener()
     async def on_message(self, message: discord.Message):
-        if message.author.bot or message.guild is None or not isinstance(message.author, discord.Member):
+        if message.author.bot or message.guild is None:
             return
         context = await self.bot.get_context(message)
         if context.valid:
