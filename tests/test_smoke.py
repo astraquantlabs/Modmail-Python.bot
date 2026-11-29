@@ -15,6 +15,9 @@ def test_every_cog_loads_and_commands_are_unique():
             if hasattr(cog, "cleanup"):
                 cog.cleanup.cancel()
         count = len(b.commands)
-        await b.close()
+        # This test never starts the gateway client, so do not call its network shutdown path.
+        close_store = getattr(b.store, "close", None)
+        if close_store:
+            close_store()
         return count
     assert asyncio.run(go()) > 20
