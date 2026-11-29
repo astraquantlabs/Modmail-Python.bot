@@ -122,6 +122,6 @@ def test_dependency_analyzer_supports_pyproject_and_rejects_unknown_manifests():
 
 
 def test_regex_tester_rejects_more_backreferences_and_ambiguous_repeats():
-    assert not validate_regex(r"(a)\\3", "aaa").valid
+    assert not validate_regex(r"(a)\3", "aaa").valid
     assert not validate_regex("a*a*a*b", "a" * 200).valid
     assert not validate_regex(r"(a|aa)+$", "a" * 200).valid
