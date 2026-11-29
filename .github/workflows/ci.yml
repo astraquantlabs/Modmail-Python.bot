@@ -25,8 +25,26 @@ jobs:
       - name: Install dependencies
         run: python -m pip install -r requirements-dev.txt
       - name: Compile Python sources
-        run: python -m compileall -q bot main.py
+        run: python -m compileall -q bot runner main.py
       - name: Lint
-        run: python -m pyflakes bot main.py
+        run: python -m pyflakes bot runner main.py
       - name: Run tests
         run: python -m pytest -q
+
+  runner-images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Compose validates the required variable while resolving build configuration.
+      # This disposable value is never used for a running deployment.
+      RUNNER_API_TOKEN: "ci-build-only-token-not-a-production-secret-0123456789"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build runner API and all five execution images
+        run: docker compose -f runner/docker-compose.yml --profile build-images build
+      - name: Install Python test dependencies
+        run: python -m pip install -r requirements-dev.txt
+      - name: Run real isolated-container smoke tests
+        env:
+          RUNNER_DOCKER_TESTS: "1"
+        run: python -m pytest -q tests/runner/test_docker_integration.py
