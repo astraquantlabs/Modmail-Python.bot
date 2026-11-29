@@ -6,12 +6,20 @@ MAX_SOURCE_BYTES = 32 * 1024
 
 def generate_python_docs(source: str, filename: str = "module.py") -> str:
     """Draft documentation from declarations and docstrings without importing code."""
-    if not isinstance(source, str) or len(source.encode("utf-8")) > MAX_SOURCE_BYTES:
+    if not isinstance(source, str):
+        raise ValueError("Source must be text no larger than 32 KB.")
+    try:
+        source_size = len(source.encode("utf-8"))
+    except UnicodeEncodeError as exc:
+        raise ValueError("Source must contain valid UTF-8 text.") from exc
+    if source_size > MAX_SOURCE_BYTES:
         raise ValueError("Source must be text no larger than 32 KB.")
     try:
         tree = ast.parse(source)
     except SyntaxError as exc:
         raise ValueError(f"Cannot generate documentation: syntax error on line {exc.lineno}: {exc.msg}") from exc
+    except RecursionError as exc:
+        raise ValueError("Source is nested too deeply to generate documentation safely.") from exc
     lines = [f"# {filename}", "", "## Overview", "", ast.get_docstring(tree) or "No module docstring was found.", "", "## API", ""]
     count = 0
     for node in tree.body:
