@@ -24,6 +24,7 @@ GUILD_DEFAULTS = {
     "link_allow": [], "words": [], "perm_warned": [],
     "starboard_channel": None, "starboard_emoji": "⭐", "starboard_threshold": 3,
     "starboard_posts": {}, "suggestion_channel": None, "self_roles": [], "staff_permissions": {},
+    "snippets": {},
 }
 
 
@@ -92,6 +93,7 @@ class Store:
             "starboard_posts": dict,
             "self_roles": list,
             "staff_permissions": dict,
+            "snippets": dict,
         }
         for guild_id, guild_settings in settings.items():
             if not isinstance(guild_settings, dict):
@@ -102,6 +104,14 @@ class Store:
                         f"settings field {key!r} for guild {guild_id!r} "
                         f"must be {expected_type.__name__}"
                     )
+            snippets = guild_settings.get("snippets", {})
+            for snippet_name, snippet in snippets.items():
+                if not isinstance(snippet_name, str) or not isinstance(snippet, dict):
+                    raise ValueError(f"snippets for guild {guild_id!r} must map names to objects")
+                if (not isinstance(snippet.get("content"), str)
+                        or type(snippet.get("owner_id")) is not int or snippet["owner_id"] <= 0
+                        or not isinstance(snippet.get("language", "text"), str)):
+                    raise ValueError(f"snippet {snippet_name!r} for guild {guild_id!r} is malformed")
             staff_permissions = guild_settings.get("staff_permissions", {})
             for category, role_ids in staff_permissions.items():
                 if not isinstance(category, str) or not isinstance(role_ids, list):
