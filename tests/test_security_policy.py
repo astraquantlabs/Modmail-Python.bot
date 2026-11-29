@@ -54,6 +54,8 @@ def test_update_policy_changes_only_requested_settings():
     [
         {"unknown_setting": True},
         {"mode": "aggressive"},
+        {"mode": []},
+        {"containment_action": []},
         {"nuke_threshold": 1},
         {"nuke_threshold": True},
         {"nuke_window": 0},
