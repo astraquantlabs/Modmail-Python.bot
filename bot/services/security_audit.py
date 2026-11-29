@@ -20,7 +20,7 @@ def record_security_event(
     details: str = "",
     timestamp: int | None = None,
 ) -> dict[str, Any]:
-    """Append one event and retain only the most recent 1,000 records."""
+    """Append one event, retaining 1,000 per guild and 5,000 globally."""
     event = {
         "guild": guild_id,
         "actor": actor_id,
