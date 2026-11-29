@@ -70,3 +70,20 @@ def test_recent_security_events_rejects_invalid_limits(limit):
 
     with pytest.raises(ValueError):
         recent_security_events(store, 42, limit=limit)
+
+
+
+def test_security_event_retention_is_bounded_per_guild_without_erasing_other_guilds():
+    store = FakeStore()
+    store.d["security_events"] = (
+        [{"guild": 42, "at": index} for index in range(1000)]
+        + [{"guild": 7, "at": 1, "action": "role_delete"}]
+    )
+
+    record_security_event(store, 42, "channel_delete", outcome="alert", timestamp=1001)
+
+    guild_42 = [event for event in store.d["security_events"] if event.get("guild") == 42]
+    guild_7 = [event for event in store.d["security_events"] if event.get("guild") == 7]
+    assert len(guild_42) == 1000
+    assert guild_42[0]["at"] == 1
+    assert len(guild_7) == 1
