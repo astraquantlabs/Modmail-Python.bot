@@ -130,3 +130,6 @@ RUNNER_DOCKER_TESTS=1 python -m pytest -q tests/runner
 ```
 
 Without `RUNNER_DOCKER_TESTS=1`, Docker integration tests are skipped. The normal CI suite tests request validation, authentication, command construction, hard limits, cleanup behavior, and failure handling without executing user code on the CI host.
+
+
+The unauthenticated readiness route is **`GET /health`**. It returns only `{"status":"ok"}` and does not reveal credentials, environment variables, host paths or container-runtime details.
