@@ -24,7 +24,7 @@ Supported environment variables and defaults are documented in [.env.example](..
 - `SQLITE_FILE`: SQLite database path (default `data/pydis_data.sqlite3`).
 - `DISABLED_COGS`: comma-separated optional cogs to skip at startup.
 
-Do not commit `.env`, bot tokens, user data, logs or transcripts. If a token is exposed, reset it immediately in the Developer Portal.
+Do not commit `.env`, bot tokens, user data, logs or transcripts. If a token is exposed, reset it immediately in the Developer Portal. Startup validates required token presence, supported storage backend, optional owner ID, shutdown interval, URL values and configured file paths before connecting to Discord. Validation messages never print token values.
 
 ## Data safety and backups
 
@@ -66,6 +66,7 @@ Message logging, Modmail transcripts and moderation cases may contain personal i
 
 ## Troubleshooting
 
+- **Configuration error at startup:** read each validation message, correct the named setting in `.env` or the host panel, and restart. Never paste a real token into public logs or issue reports.
 - **Token missing:** create `.env` next to `main.py`, or set `DISCORD_TOKEN` in the host's environment panel.
 - **Prefix commands do not respond:** enable Message Content Intent in the Developer Portal; check `PREFIX` and channel permissions.
 - **Member and join events do not work:** enable Server Members Intent in the Developer Portal.
