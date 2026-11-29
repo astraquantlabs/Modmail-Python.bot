@@ -75,3 +75,23 @@ def test_json_depth_scanner_ignores_delimiters_inside_strings():
     result = analyze_source("json", '{"text": "[{}] and \\"quoted\\""}')
 
     assert result.status == "valid"
+
+def test_python_outline_lists_only_top_level_definitions_and_imports():
+    from bot.services.code_analysis import python_outline
+
+    result = python_outline(
+        "import os\\nfrom pathlib import Path\\n\\n"
+        "class Worker:\\n    def run(self):\\n        pass\\n\\n"
+        "def build():\\n    return Worker()\\n"
+    )
+
+    assert result["imports"] == ["os", "pathlib.Path"]
+    assert result["classes"] == ["Worker"]
+    assert result["functions"] == ["build"]
+
+
+def test_python_outline_rejects_invalid_syntax():
+    from bot.services.code_analysis import python_outline
+
+    with pytest.raises(SyntaxError):
+        python_outline("def broken(:")
