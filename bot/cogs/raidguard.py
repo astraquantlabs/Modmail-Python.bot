@@ -9,10 +9,10 @@ from collections import defaultdict, deque
 import discord
 from discord.ext import commands
 
-from bot.config import RED
+from bot.config import OWNER_IDS, RED
 from bot.services.security_audit import record_security_event
 from bot.services.security_enforcement import apply_security_action
-from bot.services.security_policy import get_security_policy
+from bot.services.security_policy import get_security_policy, is_trusted_actor
 from bot.utils.checks import staff_only
 from bot.utils.helpers import E
 
@@ -54,6 +54,12 @@ class RaidGuard(commands.Cog, name="RaidGuard"):
         if member.guild.get_member(member.id) is None:
             return
         policy = self._policy(member.guild.id)
+        role_ids = [role.id for role in member.roles]
+        if is_trusted_actor(
+            member.id, role_ids, policy, owner_ids=OWNER_IDS,
+            guild_owner_id=member.guild.owner_id, bot_id=self.bot.user.id,
+        ):
+            return
         age_days = (discord.utils.utcnow() - member.created_at).total_seconds() / 86400
         if age_days >= policy["min_account_age_days"]:
             return
