@@ -191,4 +191,4 @@ def test_json_formatter_escapes_unpaired_surrogates_and_preserves_unicode():
 def test_json_formatter_handles_literal_unpaired_surrogate_input():
     result = format_json(chr(0xD800))
     assert result.valid is False
-    assert "Unicode" in result.message
+    assert "UTF-8" in result.message
