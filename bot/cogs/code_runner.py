@@ -47,6 +47,8 @@ class CodeRunner(commands.Cog, name="CodeRunner"):
         message: discord.Message | None,
     ) -> str:
         attachments = list(message.attachments) if message is not None else []
+        if (attachment is not None or attachments) and source:
+            raise ValueError("Provide source text or one attachment, not both.")
         if attachment is not None:
             if attachments and attachment.id != attachments[0].id:
                 raise ValueError("Provide only one source attachment.")
