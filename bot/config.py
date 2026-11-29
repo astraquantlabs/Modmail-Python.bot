@@ -121,3 +121,56 @@ RULES = [
     ("Use English", "Keep public discussion in English so everyone can understand it and moderators can act on it."),
     ("No cheating or ToS-breaking help", "Do not ask for or offer help with cheating, hacking or breaking a platform's Terms of Service."),
 ]
+
+
+def validate_configuration(environ=None) -> list[str]:
+    """Return actionable startup configuration errors without exposing secrets.
+
+    ``environ`` is injectable so validation can be tested without mutating the
+    process environment. Runtime settings retain their existing defaults.
+    """
+    from urllib.parse import urlsplit
+
+    values = os.environ if environ is None else environ
+    errors: list[str] = []
+
+    token = next(
+        (str(values.get(key, "")).strip().strip("\"'") for key in
+         ("DISCORD_TOKEN", "BOT_TOKEN", "TOKEN") if str(values.get(key, "")).strip()),
+        "",
+    )
+    if not token or token.lower() in {"your_bot_token_here", "paste_your_token_here"}:
+        errors.append("DISCORD_TOKEN is missing or still contains a setup placeholder.")
+
+    owner_id = str(values.get("OWNER_ID", "")).strip()
+    if owner_id and (not owner_id.isdecimal() or int(owner_id) <= 0):
+        errors.append("OWNER_ID must be a positive Discord user ID containing digits only.")
+
+    prefix = str(values.get("PREFIX", "!")).strip()
+    if not prefix:
+        errors.append("PREFIX cannot be empty or whitespace.")
+
+    backend = str(values.get("STORAGE_BACKEND", "json")).strip().lower()
+    if backend not in {"json", "sqlite"}:
+        errors.append("STORAGE_BACKEND must be either 'json' or 'sqlite'.")
+
+    shutdown_hours = str(values.get("SHUTDOWN_AFTER_HOURS", "0")).strip()
+    try:
+        if int(shutdown_hours) < 0:
+            raise ValueError
+    except ValueError:
+        errors.append("SHUTDOWN_AFTER_HOURS must be a whole number greater than or equal to 0.")
+
+    for key in ("APPEAL_URL", "INVITE", "HOSTING_URL"):
+        raw_url = str(values.get(key, "")).strip()
+        if not raw_url:
+            continue
+        parsed = urlsplit(raw_url)
+        if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+            errors.append(f"{key} must be a complete http:// or https:// URL.")
+
+    for key, default in (("DATA_FILE", "data/pydis_data.json"), ("SQLITE_FILE", "data/pydis_data.sqlite3")):
+        if not str(values.get(key, default)).strip():
+            errors.append(f"{key} cannot be empty.")
+
+    return errors
