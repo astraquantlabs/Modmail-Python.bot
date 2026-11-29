@@ -117,7 +117,18 @@ Other common staff workflows:
 - **!giveaway** — use the giveaway command group and its subcommands.
 - **!welcomemsg** — manage the welcome message after choosing a welcome channel in $setup.
 - **!staffperm** — configure separate staff roles for moderation, modmail, automod and community tools (Manage Server required).
-- **!reply**, **!areply**, **!close**, **!block**, **!unblock**, and **!contact** — modmail staff commands.\n\nProgramming utilities (available to members):\n- **!codecheck python <source>** or **!codecheck json <source>** — validate syntax without executing submitted code.\n- **!jsonfmt <source>** — format valid JSON.\n- **!langdocs <language>** — open official language documentation for Python, JavaScript, TypeScript, HTML, CSS, SQL, Java, C, C++, Rust or Go.\n\nCode checks currently parse Python and JSON only. Other languages have documentation shortcuts but are not reported as syntax-checked. Source input is limited to 10,000 characters.
+- **!reply**, **!areply**, **!close**, **!block**, **!unblock**, and **!contact** — modmail staff commands.\n\nProgramming utilities (available to members):
+
+- **!codecheck python <source>** or **!codecheck json <source>** — validate syntax without executing submitted code.
+- **!jsonfmt <source>** — format valid JSON.
+- **!langdocs <language>** — open official language documentation for Python, JavaScript, TypeScript, HTML, CSS, SQL, Java, C, C++, Rust or Go.
+- **!pypi <package>** and **!npm <package>** — look up Python and JavaScript packages.
+- **!snippet save <name> <language> <source>** — save a reusable server snippet; use **!snippet <name>** to retrieve it.
+- **!snippet list** and **!snippet delete <name>** — manage saved snippets.
+
+Snippets are stored per server, limited to 50 per server and 10 per member, with a 4,000-character limit. Owners can update or delete their own snippets; members with Manage Messages can moderate them. Code is stored as text and never executed.
+
+Code checks currently parse Python and JSON only. Other languages have documentation shortcuts but are not reported as syntax-checked. Source input is limited to 10,000 characters.
 
 Use !help or /help in Discord for the live command syntax and permission requirements. Some commands are staff-only or owner-only.
 
