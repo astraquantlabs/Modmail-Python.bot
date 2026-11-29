@@ -21,20 +21,61 @@ class RegexResult:
     matches: bool | None = None
     message: str = ""
 
-def format_json(source: str) -> DataFormatResult:
-    """Validate and deterministically format a bounded JSON document."""
-    if not isinstance(source, str) or len(source.encode("utf-8")) > MAX_DATA_BYTES:
-        return DataFormatResult(True, False, message="JSON input must be text no larger than 64 KB.")
+def _within_utf8_limit(source: str) -> bool:
     try:
-        value = json.loads(source)
-    except (json.JSONDecodeError, RecursionError) as exc:
+        return len(source.encode("utf-8")) <= MAX_DATA_BYTES
+    except UnicodeEncodeError:
+        return False
+
+
+def _reject_nonstandard_json_constant(value: str) -> None:
+    raise ValueError(f"Non-standard JSON constant: {value}.")
+
+
+def _escape_surrogates(value: str) -> str:
+    """Keep valid Unicode pairs readable and escape unpaired UTF-16 surrogates."""
+    result: list[str] = []
+    index = 0
+    while index < len(value):
+        codepoint = ord(value[index])
+        if 0xD800 <= codepoint <= 0xDBFF:
+            if index + 1 < len(value):
+                low = ord(value[index + 1])
+                if 0xDC00 <= low <= 0xDFFF:
+                    combined = 0x10000 + ((codepoint - 0xD800) << 10) + (low - 0xDC00)
+                    result.append(chr(combined))
+                    index += 2
+                    continue
+            result.append(f"\\u{codepoint:04x}")
+        elif 0xDC00 <= codepoint <= 0xDFFF:
+            result.append(f"\\u{codepoint:04x}")
+        else:
+            result.append(value[index])
+        index += 1
+    return "".join(result)
+
+
+def format_json(source: str) -> DataFormatResult:
+    """Validate and deterministically format a bounded, strict JSON document."""
+    if not isinstance(source, str) or not _within_utf8_limit(source):
+        return DataFormatResult(True, False, message="JSON input must be valid UTF-8 text no larger than 64 KB.")
+    try:
+        value = json.loads(source, parse_constant=_reject_nonstandard_json_constant)
+        formatted = json.dumps(
+            value,
+            ensure_ascii=False,
+            indent=2,
+            sort_keys=True,
+            allow_nan=False,
+        )
+    except (ValueError, RecursionError) as exc:
         return DataFormatResult(True, False, message=f"Invalid JSON: {exc}")
-    return DataFormatResult(True, True, json.dumps(value, ensure_ascii=False, indent=2, sort_keys=True))
+    return DataFormatResult(True, True, _escape_surrogates(formatted))
 
 def format_yaml(source: str) -> DataFormatResult:
     """Validate YAML with PyYAML's safe loader; PyYAML remains optional."""
-    if not isinstance(source, str) or len(source.encode("utf-8")) > MAX_DATA_BYTES:
-        return DataFormatResult(True, False, message="YAML input must be text no larger than 64 KB.")
+    if not isinstance(source, str) or not _within_utf8_limit(source):
+        return DataFormatResult(True, False, message="YAML input must be valid UTF-8 text no larger than 64 KB.")
     try:
         import yaml
     except ImportError:
