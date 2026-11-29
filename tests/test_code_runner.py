@@ -234,7 +234,8 @@ def test_code_runner_submits_only_through_configured_provider_and_returns_result
 
     assert bot.execution_provider.request.source == "print('safe')"
     assert bot.execution_provider.request.stdin == ""
-    assert sent and sent[0][1]["allowed_mentions"] == __import__("discord").AllowedMentions.none()
+    mentions = sent[0][1]["allowed_mentions"]
+    assert not mentions.everyone and not mentions.users and not mentions.roles and not mentions.replied_user
 
 
 def test_code_runner_denies_role_mismatch_before_provider_execution():
