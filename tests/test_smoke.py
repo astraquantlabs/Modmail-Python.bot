@@ -15,6 +15,11 @@ def test_every_cog_loads_and_commands_are_unique():
             if hasattr(cog, "cleanup"):
                 cog.cleanup.cancel()
         count = len(b.commands)
+        # Initialise discord.py's internal lifecycle queue before closing the client.
+        await b._async_setup_hook()
         await b.close()
+        close_store = getattr(b.store, "close", None)
+        if close_store:
+            close_store()
         return count
     assert asyncio.run(go()) > 20
