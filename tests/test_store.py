@@ -264,3 +264,16 @@ def test_store_rejects_invalid_security_event_collection(tmp_path):
     backups = list(tmp_path.glob("data.json.corrupt-*"))
     assert len(backups) == 1
     assert backups[0].read_text(encoding="utf-8") == original
+
+
+
+def test_store_preserves_malformed_security_event_records(tmp_path):
+    path = tmp_path / "data.json"
+    original = json.dumps({"security_events": [{"guild": "42", "action": "channel_delete"}]})
+    path.write_text(original, encoding="utf-8")
+
+    Store(path)
+
+    backups = list(tmp_path.glob("data.json.corrupt-*"))
+    assert len(backups) == 1
+    assert backups[0].read_text(encoding="utf-8") == original
