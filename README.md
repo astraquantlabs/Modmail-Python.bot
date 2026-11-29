@@ -200,7 +200,7 @@ The security cog adds per-server anti-nuke and raid settings. Existing JSON and 
 - `!security logs 10` — view recent security events for this server.
 - `!security test` — simulate a threshold decision; it never performs a Discord action.
 
-Security configuration commands require **Manage Server**. Status, logs and simulations require the configured **Automod staff** permission. The balanced defaults are 3 verified destructive events in 10 seconds, no automatic bans, and no automatic timeout containment. Automatic bans require an explicit opt-in and verified high-confidence attribution.
+Security configuration commands require **Manage Server**. Only the **server owner** can enable automatic permanent bans; any manager with Manage Server can disable them. Status, logs and simulations require the configured **Automod staff** permission. The balanced defaults are 3 verified destructive events in 10 seconds, no automatic bans, and no automatic timeout containment. Automatic bans require explicit owner opt-in and verified high-confidence attribution. Security trusted-user and trusted-role entries exempt those identities from anti-nuke and raid screening; the existing Automod trusted-role setting remains separate.
 
 Anti-nuke correlates gateway events with exact audit-log targets before counting them. It detects channel creation/deletion bursts, role deletion, newly granted dangerous role permissions, mass bans/kicks and unauthorized bot additions. Webhook-change gateway events are logged for manual review only because Discord does not identify the actor in that event. If audit attribution or trusted-role membership cannot be verified, the bot does not automatically punish the actor.
 
