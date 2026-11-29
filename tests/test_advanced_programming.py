@@ -192,3 +192,10 @@ def test_json_formatter_handles_literal_unpaired_surrogate_input():
     result = format_json(chr(0xD800))
     assert result.valid is False
     assert "UTF-8" in result.message
+
+
+def test_static_review_rejects_non_utf8_source_without_raising():
+    result = review_python(chr(0xD800))
+
+    assert result.valid is False
+    assert "UTF-8" in result.error
