@@ -144,30 +144,30 @@ git commit -m "feat: add isolated multi-language execution runner"
 - Adds optional configuration for provider type, endpoint, bearer token and request timeout.
 - Empty runner configuration means disabled; it must not prevent bot startup.
 
-- [ ] **Step 1: Add focused failing tests**
+- [x] **Step 1: Add focused failing tests**
 
 Test absent configuration leaves the runner disabled; external/self-hosted selection builds the correct adapter; malformed endpoint and invalid timeout produce safe configuration errors; missing runner token disables self-hosted execution with a clear status; bot startup does not require runner settings; secrets are absent from diagnostics.
 
-- [ ] **Step 2: Verify the relevant failure**
+- [x] **Step 2: Verify the relevant failure**
 
 Run: `python -m pytest -q tests/test_execution_providers.py tests/test_config.py`  
 Expected: failures for the missing optional provider configuration and self-hosted adapter.
 
-- [ ] **Step 3: Implement the minimum behavior**
+- [x] **Step 3: Implement the minimum behavior**
 
 Keep execution configuration separate from Discord token configuration. Reuse the common HTTP transport and normalized JSON contract. Validate only the configuration values the service consumes. Do not include secrets in config reprs, logs, health output or error strings. Runner settings are optional and default to disabled.
 
-- [ ] **Step 4: Verify the focused pass**
+- [x] **Step 4: Verify the focused pass**
 
 Run: `python -m pytest -q tests/test_execution_providers.py tests/test_config.py`  
 Expected: all configuration and provider-selection tests pass.
 
-- [ ] **Step 5: Run affected integration checks**
+- [x] **Step 5: Run affected integration checks**
 
 Run: `python -m compileall -q bot main.py` and `python -m pyflakes bot main.py`  
 Expected: bot remains importable without any runner environment variables.
 
-- [ ] **Step 6: Commit the passing deliverable**
+- [x] **Step 6: Commit the passing deliverable**
 
 ```bash
 git add bot/config.py bot/services/programming/providers/self_hosted.py .env.example tests/test_execution_providers.py tests/test_config.py
