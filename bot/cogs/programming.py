@@ -81,7 +81,7 @@ class ProgrammingTools(commands.Cog, name="Programming"):
         if not url:
             choices = "Python, JavaScript, TypeScript, HTML, CSS, SQL, Java, C, C++, Rust, Go"
             return await ctx.reply(f"No documentation shortcut for that language yet. Supported: {choices}.")
-        await ctx.reply(embed=E(f"{language.title()} documentation", url))
+        await ctx.reply(embed=E(f"{language.title()} documentation", f"[Open the official documentation]({url})", url=url))
 
 
 async def setup(bot):
