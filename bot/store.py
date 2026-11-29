@@ -54,6 +54,7 @@ class Store:
                 except OSError:
                     self._load_failed_unpreserved = True
                     log.exception("could not load or preserve data file %s", self.path)
+        self._last_saved_payload = json.dumps(self.d, ensure_ascii=False, separators=(",", ":")) if self.path.is_file() else None
         self._migrate_old_format()
         if self.path.is_file() and not self._load_failed_unpreserved:
             try:
@@ -221,18 +222,38 @@ class Store:
                     f"refusing to overwrite unreadable data file {self.path}; "
                     "restore or move the original file first"
                 )
+            payload = json.dumps(self.d, ensure_ascii=False, separators=(",", ":"))
+            if payload == self._last_saved_payload:
+                return
             self.path.parent.mkdir(parents=True, exist_ok=True)
             fd, tmp_name = tempfile.mkstemp(prefix=f".{self.path.name}.", suffix=".tmp",
                                             dir=self.path.parent)
             try:
                 with os.fdopen(fd, "w", encoding="utf-8") as f:
-                    json.dump(self.d, f, ensure_ascii=False)
+                    f.write(payload)
                     f.flush()
                     os.fsync(f.fileno())
                 os.replace(tmp_name, self.path)
+                self._last_saved_payload = payload
             except Exception:
                 try:
                     os.unlink(tmp_name)
                 except FileNotFoundError:
                     pass
                 raise
+
+
+    def stats(self) -> dict:
+        """Return lightweight storage and collection-size diagnostics."""
+        with self._lock:
+            collections = {
+                key: len(value) for key, value in self.d.items()
+                if isinstance(value, (dict, list))
+            }
+            return {
+                "backend": "json",
+                "path": str(self.path),
+                "size_bytes": self.path.stat().st_size if self.path.is_file() else 0,
+                "guilds": len(self.d.get("settings", {})),
+                "collections": collections,
+            }
