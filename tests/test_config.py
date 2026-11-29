@@ -136,3 +136,87 @@ def test_configuration_rejects_invalid_sharding_values(value):
         "SHARDING_ENABLED": value,
     })
     assert any("SHARDING_ENABLED" in error for error in errors)
+
+
+
+def test_runner_configuration_defaults_to_disabled():
+    from bot.config import build_execution_provider
+
+    provider, status = build_execution_provider(object(), {"DISCORD_TOKEN": "secret"})
+
+    assert provider is None
+    assert status == "disabled"
+
+
+@pytest.mark.parametrize("provider_type", ["external", "self_hosted"])
+def test_runner_configuration_builds_selected_provider(provider_type):
+    from bot.config import build_execution_provider
+    from bot.services.programming.providers.external import ExternalAPIProvider
+    from bot.services.programming.providers.self_hosted import SelfHostedRunnerProvider
+
+    provider, status = build_execution_provider(object(), {
+        "RUNNER_PROVIDER": provider_type,
+        "RUNNER_ENDPOINT": "https://runner.example.test",
+        "RUNNER_API_TOKEN": "runner-secret",
+        "RUNNER_TIMEOUT": "12",
+    })
+
+    assert status == "ready"
+    expected = SelfHostedRunnerProvider if provider_type == "self_hosted" else ExternalAPIProvider
+    assert isinstance(provider, expected)
+    assert provider.timeout == 12
+
+
+def test_self_hosted_runner_without_token_is_disabled_with_safe_status():
+    from bot.config import build_execution_provider
+
+    provider, status = build_execution_provider(object(), {
+        "RUNNER_PROVIDER": "self_hosted",
+        "RUNNER_ENDPOINT": "https://runner.example.test",
+    })
+
+    assert provider is None
+    assert status == "missing_credentials"
+
+
+@pytest.mark.parametrize("provider_type", ["unknown", "docker", ""])
+def test_configuration_rejects_unknown_runner_provider(provider_type):
+    errors = validate_configuration({
+        "DISCORD_TOKEN": "secret-token",
+        "RUNNER_PROVIDER": provider_type,
+    })
+
+    assert any("RUNNER_PROVIDER" in error for error in errors)
+
+
+@pytest.mark.parametrize("timeout", ["0", "-1", "abc", "61", "1.5"])
+def test_configuration_rejects_invalid_runner_timeout(timeout):
+    errors = validate_configuration({
+        "DISCORD_TOKEN": "secret-token",
+        "RUNNER_TIMEOUT": timeout,
+    })
+
+    assert any("RUNNER_TIMEOUT" in error for error in errors)
+
+
+def test_configuration_rejects_insecure_runner_endpoint():
+    errors = validate_configuration({
+        "DISCORD_TOKEN": "secret-token",
+        "RUNNER_PROVIDER": "self_hosted",
+        "RUNNER_ENDPOINT": "http://runner.internal:8080",
+    })
+
+    assert any("RUNNER_ENDPOINT" in error for error in errors)
+
+
+def test_runner_diagnostics_do_not_expose_token():
+    from bot.config import build_execution_provider
+
+    provider, status = build_execution_provider(object(), {
+        "RUNNER_PROVIDER": "self_hosted",
+        "RUNNER_ENDPOINT": "https://runner.example.test",
+        "RUNNER_API_TOKEN": "very-secret-runner-token",
+    })
+
+    assert status == "ready"
+    assert "very-secret-runner-token" not in repr(provider)
