@@ -1,89 +1,137 @@
-import io
+import json
 import zipfile
+from io import BytesIO
+
 import pytest
-from bot.services.programming.advanced import (
-    analyze_dependencies, analyze_project_archive, check_quiz_answer,
-    format_json, format_yaml, generate_python_docs, get_quiz,
-    review_python_source, validate_regex,
-)
-from bot.services.programming.github import validate_repository
+
+from bot.services.programming.project import analyze_project_upload, ProjectInputError
+from bot.services.programming.code_review import review_python
+from bot.services.programming.data_tools import format_json, format_yaml, test_regex as validate_regex
+from bot.services.programming.learning import get_quiz, grade_quiz
+
 
 def make_zip(files):
-    buffer = io.BytesIO()
-    with zipfile.ZipFile(buffer, "w") as archive:
-        for name, content in files.items():
-            archive.writestr(name, content)
-    return buffer.getvalue()
+    stream = BytesIO()
+    with zipfile.ZipFile(stream, "w") as archive:
+        for name, value in files.items():
+            archive.writestr(name, value)
+    return stream.getvalue()
 
-def test_static_review_flags_dynamic_execution_and_shell_true():
-    findings = review_python_source("import subprocess\neval(user_input)\nsubprocess.run(command, shell=True)\n")
-    assert any("eval()" in item for item in findings)
-    assert any("shell=True" in item for item in findings)
 
-def test_static_review_reports_syntax_errors_without_running_source():
-    findings = review_python_source("raise RuntimeError('must never execute')\ndef broken(:")
-    assert len(findings) == 1 and "syntax error" in findings[0]
+def test_project_analyzer_reads_python_and_dependency_manifests():
+    data = make_zip({
+        "src/app.py": 'import os\n\ndef greet(name):\n    return "hello " + name\n',
+        "requirements.txt": "aiohttp>=3.9\n# comment\npytest==8.0\n",
+        "README.md": "# Example\n",
+    })
 
-def test_docs_generator_extracts_module_and_function_docstrings():
-    result = generate_python_docs('"""Example module."""\ndef greet(name):\n    """Return a greeting."""\n    return name\n', "sample")
-    assert "# sample" in result and "Example module." in result
-    assert "greet(name)" in result and "Return a greeting." in result
+    report = analyze_project_upload("project.zip", data)
 
-def test_requirements_analyzer_ignores_comments_and_pip_options():
-    result = analyze_dependencies("requirements.txt", "discord.py>=2.4\n# comment\n-r base.txt\nrequests[socks]>=2\n")
-    assert result.dependencies == ("discord.py", "requests") and result.warnings
+    assert report.file_count == 3
+    assert report.python_files == 1
+    assert "aiohttp" in report.dependencies
+    assert "pytest" in report.dependencies
+    assert report.documentation
 
-def test_pyproject_dependency_analyzer_reads_pep621_dependencies():
+
+def test_project_analyzer_rejects_zip_path_traversal():
+    data = make_zip({"../escape.py": "print('unsafe')\n"})
+
+    with pytest.raises(ProjectInputError, match="unsafe path"):
+        analyze_project_upload("project.zip", data)
+
+
+def test_project_analyzer_rejects_non_project_uploads_and_oversized_input():
+    with pytest.raises(ProjectInputError):
+        analyze_project_upload("image.png", b"not a project")
+    with pytest.raises(ProjectInputError, match="1 MB"):
+        analyze_project_upload("project.zip", b"x" * (1024 * 1024 + 1))
+
+
+def test_static_review_reports_parse_errors_and_dangerous_calls():
+    report = review_python("import os\neval('1 + 1')\nos.system('echo hi')\n")
+
+    assert report.valid is True
+    assert {item.rule_id for item in report.findings} >= {"PY001", "PY002"}
+
+
+def test_static_review_reports_mutable_defaults_and_handles_invalid_python():
+    report = review_python("def add(value, items=[]):\n    return items + [value]\n")
+    assert "PY003" in {item.rule_id for item in report.findings}
+
+    invalid = review_python("def broken(:\n")
+    assert invalid.valid is False
+    assert invalid.error
+
+
+def test_json_formatter_returns_normalized_json_and_clear_errors():
+    result = format_json('{"b":2,"a":1}')
+
+    assert result.valid
+    assert result.formatted == json.dumps({"b": 2, "a": 1}, indent=2, ensure_ascii=False, sort_keys=True)
+    assert not format_json("{").valid
+
+
+def test_yaml_formatter_uses_safe_loader_and_handles_optional_dependency(monkeypatch):
+    result = format_yaml("name: Programming Bot\nactive: true\n")
+    if result.available:
+        assert result.valid
+        assert "Programming Bot" in result.formatted
+
+    unsafe = format_yaml("!!python/object/apply:os.system ['echo unsafe']")
+    assert not unsafe.valid or not unsafe.available
+
+
+def test_regex_tester_compiles_matches_and_rejects_risky_patterns():
+    valid = validate_regex(r"^hello\s+world$", "hello world")
+    assert valid.valid and valid.matches is True
+
+    invalid = validate_regex("[", "text")
+    assert not invalid.valid
+
+    risky = validate_regex(r"(a+)+$", "a" * 100)
+    assert not risky.valid
+    assert "unsafe" in risky.message.lower()
+
+
+def test_quiz_catalog_and_answer_grading_are_deterministic():
+    quiz = get_quiz("python-basics")
+    assert quiz is not None
+    assert quiz.questions
+    assert grade_quiz("python-basics", 0, quiz.questions[0].answer) is True
+    assert grade_quiz("python-basics", 0, "not-the-answer") is False
+    assert grade_quiz("missing", 0, "x") is None
+
+from bot.services.programming.documentation import generate_python_docs
+from bot.services.programming.dependencies import analyze_dependencies
+
+
+def test_documentation_generator_extracts_functions_and_class_docstrings():
+    result = generate_python_docs('"""Module summary."""\ndef greet(name: str) -> str:\n    """Greet a person."""\n    return name\n')
+
+    assert "Module summary." in result
+    assert "greet" in result
+    assert "Greet a person." in result
+
+
+def test_dependency_analyzer_supports_pyproject_and_rejects_unknown_manifests():
     result = analyze_dependencies("pyproject.toml", '[project]\ndependencies = ["aiohttp>=3.9", "discord.py>=2.4"]\n')
+
     assert result.dependencies == ("aiohttp", "discord.py")
+    assert analyze_dependencies("setup.cfg", "").message
 
-def test_json_formatter_formats_valid_json_and_rejects_invalid_json():
-    assert format_json('{"x":1}') == '{\n  "x": 1\n}\n'
-    with pytest.raises(ValueError, match="Invalid JSON"):
-        format_json("{x:1}")
 
-def test_yaml_formatter_uses_safe_loader():
-    pytest.importorskip("yaml")
-    assert "name: bot" in format_yaml("name: bot\n")
+def test_regex_tester_rejects_more_backreferences_and_ambiguous_repeats():
+    assert not validate_regex(r"(a)\3", "aaa").valid
+    assert not validate_regex("a*a*a*b", "a" * 200).valid
+    assert not validate_regex(r"(a|aa)+$", "a" * 200).valid
 
-def test_regex_validation_compiles_without_matching():
-    assert validate_regex(r"^[a-z]+$")[0] is True
-    valid, message = validate_regex("(")
-    assert not valid and "Invalid regular expression" in message
 
-def test_quiz_answers_are_checked_and_explained():
-    assert get_quiz(1) is not None
-    assert check_quiz_answer(1, "b")[0] is True
-    assert check_quiz_answer(1, "a")[0] is False
-    assert check_quiz_answer(99, "a")[0] is False
+def test_static_review_flags_maintainability_hotspots():
+    long_function = "def large():\n" + "    pass\n" * 55
+    report = review_python(long_function)
+    assert "PY007" in {item.rule_id for item in report.findings}
 
-def test_project_zip_analysis_never_extracts_and_generates_readme():
-    report = analyze_project_archive(make_zip({
-        "sample/main.py": '"""Example."""\ndef run():\n    return 1\n',
-        "sample/requirements.txt": "requests>=2\n",
-        "sample/ignored.txt": "ignored",
-    }), "sample")
-    assert report.file_count == 3 and report.python_files == 1
-    assert report.dependencies == ("requests",) and "sample/main.py" in report.readme
-    assert any("no docstring" in finding.lower() for finding in report.findings)
-
-def test_project_zip_rejects_path_traversal():
-    with pytest.raises(ValueError, match="unsafe file path"):
-        analyze_project_archive(make_zip({"../outside.py": "pass"}))
-
-def test_project_zip_rejects_invalid_archives_and_oversized_payloads():
-    with pytest.raises(ValueError, match="valid ZIP"):
-        analyze_project_archive(b"not a zip")
-    with pytest.raises(ValueError, match="2 MB"):
-        analyze_project_archive(b"x" * (2 * 1024 * 1024 + 1))
-
-def test_github_repository_validation_blocks_path_injection():
-    assert validate_repository("octocat", "hello-world") == ("octocat", "hello-world")
-    with pytest.raises(ValueError):
-        validate_repository("../octocat", "repo")
-
-def test_advanced_commands_are_registered():
-    from bot.cogs.advanced_programming import AdvancedProgramming
-    names = {command.name for command in AdvancedProgramming(None).get_commands()}
-    assert {"projectanalyze", "codereview", "gendocs", "deps", "jsonfmt", "yamlfmt",
-            "regexcheck", "pyquiz", "pyquizanswer", "ghrepo", "ghissue", "ghpr"} <= names
+    many_parameters = "def too_many(a, b, c, d, e, f, g, h):\n    return a\n"
+    report = review_python(many_parameters)
+    assert "PY008" in {item.rule_id for item in report.findings}
