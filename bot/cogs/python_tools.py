@@ -1,6 +1,7 @@
 """Python helpers: pypi, pep, docs, stackoverflow, zen, charinfo, snowflake."""
 from __future__ import annotations
 
+import asyncio
 import codecs
 import contextlib
 import difflib
@@ -11,6 +12,11 @@ import re
 import unicodedata
 import zlib
 from typing import Optional
+from urllib.parse import quote
+
+import aiohttp
+
+from bot.services.programming import npm_registry_url, parse_npm_metadata
 
 import discord
 from discord.ext import commands
@@ -51,6 +57,46 @@ class PythonTools(commands.Cog, name="Python"):
             e.add_field(name="Python", value=info["requires_python"])
         e.add_field(name="Install", value=f"`pip install {info['name']}`", inline=False)
         await ctx.reply(embed=e)
+
+
+    # ---- npm -----------------------------------------------------------------------------
+    @commands.hybrid_command(name="npm", aliases=["npmjs"], description="Look up an npm package")
+    async def npm_package(self, ctx, *, package: str):
+        try:
+            registry_url = npm_registry_url(package)
+        except ValueError as exc:
+            return await ctx.reply(str(exc))
+        await ctx.defer()
+        try:
+            async with self.bot.session.get(
+                registry_url, timeout=aiohttp.ClientTimeout(total=10)
+            ) as response:
+                if response.status == 404:
+                    return await ctx.reply("npm package not found.")
+                if response.status == 429:
+                    return await ctx.reply("npm registry rate limit reached. Try again shortly.")
+                if response.status != 200:
+                    return await ctx.reply(f"npm registry returned HTTP {response.status}.")
+                data = await response.json(content_type=None)
+        except (aiohttp.ClientError, asyncio.TimeoutError):
+            return await ctx.reply("npm registry is unavailable right now.")
+        except (ValueError, TypeError):
+            return await ctx.reply("npm registry returned an unreadable response.")
+
+        info = parse_npm_metadata(data)
+        package_url = f"https://www.npmjs.com/package/{quote(info['name'], safe='@/')}"
+        embed = E(
+            f"{info['name']} • {info['version']}",
+            info["description"],
+            url=package_url,
+        )
+        embed.add_field(name="Install", value=f"`npm install {info['name']}`", inline=False)
+        embed.add_field(name="License", value=info["license"])
+        if info["homepage"]:
+            embed.add_field(name="Homepage", value=info["homepage"][:200], inline=False)
+        if info["repository"]:
+            embed.add_field(name="Repository", value=info["repository"][:200], inline=False)
+        await ctx.reply(embed=embed)
 
     # ---- PEPs ----------------------------------------------------------------------------
     @commands.hybrid_command(description="Look up a PEP")
