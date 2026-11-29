@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import sqlite3
 import time
 from collections import defaultdict, deque
 from datetime import timezone
@@ -46,7 +47,7 @@ class AntiNuke(commands.Cog, name="AntiNuke"):
                 store, guild.id, action, actor_id=actor_id, target_id=target_id,
                 outcome=outcome, details=details,
             )
-        except (OSError, RuntimeError, TypeError, ValueError):
+        except (OSError, RuntimeError, TypeError, ValueError, sqlite3.Error):
             await self.bot.notify_owner(
                 f"⚠️ Security event **{action}** in {guild.name} could not be saved. "
                 "Check the bot's persistent data store."
