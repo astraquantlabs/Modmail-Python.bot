@@ -121,3 +121,84 @@ RULES = [
     ("Use English", "Keep public discussion in English so everyone can understand it and moderators can act on it."),
     ("No cheating or ToS-breaking help", "Do not ask for or offer help with cheating, hacking or breaking a platform's Terms of Service."),
 ]
+
+
+def validate_configuration(environ=None) -> list[str]:
+    """Return actionable startup configuration errors without exposing secrets.
+
+    ``environ`` is injectable so validation can be tested without mutating the
+    process environment. Runtime settings retain their existing defaults.
+    """
+    from urllib.parse import urlsplit
+
+    values = os.environ if environ is None else environ
+    errors: list[str] = []
+
+    token = next(
+        (str(values.get(key, "")).strip().strip("\"'") for key in
+         ("DISCORD_TOKEN", "BOT_TOKEN", "TOKEN") if str(values.get(key, "")).strip()),
+        "",
+    )
+    if not token or token.lower() in {"your_bot_token_here", "paste_your_token_here"}:
+        errors.append("DISCORD_TOKEN is missing or still contains a setup placeholder.")
+
+    owner_id = str(values.get("OWNER_ID", "")).strip()
+    if owner_id and (not owner_id.isdecimal() or int(owner_id) <= 0):
+        errors.append("OWNER_ID must be a positive Discord user ID containing digits only.")
+
+    prefix = str(values.get("PREFIX", "!")).strip()
+    if not prefix:
+        errors.append("PREFIX cannot be empty or whitespace.")
+
+    backend = str(values.get("STORAGE_BACKEND", "json")).strip().lower()
+    if backend not in {"json", "sqlite"}:
+        errors.append("STORAGE_BACKEND must be either 'json' or 'sqlite'.")
+
+    shutdown_hours = str(values.get("SHUTDOWN_AFTER_HOURS", "0")).strip()
+    try:
+        if int(shutdown_hours) < 0:
+            raise ValueError
+    except ValueError:
+        errors.append("SHUTDOWN_AFTER_HOURS must be a whole number greater than or equal to 0.")
+
+    for key in ("APPEAL_URL", "INVITE", "HOSTING_URL"):
+        raw_url = str(values.get(key, "")).strip()
+        if not raw_url:
+            continue
+        parsed = urlsplit(raw_url)
+        if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+            errors.append(f"{key} must be a complete http:// or https:// URL.")
+
+    for key, default in (("DATA_FILE", "data/pydis_data.json"), ("SQLITE_FILE", "data/pydis_data.sqlite3")):
+        if not str(values.get(key, default)).strip():
+            errors.append(f"{key} cannot be empty.")
+
+    return errors
+
+
+def validate_storage_paths(storage_backend=None, data_file=None, sqlite_file=None) -> list[str]:
+    """Create the selected storage directory and report unusable file paths."""
+    from pathlib import Path
+
+    backend = STORAGE_BACKEND if storage_backend is None else str(storage_backend).strip().lower()
+    json_path = DATA_FILE if data_file is None else Path(data_file)
+    sqlite_path = SQLITE_FILE if sqlite_file is None else Path(sqlite_file)
+    active_path = sqlite_path if backend == "sqlite" else json_path
+    errors: list[str] = []
+
+    try:
+        active_path.parent.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        errors.append(f"Cannot create storage directory {active_path.parent}: {exc}")
+        return errors
+
+    if active_path.exists() and not active_path.is_file():
+        errors.append(f"Storage path {active_path} exists but is not a regular file.")
+    elif active_path.exists() and not os.access(active_path, os.R_OK | os.W_OK):
+        errors.append(f"Storage file {active_path} must be readable and writable by the bot process.")
+
+    if backend == "sqlite" and json_path.exists():
+        if not json_path.is_file() or not os.access(json_path, os.R_OK):
+            errors.append(f"Legacy JSON import file {json_path} must be a readable regular file.")
+
+    return errors

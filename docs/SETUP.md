@@ -83,7 +83,57 @@ Important settings:
 | `SHUTDOWN_AFTER_HOURS` | Optional scheduled shutdown; `0` disables it |
 | `HOSTING_URL` | Optional hosting/control URL used with scheduled shutdown |
 
-The complete variable list and comments are in [.env.example](../.env.example). Do not upload your real `.env` file.
+The complete variable list and comments are in [.env.example](../.env.example). Do not upload your real `.env` file. Startup validation checks the token placeholder, storage backend, owner ID, shutdown interval, URL settings and required file paths before attempting Discord login. Validation errors are printed without displaying secret values.
+
+## Platform-specific setup
+
+### Linux
+
+```bash
+sudo apt update
+sudo apt install -y python3 python3-venv python3-pip git
+git clone https://github.com/astraquantlabs/Modmail-Python.bot.git
+cd Modmail-Python.bot
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+python main.py
+```
+
+Keep the virtual environment and configured data directory on persistent storage. For production, use your operating system's service manager or a reputable process supervisor rather than relying on an open terminal.
+
+### Windows
+
+Install Python 3.10 or newer and Git. In PowerShell:
+
+```powershell
+git clone https://github.com/astraquantlabs/Modmail-Python.bot.git
+cd Modmail-Python.bot
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+py -m pip install --upgrade pip
+py -m pip install -r requirements.txt
+py main.py
+```
+
+If PowerShell blocks virtual-environment activation, use Command Prompt and run `.venv\\Scripts\\activate.bat`, or invoke `.venv\\Scripts\\python.exe` directly.
+
+### Android with Termux
+
+Termux is suitable for experimentation, but Android may stop background processes and is not a reliable always-on production host.
+
+```bash
+pkg update
+pkg install python git
+git clone https://github.com/astraquantlabs/Modmail-Python.bot.git
+cd Modmail-Python.bot
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+python main.py
+```
+
+Keep the project and its `data/` directory in Termux's private home directory. Do not put the bot token in a public shared-storage folder. Android battery and background-process restrictions can interrupt the bot even when the code is healthy.
 
 ## 6. Install and start
 
