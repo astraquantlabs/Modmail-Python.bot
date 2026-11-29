@@ -30,6 +30,7 @@ class AntiNuke(commands.Cog, name="AntiNuke"):
         self.seen: deque[int] = deque(maxlen=500)
         self._audit_lock = asyncio.Lock()
         self._enforcing: set[tuple[int, int]] = set()
+        self._webhook_notice_at: dict[int, float] = {}
 
     def _policy(self, guild_id: int) -> dict:
         settings = self.bot.settings(guild_id) if hasattr(self.bot, "settings") else {}
@@ -314,10 +315,13 @@ class AntiNuke(commands.Cog, name="AntiNuke"):
             outcome="manual_review_required",
             details="Discord reported webhook changes; this event does not identify the actor.",
         )
-        await self.bot.notify_owner(
-            f"ℹ️ Webhook changes were reported in #{channel.name} in {channel.guild.name}. "
-            "Actor attribution is unavailable from this gateway event; review the audit log."
-        )
+        now = time.monotonic()
+        if now - self._webhook_notice_at.get(channel.guild.id, 0) >= 60:
+            self._webhook_notice_at[channel.guild.id] = now
+            await self.bot.notify_owner(
+                f"ℹ️ Webhook changes were reported in #{channel.name} in {channel.guild.name}. "
+                "Actor attribution is unavailable from this gateway event; review the audit log."
+            )
 
 
 async def setup(bot):
