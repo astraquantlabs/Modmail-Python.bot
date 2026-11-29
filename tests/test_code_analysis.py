@@ -50,3 +50,23 @@ def test_json_formatter_preserves_unicode_and_sorts_nothing():
     formatted = format_json('{"z": 1, "name": "café"}')
 
     assert formatted == '{\n  "z": 1,\n  "name": "café"\n}'
+
+def test_json_analysis_rejects_nonstandard_nan_constant():
+    result = analyze_source("json", '{"value": NaN}')
+
+    assert result.status == "invalid"
+    assert "non-standard" in result.message.lower()
+
+
+def test_json_analysis_handles_excessive_nesting_without_raising():
+    result = analyze_source("json", "[" * 1500 + "0" + "]" * 1500)
+
+    assert result.status == "invalid"
+    assert result.message
+
+
+def test_python_analysis_handles_excessive_nesting_without_raising():
+    result = analyze_source("python", "(" * 1500 + "0" + ")" * 1500)
+
+    assert result.status == "invalid"
+    assert result.message
