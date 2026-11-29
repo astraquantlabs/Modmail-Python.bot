@@ -1,5 +1,3 @@
-import asyncio
-
 from discord.ext import commands
 
 import bot.core as core
@@ -24,7 +22,9 @@ def test_bot_can_request_discord_recommended_shard_count(monkeypatch):
         assert isinstance(bot, commands.AutoShardedBot)
         assert bot.shard_count is None
     finally:
-        bot.store.close()
+        close_store = getattr(bot.store, "close", None)
+        if close_store:
+            close_store()
 
 
 def test_runtime_diagnostics_are_safe_before_gateway_login(monkeypatch):
