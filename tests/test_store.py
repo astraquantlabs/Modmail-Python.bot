@@ -277,3 +277,31 @@ def test_store_preserves_malformed_security_event_records(tmp_path):
     backups = list(tmp_path.glob("data.json.corrupt-*"))
     assert len(backups) == 1
     assert backups[0].read_text(encoding="utf-8") == original
+
+
+def test_json_store_creates_backup_and_prunes_old_backups(tmp_path):
+    from datetime import datetime, timedelta
+    import os
+
+    path = tmp_path / "data.json"
+    path.write_text(json.dumps({"cases": [{"id": 1}]}), encoding="utf-8")
+    store = Store(path)
+    backup = store.backup(keep=2)
+
+    assert backup.is_file()
+    assert json.loads(backup.read_text(encoding="utf-8"))["cases"] == [{"id": 1}]
+    assert store.integrity_check() is True
+
+    old = tmp_path / "data.json.backup-20000101T000000000000"
+    old.write_text("old", encoding="utf-8")
+    store.backup(keep=1)
+    backups = sorted(tmp_path.glob("data.json.backup-*"))
+    assert len(backups) == 1
+
+
+def test_json_store_rejects_invalid_backup_retention(tmp_path):
+    import pytest
+
+    store = Store(tmp_path / "data.json")
+    with pytest.raises(ValueError, match="keep"):
+        store.backup(keep=0)

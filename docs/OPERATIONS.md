@@ -28,9 +28,13 @@ Do not commit `.env`, bot tokens, user data, logs or transcripts. If a token is 
 
 ## Data safety and backups
 
-The JSON backend writes its file atomically. SQLite uses WAL journaling and transactional snapshot updates. Stop the bot before making a manual backup or restoring a backup. For SQLite, copy the database only while the bot is stopped, or use SQLite's online backup API. Keep backups outside the public repository and restrict access because data can contain server configuration, moderation cases, reminders and user IDs.
+The JSON backend writes its file atomically. SQLite uses WAL journaling and transactional snapshot updates. Both backends create a timestamped startup backup in a `backups/` directory beside the active storage file and retain the newest seven backups by default. Backup creation is best-effort for JSON (a failure is logged); SQLite startup verifies the database and creates its backup before the bot continues. Backups can contain server configuration, moderation cases, reminders and user IDs: keep them outside the public repository and restrict filesystem access.
 
-If the JSON file is invalid, the bot attempts to preserve it as `<filename>.corrupt-<timestamp>` rather than silently replacing it. If the original file cannot be moved, the bot refuses to overwrite it on save.
+You can also request a backup from the storage object in Python with `store.backup()`; pass a directory and `keep=7` to change its destination and retention count. JSON backups are copied atomically. SQLite backups use the SQLite online backup API, so the resulting database is transactionally consistent even when the bot is running. Restore only while the bot is stopped: preserve the current file first, then replace the active JSON file or SQLite database with a verified backup.
+
+`store.integrity_check()` validates the in-memory JSON state or runs SQLite `PRAGMA integrity_check` and validates the stored state payload. SQLite performs this check during startup.
+
+If the JSON file is invalid, the bot attempts to preserve it as `<filename>.corrupt-<timestamp>` rather than silently replacing it. If the original file cannot be moved, the bot refuses to overwrite it on save. SQLite refuses to load malformed state payloads and does not overwrite them. When switching from JSON to SQLite, the first import validates the JSON state, leaves the original JSON file untouched, and commits the imported snapshot to SQLite; an invalid import aborts startup rather than silently initializing empty data.
 
 Use one bot process per data file/database. Both backends retain the existing in-memory state-dictionary interface. SQLite transactions protect snapshot commits, but this is not a multi-process application architecture or a row-level ORM.
 

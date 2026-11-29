@@ -144,3 +144,47 @@ def test_sqlite_store_persists_security_event_history(tmp_path):
         "outcome": "alert",
     }]
     reopened.close()
+
+
+def test_sqlite_store_creates_consistent_backup_that_can_be_restored(tmp_path):
+    path = tmp_path / "bot.sqlite3"
+    backup_path = tmp_path / "backups"
+    store = SQLiteStore(path)
+    store.d["cases"].append({"id": 99, "reason": "preserve"})
+    store.save()
+
+    backup = store.backup(backup_path, keep=3)
+    assert backup.is_file()
+    assert store.integrity_check() is True
+    store.close()
+
+    restored = SQLiteStore(backup)
+    assert restored.d["cases"] == [{"id": 99, "reason": "preserve"}]
+    restored.close()
+
+
+def test_sqlite_store_prunes_old_backups(tmp_path):
+    path = tmp_path / "bot.sqlite3"
+    store = SQLiteStore(path)
+    backup_dir = tmp_path / "backups"
+    backup_dir.mkdir(exist_ok=True)
+    old = backup_dir / "bot.sqlite3.backup-20000101T000000000000"
+    old.write_bytes(b"old")
+
+    store.backup(backup_dir, keep=1)
+    assert len(list(backup_dir.glob("bot.sqlite3.backup-*"))) == 1
+    store.close()
+
+
+def test_sqlite_store_rejects_invalid_backup_retention(tmp_path):
+    store = SQLiteStore(tmp_path / "bot.sqlite3")
+    with pytest.raises(ValueError, match="keep"):
+        store.backup(keep=0)
+    store.close()
+
+
+def test_sqlite_store_integrity_check_accepts_valid_database(tmp_path):
+    path = tmp_path / "bot.sqlite3"
+    store = SQLiteStore(path)
+    assert store.integrity_check() is True
+    store.close()

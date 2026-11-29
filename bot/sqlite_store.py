@@ -75,6 +75,8 @@ class SQLiteStore(Store):
             self._migrate_old_format()
             if row is None:
                 self.save()
+            self.integrity_check()
+            self.backup()
         except Exception:
             self._connection.close()
             raise
@@ -97,6 +99,48 @@ class SQLiteStore(Store):
                 if self._connection.in_transaction:
                     self._connection.execute("ROLLBACK")
                 raise
+
+    def integrity_check(self) -> bool:
+        """Run SQLite's page/index integrity check and validate its state payload."""
+        with self._lock:
+            rows = self._connection.execute("PRAGMA integrity_check").fetchall()
+            if rows != [("ok",)]:
+                details = "; ".join(str(row[0]) for row in rows)
+                raise RuntimeError(f"SQLite integrity check failed: {details}")
+            row = self._connection.execute(
+                "SELECT payload FROM bot_state WHERE id = 1"
+            ).fetchone()
+            if row is not None:
+                loaded = json.loads(row[0])
+                if not isinstance(loaded, dict):
+                    raise RuntimeError("SQLite state payload root is not an object")
+                self._validate_loaded_data(loaded)
+            return True
+
+    def backup(self, backup_dir: Path | None = None, *, keep: int = 7) -> Path:
+        """Create a transactionally consistent SQLite backup using SQLite's backup API."""
+        from datetime import datetime, timezone
+
+        if type(keep) is not int or keep < 1:
+            raise ValueError("keep must be a positive integer")
+        with self._lock:
+            directory = Path(backup_dir) if backup_dir is not None else self.path.parent / "backups"
+            directory.mkdir(parents=True, exist_ok=True)
+            stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%f")
+            destination = directory / f"{self.path.name}.backup-{stamp}"
+            target = sqlite3.connect(destination)
+            try:
+                self._connection.backup(target)
+            except Exception:
+                target.close()
+                destination.unlink(missing_ok=True)
+                raise
+            else:
+                target.close()
+            backups = sorted(directory.glob(f"{self.path.name}.backup-*"), key=lambda item: item.name)
+            for old in backups[:-keep]:
+                old.unlink()
+            return destination
 
     def close(self) -> None:
         """Close the SQLite connection after the bot has stopped using storage."""

@@ -171,7 +171,7 @@ SQLITE_FILE=data/pydis_data.sqlite3
 
 On first startup, if the SQLite database has no state and the configured JSON file exists, the bot imports that JSON state. The original JSON file is left untouched as a pre-migration copy. After import, SQLite becomes the active source of truth; later SQLite changes are not written back to the old JSON file. Do not switch back to JSON expecting it to contain newer data.
 
-Both storage backends currently preserve the existing state-dictionary API and are intended for one bot process per data file. See [Operations](OPERATIONS.md#data-safety-and-backups) before making backups or restoring data.
+Both storage backends preserve the existing state-dictionary API and are intended for one bot process per data file. On startup, the bot creates a timestamped backup in `data/backups/` (or beside your configured storage path) and keeps the newest seven. SQLite also runs an integrity check at startup. Review [Operations](OPERATIONS.md#data-safety-and-backups) for backup retention, manual backup, verification and restore guidance.
 
 ## 9. Hosting panel deployment
 
