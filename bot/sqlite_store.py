@@ -75,6 +75,8 @@ class SQLiteStore(Store):
             self._migrate_old_format()
             if row is None:
                 self.save()
+            self.integrity_check()
+            self.backup()
         except Exception:
             self._connection.close()
             raise
