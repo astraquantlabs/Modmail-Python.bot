@@ -138,19 +138,22 @@ class Security(commands.Cog, name="Security"):
                 f'in **{policy["nuke_window"]} seconds**.'
             )
 
+    async def _send_trusted_list(self, ctx):
+        policy = self._policy(ctx.guild.id)
+        await ctx.reply(
+            f'Trusted users: {", ".join(map(str, policy["trusted_users"])) or "none"}\\n'
+            f'Trusted roles: {", ".join(map(str, policy["trusted_roles"])) or "none"}'
+        )
+
     @security.group(name="trusted", invoke_without_command=True, description="Manage trusted security identities.")
     @commands.guild_only()
     @commands.has_guild_permissions(manage_guild=True)
     async def trusted(self, ctx: commands.Context):
-        policy = self._policy(ctx.guild.id)
-        await ctx.reply(
-            f'Trusted users: {", ".join(map(str, policy["trusted_users"])) or "none"}\n'
-            f'Trusted roles: {", ".join(map(str, policy["trusted_roles"])) or "none"}'
-        )
+        await self._send_trusted_list(ctx)
 
     @trusted.group(name="user", invoke_without_command=True)
     async def trusted_user(self, ctx: commands.Context):
-        await self.trusted(ctx)
+        await self._send_trusted_list(ctx)
 
     @trusted_user.command(name="add")
     async def trusted_user_add(self, ctx: commands.Context, user: discord.User):
