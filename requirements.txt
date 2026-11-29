@@ -1,3 +1,4 @@
 discord.py>=2.4
 aiohttp>=3.9
 psutil>=5.9   # optional: richer /stats output
+tomli>=2; python_version < "3.11"
