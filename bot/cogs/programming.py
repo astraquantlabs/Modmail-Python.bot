@@ -2,12 +2,23 @@
 from __future__ import annotations
 
 import io
+import logging
+import re
 
 import discord
 from discord.ext import commands
 
 from bot.services.code_analysis import MAX_SOURCE_LENGTH, analyze_source, format_json
+from bot.services.programming import (
+    MAX_SNIPPET_LENGTH,
+    delete_snippet,
+    get_snippet,
+    list_snippets,
+    save_snippet,
+)
 from bot.utils.helpers import E
+
+log = logging.getLogger(__name__)
 
 LANGUAGE_DOCS = {
     "python": "https://docs.python.org/3/",
@@ -42,6 +53,90 @@ class ProgrammingTools(commands.Cog, name="Programming"):
 
     def __init__(self, bot):
         self.bot = bot
+
+
+    # ---- guild-scoped code snippets ------------------------------------------------------
+    @commands.hybrid_group(
+        name="snippet",
+        invoke_without_command=True,
+        fallback="get",
+        description="Save, retrieve, list, and delete reusable server code snippets",
+    )
+    async def snippet(self, ctx, name: str):
+        if ctx.guild is None:
+            return await ctx.reply("Snippets are available inside servers only.")
+        record = get_snippet(self.bot.settings(ctx.guild.id), name)
+        if record is None:
+            return await ctx.reply(f"No snippet named `{name}` was found.")
+        source = record["content"]
+        language = re.sub(r"[^a-zA-Z0-9#+._-]", "", record.get("language", "text"))[:20] or "text"
+        if len(source) <= 1700 and "```" not in source:
+            return await ctx.reply(f"```{language}\n{source}\n```")
+        file = discord.File(
+            io.BytesIO(source.encode("utf-8")),
+            filename=f"{record['name']}.txt",
+        )
+        await ctx.reply(f"Snippet `{record['name']}` ({language}):", file=file)
+
+    @snippet.command(name="save", description="Save a code snippet for this server")
+    async def snippet_save(self, ctx, name: str, language: str, *, source: str):
+        if ctx.guild is None:
+            return await ctx.reply("Snippets are available inside servers only.")
+        if len(source) > MAX_SNIPPET_LENGTH:
+            return await ctx.reply(f"Snippets are limited to {MAX_SNIPPET_LENGTH:,} characters.")
+        settings = self.bot.settings(ctx.guild.id)
+        previous = dict(settings.get("snippets", {}))
+        try:
+            save_snippet(settings, name, source, ctx.author.id, language)
+            self.bot.store.save()
+        except PermissionError as exc:
+            settings["snippets"] = previous
+            return await ctx.reply(str(exc))
+        except ValueError as exc:
+            settings["snippets"] = previous
+            return await ctx.reply(str(exc))
+        except Exception:
+            settings["snippets"] = previous
+            log.exception("failed to persist a code snippet for guild %s", ctx.guild.id)
+            return await ctx.reply("Could not save the snippet because storage failed. No change was kept.")
+        await ctx.reply(f"Saved snippet `{name.strip().lower()}`.")
+
+    @snippet.command(name="list", description="List saved snippets in this server")
+    async def snippet_list(self, ctx):
+        if ctx.guild is None:
+            return await ctx.reply("Snippets are available inside servers only.")
+        records = list_snippets(self.bot.settings(ctx.guild.id))
+        if not records:
+            return await ctx.reply("This server has no saved snippets yet.")
+        lines = [f"`{item['name']}` • {item['language']} • owner <@{item['owner_id']}>" for item in records]
+        await ctx.reply(embed=discord.Embed(title="Server code snippets", description="\n".join(lines)))
+
+    @snippet.command(name="delete", description="Delete your snippet or moderate a server snippet")
+    async def snippet_delete(self, ctx, name: str):
+        if ctx.guild is None:
+            return await ctx.reply("Snippets are available inside servers only.")
+        settings = self.bot.settings(ctx.guild.id)
+        previous = dict(settings.get("snippets", {}))
+        can_manage = bool(
+            getattr(ctx.author.guild_permissions, "manage_messages", False)
+            or getattr(ctx.author.guild_permissions, "administrator", False)
+            or ctx.author.id == ctx.guild.owner_id
+        )
+        try:
+            deleted = delete_snippet(settings, name, ctx.author.id, can_manage=can_manage)
+            if deleted:
+                self.bot.store.save()
+        except PermissionError as exc:
+            return await ctx.reply(str(exc))
+        except ValueError as exc:
+            return await ctx.reply(str(exc))
+        except Exception:
+            settings["snippets"] = previous
+            log.exception("failed to delete a code snippet for guild %s", ctx.guild.id)
+            return await ctx.reply("Could not delete the snippet because storage failed. No change was kept.")
+        if not deleted:
+            return await ctx.reply(f"No snippet named `{name}` was found.")
+        await ctx.reply(f"Deleted snippet `{name.strip().lower()}`.")
 
     @commands.hybrid_command(description="Check Python or JSON syntax without executing code")
     async def codecheck(self, ctx, language: str, *, source: str):
