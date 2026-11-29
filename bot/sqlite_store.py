@@ -30,6 +30,7 @@ class SQLiteStore(Store):
             "mm_blocked": [],
             "afk": {},
             "giveaways": {},
+            "security_events": [],
         }
         self._connection = sqlite3.connect(
             self.path, timeout=30, check_same_thread=False, isolation_level=None
