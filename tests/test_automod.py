@@ -99,3 +99,20 @@ def test_duplicates_and_edits():
         assert results == [False, False, False, True]
         cog2 = setup_cog()
         assert not any(run(cog2.check(make_msg("buy my thing now"), edited=True)) for _ in range(10))   # edits don't count
+
+
+
+def test_strike_escalation_uses_per_guild_security_policy():
+    cog = setup_cog()
+    cog.bot.settings(10)["security"].update({
+        "strike_window": 120,
+        "strike_steps": [[2, 90], [4, 300]],
+    })
+
+    first = cog.add_strike((10, 99))
+    second = cog.add_strike((10, 99))
+    third = cog.add_strike((10, 99))
+
+    assert first == (1, 0)
+    assert second == (2, 90)
+    assert third == (3, 0)
