@@ -43,7 +43,7 @@ def test_join_burst_activates_raid_mode_and_screens_young_accounts(monkeypatch):
             "min_account_age_days": 7,
         }
         bot = make_bot(policy)
-        guild = SimpleNamespace(id=42)
+        guild = SimpleNamespace(id=42, owner_id=500)
         members = {}
         guild.get_member = lambda member_id: members.get(member_id)
         old_member = make_member(guild, 1, 60)
