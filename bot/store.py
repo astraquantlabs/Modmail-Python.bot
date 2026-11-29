@@ -12,6 +12,7 @@ from pathlib import Path
 
 from bot.config import AUTOMOD_FEATURES
 from bot.services.security_policy import DEFAULT_SECURITY_POLICY, validate_security_policy
+from bot.services.programming.limits import DEFAULT_PROGRAMMING_SETTINGS, validate_programming_settings
 
 log = logging.getLogger(__name__)
 
@@ -26,6 +27,7 @@ GUILD_DEFAULTS = {
     "starboard_channel": None, "starboard_emoji": "⭐", "starboard_threshold": 3,
     "starboard_posts": {}, "suggestion_channel": None, "self_roles": [], "staff_permissions": {},
     "security": copy.deepcopy(DEFAULT_SECURITY_POLICY),
+    "programming": copy.deepcopy(DEFAULT_PROGRAMMING_SETTINGS),
 }
 
 
@@ -111,6 +113,7 @@ class Store:
             "self_roles": list,
             "staff_permissions": dict,
             "security": dict,
+            "programming": dict,
         }
         for guild_id, guild_settings in settings.items():
             if not isinstance(guild_settings, dict):
