@@ -12,7 +12,7 @@ This guide covers creating the Discord application, installing Programming Bot, 
 ## 2. Create the Discord application
 
 1. Open the [Discord Developer Portal](https://discord.com/developers/applications).
-2. Select **New Application** and give it the name **Programming Bot**.
+2. Select **New Application** and choose any application name you prefer. Programming Bot is the project's default branding; the source code does not rename your Discord application or bot username.
 3. Open the **Bot** page and create the bot user if necessary.
 4. Under **Privileged Gateway Intents**, enable:
    - **Server Members Intent**
@@ -78,12 +78,13 @@ Important settings:
 | `STORAGE_BACKEND` | `json` (default) or `sqlite` |
 | `SQLITE_FILE` | SQLite database path |
 | `DISABLED_COGS` | Comma-separated optional cogs to skip |
+| `SHARDING_ENABLED` | `false` (default) runs one shard; `true` lets Discord.py request Discord's recommended shard count |
 | `APPEAL_URL` | Optional appeal link for moderation messages |
 | `INVITE` | Optional bot invite URL used by information commands |
 | `SHUTDOWN_AFTER_HOURS` | Optional scheduled shutdown; `0` disables it |
 | `HOSTING_URL` | Optional hosting/control URL used with scheduled shutdown |
 
-The complete variable list and comments are in [.env.example](../.env.example). Do not upload your real `.env` file. Startup validation checks the token placeholder, storage backend, owner ID, shutdown interval, URL settings and required file paths before attempting Discord login. Validation errors are printed without displaying secret values.
+The complete variable list and comments are in [.env.example](../.env.example). Do not upload your real `.env` file. Sharding is optional: keep `SHARDING_ENABLED=false` for ordinary hosting. Set it to `true` only when your bot has a reason to shard and your host can keep the additional gateway connections running. Auto-sharding uses Discord's recommended shard count; it is not a multi-process cluster and does not distribute the bot's in-memory state across machines. Startup validation checks the token placeholder, storage backend, owner ID, shutdown interval, URL settings and required file paths before attempting Discord login. Validation errors are printed without displaying secret values.
 
 ## Platform-specific setup
 
