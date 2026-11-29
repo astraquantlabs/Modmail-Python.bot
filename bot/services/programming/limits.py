@@ -31,7 +31,7 @@ def validate_programming_settings(settings: dict) -> None:
     for key in ("runner_enabled", "code_blocks_enabled"):
         if key in settings and type(settings[key]) is not bool:
             raise ValueError(f"programming.{key} must be a boolean")
-    if "access_mode" in settings and settings["access_mode"] not in {"everyone", "roles", "staff"}:
+    if "access_mode" in settings and (not isinstance(settings["access_mode"], str) or settings["access_mode"] not in {"everyone", "roles", "staff"}):
         raise ValueError("programming.access_mode must be everyone, roles or staff")
     if "allowed_role_ids" in settings:
         role_ids = settings["allowed_role_ids"]
