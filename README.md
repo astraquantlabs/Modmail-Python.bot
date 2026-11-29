@@ -117,7 +117,7 @@ Other common staff workflows:
 - **!giveaway** — use the giveaway command group and its subcommands.
 - **!welcomemsg** — manage the welcome message after choosing a welcome channel in $setup.
 - **!staffperm** — configure separate staff roles for moderation, modmail, automod and community tools (Manage Server required).
-- **!reply**, **!areply**, **!close**, **!block**, **!unblock**, and **!contact** — modmail staff commands.
+- **!reply**, **!areply**, **!close**, **!block**, **!unblock**, and **!contact** — modmail staff commands.\n\nProgramming utilities (available to members):\n- **!codecheck python <source>** or **!codecheck json <source>** — validate syntax without executing submitted code.\n- **!jsonfmt <source>** — format valid JSON.\n- **!langdocs <language>** — open official language documentation for Python, JavaScript, TypeScript, HTML, CSS, SQL, Java, C, C++, Rust or Go.\n\nCode checks currently parse Python and JSON only. Other languages have documentation shortcuts but are not reported as syntax-checked. Source input is limited to 10,000 characters.
 
 Use !help or /help in Discord for the live command syntax and permission requirements. Some commands are staff-only or owner-only.
 
