@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import sqlite3
 import time
 from collections import defaultdict, deque
 
@@ -43,7 +44,7 @@ class RaidGuard(commands.Cog, name="RaidGuard"):
                 store, guild.id, action, target_id=target_id,
                 outcome=outcome, details=details,
             )
-        except (OSError, RuntimeError, TypeError, ValueError):
+        except (OSError, RuntimeError, TypeError, ValueError, sqlite3.Error):
             log.exception("could not persist raid security event for guild %s", guild.id)
 
     async def screen(self, member: discord.Member):
