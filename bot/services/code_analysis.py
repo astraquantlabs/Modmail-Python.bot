@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import Optional
 
 MAX_SOURCE_LENGTH = 10_000
+MAX_JSON_DEPTH = 100
 
 _LANGUAGE_ALIASES = {
     "py": "python",
@@ -33,7 +34,31 @@ def _reject_nonstandard_json_constant(value: str) -> None:
     raise ValueError(f"Non-standard JSON constant: {value}.")
 
 
+def _check_json_depth(source: str) -> None:
+    depth = 0
+    in_string = False
+    escaped = False
+    for character in source:
+        if in_string:
+            if escaped:
+                escaped = False
+            elif character == "\\\\":
+                escaped = True
+            elif character == '"':
+                in_string = False
+            continue
+        if character == '"':
+            in_string = True
+        elif character in "[{":
+            depth += 1
+            if depth > MAX_JSON_DEPTH:
+                raise ValueError(f"JSON nesting exceeds the maximum depth of {MAX_JSON_DEPTH}.")
+        elif character in "]}":
+            depth = max(0, depth - 1)
+
+
 def _load_strict_json(source: str):
+    _check_json_depth(source)
     return json.loads(source, parse_constant=_reject_nonstandard_json_constant)
 
 
