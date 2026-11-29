@@ -128,3 +128,24 @@ def format_json(source: str) -> str:
     except (ValueError, RecursionError) as exc:
         raise ValueError(str(exc) or "JSON nesting is too deep to format.") from exc
     return json.dumps(value, ensure_ascii=False, indent=2)
+
+
+def python_outline(source: str) -> dict[str, list[str]]:
+    """Return top-level imports, classes and functions without executing source."""
+    if not isinstance(source, str):
+        raise ValueError("Source must be text.")
+    if len(source) > MAX_SOURCE_LENGTH:
+        raise ValueError(f"Source exceeds the maximum of {MAX_SOURCE_LENGTH} characters.")
+    tree = ast.parse(source)
+    outline = {"imports": [], "classes": [], "functions": []}
+    for node in tree.body:
+        if isinstance(node, ast.Import):
+            outline["imports"].extend(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            module = "." * node.level + (node.module or "")
+            outline["imports"].extend(f"{module}.{alias.name}".strip(".") for alias in node.names)
+        elif isinstance(node, ast.ClassDef):
+            outline["classes"].append(node.name)
+        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            outline["functions"].append(node.name)
+    return outline
