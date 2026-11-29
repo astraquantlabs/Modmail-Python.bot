@@ -85,6 +85,39 @@ def _has_risky_group_repetition(pattern: str) -> bool:
                 return True
     return False
 
+def _has_excessive_repetition(pattern: str) -> bool:
+    """Keep the number of unbounded/optional repeats small to limit backtracking."""
+    escaped = False
+    in_class = False
+    repeats = 0
+    index = 0
+    while index < len(pattern):
+        char = pattern[index]
+        if escaped:
+            escaped = False
+            index += 1
+            continue
+        if char == "\\\\":
+            escaped = True
+            index += 1
+            continue
+        if char == "[" and not in_class:
+            in_class = True
+        elif char == "]" and in_class:
+            in_class = False
+        elif not in_class and char in "*+?":
+            repeats += 1
+        elif not in_class and char == "{":
+            end = pattern.find("}", index + 1)
+            if end != -1:
+                quantifier = pattern[index + 1:end]
+                if re.fullmatch(r"\\d*,\\d*", quantifier) and (quantifier.endswith(",") or quantifier.startswith(",")):
+                    repeats += 1
+                index = end
+        index += 1
+    return repeats > 3
+
+
 def test_regex(pattern: str, sample: str = "") -> RegexResult:
     """Compile and test a conservative regex subset against a short sample."""
     if not isinstance(pattern, str) or len(pattern) > MAX_REGEX_LENGTH:
@@ -93,7 +126,7 @@ def test_regex(pattern: str, sample: str = "") -> RegexResult:
         return RegexResult(False, message="Sample text must be no longer than 256 characters.")
     if any(token in pattern for token in (r"\1", r"\2", "(?=", "(?!", "(?<", "(?P=")):
         return RegexResult(False, message="This tester disables backreferences and lookaround assertions for safety.")
-    if _has_risky_group_repetition(pattern):
+    if _has_risky_group_repetition(pattern) or _has_excessive_repetition(pattern):
         return RegexResult(False, message="Potentially unsafe nested or ambiguous repetition was rejected.")
     try:
         compiled = re.compile(pattern)
