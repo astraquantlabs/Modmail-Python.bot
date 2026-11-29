@@ -1,5 +1,14 @@
 Plan: docs/plans/2026-11-29-developer-toolkit.md; docs/plans/2026-11-29-sandboxed-code-runner.md
 
+
+Verification update — 2026-11-29:
+- The historical verification entries below describe earlier commits; they are not evidence that the current HEAD passed CI.
+- Current HEAD inspected: eb51575520be1ef47a5d2599a3747440449f0ae0.
+- Local checks against the supplied source snapshot: compileall passed; advanced programming tests passed (26); runner tests passed (25), with 8 skipped.
+- The full local pytest run could not collect because discord.py is not installed in the execution environment. Installing requirements-dev was attempted but PyPI access failed due to DNS/network unavailability.
+- Pyflakes was not available locally for the same dependency-install limitation.
+- Current HEAD had no reported status checks or associated workflow runs when inspected. A fresh push-triggered CI run is required before the current source can be called fully verified.
+
 Developer Toolkit:
 Task 1: complete — deterministic programming utility services and focused tests are implemented.
 Task 2: complete — Discord developer toolkit commands and documentation are implemented.
