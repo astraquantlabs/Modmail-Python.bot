@@ -77,7 +77,11 @@ def review_python(source: str) -> ReviewReport:
     """Return deterministic static findings. The source is parsed, never executed."""
     if not isinstance(source, str):
         return ReviewReport(False, (), "Source must be text.")
-    if len(source.encode("utf-8")) > 32 * 1024:
+    try:
+        source_size = len(source.encode("utf-8"))
+    except UnicodeEncodeError:
+        return ReviewReport(False, (), "Source must contain valid UTF-8 text.")
+    if source_size > 32 * 1024:
         return ReviewReport(False, (), "Source exceeds the 32 KB review limit.")
     try:
         tree = ast.parse(source)
@@ -86,7 +90,12 @@ def review_python(source: str) -> ReviewReport:
         compile(source, "<submitted>", "exec", dont_inherit=True)
     except SyntaxError as exc:
         return ReviewReport(False, (), f"SyntaxError on line {exc.lineno}: {exc.msg}")
+    except RecursionError:
+        return ReviewReport(False, (), "Source is nested too deeply to review safely.")
     visitor = _ReviewVisitor()
-    visitor.visit(tree)
+    try:
+        visitor.visit(tree)
+    except RecursionError:
+        return ReviewReport(False, (), "Source is nested too deeply to review safely.")
     findings = tuple(sorted(visitor.findings, key=lambda item: (item.line, item.rule_id)))
     return ReviewReport(True, findings)
