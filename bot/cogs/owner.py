@@ -42,6 +42,29 @@ class Owner(commands.Cog, name="Owner"):
                 await owner.send(embed=E("⚠️ Bot restart reminder", desc, color=ORANGE))
         await self.bot.close()
 
+    @commands.command(name="health", hidden=True, description="Show bot runtime and storage health")
+    @owner_only()
+    async def health(self, ctx):
+        snapshot = self.bot.health_snapshot()
+        storage = snapshot["storage"]
+        collections = storage.get("collections", {})
+        collection_text = ", ".join(
+            f"{name}: {count}" for name, count in sorted(collections.items())
+        ) or "No collection data"
+        embed = E(
+            "Bot health",
+            f"**Status:** {snapshot['status']}\n"
+            f"**Gateway ready:** {snapshot['gateway_ready']}\n"
+            f"**Uptime:** {snapshot['uptime_seconds']} seconds\n"
+            f"**Guilds cached:** {snapshot['guild_count']}\n"
+            f"**Shards:** {snapshot['active_shards']} active / {snapshot['shard_count']} configured\n"
+            f"**Latency:** {snapshot['latency_ms'] if snapshot['latency_ms'] is not None else 'unavailable'} ms\n"
+            f"**Storage:** {storage.get('backend', 'unknown')} ({snapshot['storage_status']})\n"
+            f"**Storage size:** {storage.get('size_bytes', 0)} bytes\n"
+            f"**Collections:** {collection_text}",
+        )
+        await ctx.reply(embed=embed, ephemeral=True)
+
     @commands.command(hidden=True, description="Load a cog, e.g. !load giveaway")
     @owner_only()
     async def load(self, ctx, name: str):
