@@ -1,5 +1,10 @@
 # Changelog
 
+## Self-hosting documentation and compatibility (unreleased)
+- Added the optional read-only `GITHUB_TOKEN` to the sample environment file and setup reference.
+- Added the conditional `tomli` dependency so Python 3.10 can inspect `pyproject.toml` manifests.
+- Corrected literal escaped line breaks in the README, feature guide and sample environment file; removed duplicated runner instructions from the feature guide.
+
 ## Documentation refresh (unreleased)
 - Reframed the project documentation around Programming Bot as a programming-community Discord bot.
 - Replaced the oversized README with a concise project overview, feature summary, quick start, architecture map and documentation index.

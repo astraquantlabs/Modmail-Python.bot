@@ -83,6 +83,7 @@ Important settings:
 | `INVITE` | Optional bot invite URL used by information commands |
 | `SHUTDOWN_AFTER_HOURS` | Optional scheduled shutdown; `0` disables it |
 | `HOSTING_URL` | Optional hosting/control URL used with scheduled shutdown |
+| `GITHUB_TOKEN` | Optional read-only GitHub token for higher API rate limits; leave blank for public lookups |
 
 The complete variable list and comments are in [.env.example](../.env.example). Do not upload your real `.env` file. Sharding is optional: keep `SHARDING_ENABLED=false` for ordinary hosting. Set it to `true` only when your bot has a reason to shard and your host can keep the additional gateway connections running. Auto-sharding uses Discord's recommended shard count; it is not a multi-process cluster and does not distribute the bot's in-memory state across machines. Startup validation checks the token placeholder, storage backend, owner ID, shutdown interval, URL settings and required file paths before attempting Discord login. Validation errors are printed without displaying secret values.
 
@@ -202,6 +203,8 @@ python -m pip install black
 ```
 
 If Black is absent, the formatter command reports that it is unavailable; all other toolkit commands continue working.
+
+Advanced commands include `!projectanalyze` (attach a ZIP), `!codereview`, `!gendocs`, `!dependencycheck`, `!regextest`, `!jsonformat`, `!yamlformat`, `!quiz`, `!quizanswer`, `!ghrepo`, `!ghissue` and `!ghpr`. These commands are documented in [Advanced programming toolkit](ADVANCED_PROGRAMMING.md). GitHub lookups are read-only. Set `GITHUB_TOKEN` only if you need a higher public API rate limit; use a token with read-only access and keep it private. YAML formatting is optional and requires `python -m pip install PyYAML`.
 
 ## 11. First commands to try
 

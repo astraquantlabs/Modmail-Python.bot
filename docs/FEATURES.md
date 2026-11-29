@@ -33,18 +33,6 @@ When a provider is configured and a server manager enables the feature:
 
 Access defaults to staff and code-block auto-submission defaults to off. The bot fails closed if the provider is missing. Per-user cooldown and per-guild quota counters are process-local and reset on bot restart; they are not distributed rate limits. Global execution resource ceilings are enforced by the runner and cannot be raised by server settings.
 
-When a provider is configured and a server manager enables the feature:
-
-- `/run` or `!run` submits explicit source code, one supported source attachment, and optional standard input.
-- `/runner enable true` enables execution for that server; it is disabled by default.
-- `/runner access staff|roles|everyone` selects who may execute code. Role mode uses explicit Discord role IDs.
-- `/runner role @Role true|false` adds or removes an allowed role.
-- `/runner languages python,javascript,c,cpp,java` selects the server's enabled language subset.
-- `/runner codeblocks true|false` opts into or disables automatic submission of one complete fenced code block per message.
-- `/runner limits 10 50` sets the per-user cooldown in seconds and the rolling hourly guild quota (cooldown 5–60 seconds; quota 1–100).
-
-Access defaults to staff and code-block auto-submission defaults to off. The bot fails closed if the provider is missing. Per-user cooldown and per-guild quota counters are process-local and reset on bot restart; they are not distributed rate limits. Global execution resource ceilings are enforced by the runner and cannot be raised by server settings.
-
 ## Community tools
 
 - **Polls:** reaction-based polls with validated choices.
