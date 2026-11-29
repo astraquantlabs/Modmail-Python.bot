@@ -2,7 +2,7 @@
 
 Pipeline (first match wins): bait channel, leaked secrets, @everyone, phishing/scams, blocked files, links & foreign
 invites, custom words, mass mentions, formatting abuse, emoji spam, caps, multi-channel raid, duplicates, flooding.
-Light violations delete the message and add a *strike*; strikes escalate to timeouts (see STRIKE_STEPS in config.py).
+Light violations delete the message and add a *strike*; per-server strike settings escalate to timeouts (configure with !security policy strikes).
 Toggle any feature with `!automod toggle <feature> <on/off>`."""
 from __future__ import annotations
 
