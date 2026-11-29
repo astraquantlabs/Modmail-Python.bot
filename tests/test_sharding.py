@@ -38,4 +38,6 @@ def test_runtime_diagnostics_are_safe_before_gateway_login(monkeypatch):
         assert stats["latency_ms"] is None
         assert stats["uptime_seconds"] >= 0
     finally:
-        bot.store.close()
+        close_store = getattr(bot.store, "close", None)
+        if close_store:
+            close_store()
