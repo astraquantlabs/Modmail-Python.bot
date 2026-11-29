@@ -4,11 +4,18 @@ Programming Bot is a modular Discord bot for programming and developer communiti
 
 ## Programming and developer utilities
 
+- Python syntax validation without execution (`codecheck`).
+- Optional Black-backed formatting (`formatcode`); install Black separately to enable it.
+- Curated Python error explanations (`explainerror`) and reusable snippets (`snippet`, `snippets`).
 - Python package and documentation lookup tools.
 - PEP and language documentation references.
 - Stack Overflow lookup utilities.
 - Character and Discord snowflake information.
 - Reusable programming tags and a dynamically generated help menu.
+
+## Optional sandboxed execution service
+
+The repository includes a separately deployed runner for Python, JavaScript, C, C++ and Java. It is not required for normal bot operation. The runner accepts authenticated, bounded requests and launches a disposable network-disabled container for each execution. The Discord bot itself never runs submitted source. See the [self-hosted runner guide](../runner/README.md) for host requirements and deployment.
 
 ## Community tools
 
