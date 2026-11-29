@@ -94,7 +94,7 @@ class Security(commands.Cog, name="Security"):
         try:
             policy = update_security_policy(settings, **updates)
             self.bot.store.save()
-        except (ValueError, OSError, RuntimeError) as exc:
+        except Exception as exc:
             if original is None:
                 settings.pop("security", None)
             else:
@@ -176,6 +176,8 @@ class Security(commands.Cog, name="Security"):
 
     @trusted_role.command(name="add")
     async def trusted_role_add(self, ctx: commands.Context, role: discord.Role):
+        if role.is_default() or role.managed:
+            return await ctx.reply("❌ The @everyone and integration-managed roles cannot be trusted.")
         policy = self._policy(ctx.guild.id)
         ids = list(policy["trusted_roles"])
         if role.id not in ids:
