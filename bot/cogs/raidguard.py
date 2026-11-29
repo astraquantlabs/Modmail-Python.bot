@@ -54,7 +54,7 @@ class RaidGuard(commands.Cog, name="RaidGuard"):
         if member.guild.get_member(member.id) is None:
             return
         policy = self._policy(member.guild.id)
-        role_ids = [role.id for role in member.roles]
+        role_ids = [role.id for role in getattr(member, "roles", ())]
         if is_trusted_actor(
             member.id, role_ids, policy, owner_ids=OWNER_IDS,
             guild_owner_id=member.guild.owner_id, bot_id=self.bot.user.id,
