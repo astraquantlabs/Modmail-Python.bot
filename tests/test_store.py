@@ -241,3 +241,26 @@ def test_store_preserves_invalid_security_policy_instead_of_loading_it(tmp_path)
     assert len(backups) == 1
     assert backups[0].read_text(encoding="utf-8") == original
     assert not path.exists()
+
+
+def test_store_initializes_persistent_security_event_history(tmp_path):
+    store = Store(tmp_path / "data.json")
+
+    assert store.d["security_events"] == []
+    store.d["security_events"].append({"guild": 42, "action": "channel_delete"})
+    store.save()
+
+    reopened = Store(tmp_path / "data.json")
+    assert reopened.d["security_events"] == [{"guild": 42, "action": "channel_delete"}]
+
+
+def test_store_rejects_invalid_security_event_collection(tmp_path):
+    path = tmp_path / "data.json"
+    original = json.dumps({"security_events": {}})
+    path.write_text(original, encoding="utf-8")
+
+    Store(path)
+
+    backups = list(tmp_path.glob("data.json.corrupt-*"))
+    assert len(backups) == 1
+    assert backups[0].read_text(encoding="utf-8") == original
