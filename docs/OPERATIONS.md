@@ -80,6 +80,14 @@ Message logging, Modmail transcripts and moderation cases may contain personal i
 - **Anti-nuke cannot identify an actor:** grant View Audit Log. Discord audit-log events can be delayed; the bot deliberately avoids attributing an unrelated event when it cannot correlate the target. If the inviter cannot be verified, it alerts the configured owner and takes no automatic removal action.
 - **A cog fails to load:** inspect startup logs, verify dependencies and check whether the cog is listed in `DISABLED_COGS`.
 
+## Runtime health and incident diagnostics
+
+The configured bot owner can run `!health` to view a private snapshot of gateway readiness, uptime, cached guild count, shard activity, latency, storage backend, storage size and collection counts. The output deliberately omits filesystem paths and credentials. A `starting` state means the gateway is not ready yet; `degraded` means storage diagnostics could not be collected. This command is an operational snapshot, not an external uptime monitor or a guarantee that every Discord API operation is healthy.
+
+Unhandled gateway event exceptions are logged with the event name. Failed sends to configured log channels include the Discord HTTP status and retry-after value when available; the bot does not repeatedly retry arbitrary failures. Check these logs alongside host restarts, memory/CPU limits and Discord's service status. Keep logs private because operational metadata can reveal server IDs and activity.
+
+The bot closes the Discord client and unloads cogs before closing its shared HTTP session and storage connection. Use the host's normal stop/restart controls and allow the process to exit cleanly before replacing data files or restoring backups.
+
 ## Sharding and gateway operations
 
 The bot uses discord.py's auto-sharded client, but remains single-shard by default. Set `SHARDING_ENABLED=true` to let discord.py request Discord's recommended shard count during gateway startup. This is an opt-in, single-process configuration: all shards still run inside the same Python process and share the same in-memory state and storage backend. It does not provide multi-machine scaling or make concurrent processes safe.
