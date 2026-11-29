@@ -7,7 +7,9 @@ from bot.core import PyBot
 
 
 def main() -> None:
-    errors = validate_configuration()\n    if not errors:\n        errors.extend(validate_storage_paths())
+    errors = validate_configuration()
+    if not errors:
+        errors.extend(validate_storage_paths())
     if errors:
         lines = ["Configuration error(s):", *(f"  - {error}" for error in errors)]
         lines.extend(["", "Check .env.example for supported settings.", "Where I looked:"])
@@ -20,7 +22,7 @@ def main() -> None:
                     else "does not exist"
                 )
             )
-        sys.exit("\n".join(lines))
+        sys.exit("\\n".join(lines))
 
     logging.basicConfig(
         level=logging.INFO,
@@ -30,6 +32,9 @@ def main() -> None:
         PyBot().run(TOKEN, log_handler=None)
     except KeyboardInterrupt:
         logging.getLogger(__name__).info("Shutdown requested by operator.")
+    except Exception:
+        logging.getLogger(__name__).exception("Bot startup or runtime failed.")
+        raise
 
 
 if __name__ == "__main__":
