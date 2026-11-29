@@ -18,7 +18,7 @@ The bot keeps its existing prefix/slash command conventions and loads cogs from 
 ## Programming toolkit
 
 - `!codecheck python <source>` checks Python syntax with the standard-library AST parser; `!codecheck json <source>` validates strict JSON. Submitted code is never executed.
-- `!jsonfmt <source>` formats valid JSON and sends large results as an attachment.
+- `!jsonfmt <source>` formats valid JSON and sends large results as an attachment.\n- `!pyoutline <source>` lists top-level Python imports, classes and functions using the AST parser; it does not execute the source.
 - `!langdocs <language>` links to official documentation for Python, JavaScript, TypeScript, HTML, CSS, SQL, Java, C, C++, Rust and Go.
 - `!pypi <package>` and `!npm <package>` look up package metadata from the official PyPI and npm registries.
 - `!snippet save <name> <language> <source>`, `!snippet <name>`, `!snippet list` and `!snippet delete <name>` manage reusable, guild-scoped code snippets.
