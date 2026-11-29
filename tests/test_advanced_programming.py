@@ -135,3 +135,60 @@ def test_static_review_flags_maintainability_hotspots():
     many_parameters = "def too_many(a, b, c, d, e, f, g, h):\n    return a\n"
     report = review_python(many_parameters)
     assert "PY008" in {item.rule_id for item in report.findings}
+
+
+from bot.services.programming.toolkit import validate_python
+
+
+def test_python_validation_rejects_compilation_scope_errors_without_execution():
+    invalid = validate_python("return 42")
+    assert invalid.valid is False
+    assert "return" in invalid.message.lower()
+
+    valid = validate_python("def answer():\n    return 42\n")
+    assert valid.valid is True
+
+    # Compilation must not execute the submitted module body.
+    executable_if_run = validate_python("raise RuntimeError('must not run')")
+    assert executable_if_run.valid is True
+
+
+def test_static_review_rejects_compilation_scope_errors():
+    invalid = review_python("return 42")
+    assert invalid.valid is False
+    assert "return" in invalid.error.lower()
+
+    valid = review_python("def answer():\n    return 42\n")
+    assert valid.valid is True
+
+
+@pytest.mark.parametrize("source", [
+    "NaN",
+    "Infinity",
+    "-Infinity",
+    '{"value": 1e400}',
+])
+def test_json_formatter_rejects_non_finite_and_overflowing_numbers(source):
+    result = format_json(source)
+    assert result.valid is False
+    assert result.message
+
+
+def test_json_formatter_escapes_unpaired_surrogates_and_preserves_unicode():
+    source = r'{"emoji":"\ud83d\ude00","broken":"\ud800","word":"café"}'
+    result = format_json(source)
+
+    assert result.valid is True
+    assert "😀" in result.formatted
+    assert r"\ud800" in result.formatted
+    assert "café" in result.formatted
+    result.formatted.encode("utf-8")
+    decoded = json.loads(result.formatted)
+    assert decoded["broken"] == chr(0xD800)
+    assert decoded["emoji"] == "😀"
+
+
+def test_json_formatter_handles_literal_unpaired_surrogate_input():
+    result = format_json(chr(0xD800))
+    assert result.valid is False
+    assert "Unicode" in result.message
