@@ -1,5 +1,9 @@
 # Changelog
 
+## Staging verification guidance (unreleased)
+- Added a repeatable private-server checklist for startup, storage, programming commands, moderation, Modmail, the optional runner and controlled load testing.
+- Documented automated CI commands and explicit limits on capacity claims and staging safety.
+
 ## Programming toolkit validation fixes (unreleased)
 - Python syntax validation and static review now check compilation scope without executing submitted source.
 - JSON formatting rejects non-standard constants and numeric overflow, and safely serializes escaped surrogates while preserving valid Unicode.
