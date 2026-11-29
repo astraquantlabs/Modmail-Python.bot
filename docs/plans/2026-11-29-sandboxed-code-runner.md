@@ -1,6 +1,6 @@
 # Sandboxed Code Runner Implementation Plan
 
-> **For agentic workers:** Use the host's available task-by-task implementation workflow. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** Use the host's available task-by-task implementation workflow. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Add an optional, isolated multi-language execution service and integrate it into Programming Bot through interchangeable external and self-hosted providers.
 
@@ -232,30 +232,30 @@ git commit -m "feat: add per-server code execution access policies"
 - Produces owner/manager configuration commands for runner enablement, access mode, role allowlist, allowed languages, code-block submissions, cooldown and quota.
 - Uses Task 1 provider/result types and Task 4 access/limit services.
 
-- [ ] **Step 1: Add focused failing tests**
+- [x] **Step 1: Add focused failing tests**
 
 Test slash/prefix wrapper calls; source string vs attachment precedence; each allowed file extension; unsupported extension; attachment size cap; missing code; stdin preservation; no provider configured; provider timeout/failure; permission denial; cooldown/quota denial; configured and unconfigured code-block behavior; ignore bots, DMs, messages containing commands, multiple fenced blocks, unknown language fences, and oversized messages; output and embeds stay within Discord limits; user content cannot create mentions.
 
-- [ ] **Step 2: Verify the relevant failure**
+- [x] **Step 2: Verify the relevant failure**
 
 Run: `python -m pytest -q tests/test_code_runner.py`  
 Expected: failures for the absent cog and command/listener wrappers.
 
-- [ ] **Step 3: Implement the minimum behavior**
+- [x] **Step 3: Implement the minimum behavior**
 
 Keep command parsing separate from provider execution. For message submissions, accept exactly one fenced block occupying the message body apart from surrounding whitespace; require an allowlisted language label and per-guild opt-in. Never auto-run attachments or ordinary un-fenced text. Reject code submissions while the runner is disabled. Defer interactions before network calls. Use `discord.AllowedMentions.none()`. Return concise status, bounded stdout/stderr and timing; attach output only within a strict byte cap. Do not expose provider URLs containing credentials or runner secrets. Configuration commands require Manage Server and use Discord role IDs, not role names.
 
-- [ ] **Step 4: Verify the focused pass**
+- [x] **Step 4: Verify the focused pass**
 
 Run: `python -m pytest -q tests/test_code_runner.py`  
 Expected: all command, listener, access and result-rendering tests pass using fake providers and fake Discord contexts.
 
-- [ ] **Step 5: Run affected integration checks**
+- [x] **Step 5: Run affected integration checks**
 
 Run: `python -m compileall -q bot main.py`, `python -m pyflakes bot main.py`, and `python -m pytest -q`  
 Expected: all existing and new tests pass; bot loads with runner disabled.
 
-- [ ] **Step 6: Commit the passing deliverable**
+- [x] **Step 6: Commit the passing deliverable**
 
 ```bash
 git add bot/cogs/code_runner.py bot/core.py tests/test_code_runner.py
@@ -281,25 +281,25 @@ git commit -m "feat: add Discord code execution commands"
 - The main bot remains deployable without Docker and without any runner provider.
 - The self-hosted runner has its own Docker Compose deployment and health check.
 
-- [ ] **Step 1: Add documentation and CI assertions**
+- [x] **Step 1: Add documentation and CI assertions**
 
 Add tests that required runner settings are documented, the supported language list is consistent, and the security docs state that the bot never executes code locally. Add a CI workflow job for building runner images only if the workflow can do so without exposing secrets or granting unnecessary permissions.
 
-- [ ] **Step 2: Verify documentation/test failures**
+- [x] **Step 2: Verify documentation/test failures**
 
 Run: `python -m pytest -q tests/test_runner_docs.py`  
 Expected: the new documentation assertions fail until all required deployment and security sections are present.
 
-- [ ] **Step 3: Implement documentation and CI changes**
+- [x] **Step 3: Implement documentation and CI changes**
 
 Document both deployment modes, the standard API contract, authentication setup, rootless runtime recommendation, container privilege risks, no-network policy, resource limits, image updates, health checks, logs, cleanup, troubleshooting and the fact that rate-limit counters reset after bot restart. Explain that third-party external services have their own retention/privacy terms. Do not claim production-grade security from Docker flags alone.
 
-- [ ] **Step 4: Verify focused and full tests**
+- [x] **Step 4: Verify focused and full tests**
 
 Run: `python -m pytest -q tests/test_runner_docs.py` and then `python -m pytest -q`  
 Expected: documentation checks and the complete repository test suite pass.
 
-- [ ] **Step 5: Run the repository CI commands**
+- [x] **Step 5: Run the repository CI commands**
 
 Run:
 ```bash
@@ -309,7 +309,7 @@ python -m pytest -q
 ```
 Expected: compile, lint and all unit tests pass on the local supported environment. GitHub CI must pass on Python 3.10–3.14. Docker image builds and gated runtime tests must be reported separately from Python unit tests.
 
-- [ ] **Step 6: Commit the passing deliverable**
+- [x] **Step 6: Commit the passing deliverable**
 
 ```bash
 git add README.md .env.example docs/SETUP.md docs/OPERATIONS.md docs/FEATURES.md docs/SECURITY_MODEL.md runner/README.md .github/workflows/ci.yml tests/test_runner_docs.py
@@ -319,8 +319,8 @@ git commit -m "docs: document code runner deployment and security"
 ## Unresolved product decisions
 
 - **External provider compatibility:** the plan defines a stable JSON contract. An external provider must implement it or receive a dedicated adapter. No specific commercial provider is selected.
-- **Resource defaults:** recommend a short wall-clock timeout, per-language memory ceilings, strict source/stdin/output byte caps and a modest per-user cooldown. Exact numerical defaults should be reviewed against the Java runtime image and hosting capacity before release; server settings may lower but never exceed hard safety ceilings.
-- **Code-block opt-in default:** recommendation is disabled until a server manager enables it, to prevent unexpected execution from ordinary chat messages.
-- **Access default:** recommendation is staff-only until a server manager explicitly selects everyone or selected roles.
-- **Runner default:** disabled until a provider endpoint and authentication secret are configured.
+- **Resource defaults (approved and implemented):** 10-second wall-clock limit, one CPU core, 64 processes, 16 KB combined output, 32 KB source, 16 KB stdin; memory 256 MiB for Python/JavaScript/C/C++ and 512 MiB for Java. Server settings cannot raise these hard ceilings.
+- **Code-block opt-in default (implemented):** disabled until a server manager enables it.
+- **Access default (implemented):** staff-only; managers may choose roles or everyone.
+- **Runner default (implemented):** disabled unless a provider and valid endpoint/token are configured.
 - **Runtime engine:** Docker is the documented deployment target; rootless Docker is recommended. Podman compatibility should be treated as a separate verified target, not assumed.
