@@ -68,6 +68,12 @@ DISABLED_COGS = {c.strip() for c in os.getenv("DISABLED_COGS", "").split(",") if
 SHUTDOWN_AFTER_HOURS = _int("SHUTDOWN_AFTER_HOURS", 0)
 HOSTING_URL = os.getenv("HOSTING_URL", "")
 
+# Optional code execution provider. Disabled by default; secrets are not exposed in diagnostics.
+RUNNER_PROVIDER = os.getenv("RUNNER_PROVIDER", "disabled").strip().lower()
+RUNNER_ENDPOINT = os.getenv("RUNNER_ENDPOINT", "").strip()
+RUNNER_API_TOKEN = os.getenv("RUNNER_API_TOKEN", "").strip()
+RUNNER_TIMEOUT = _int("RUNNER_TIMEOUT", 20)
+
 COLOR = 0x4B8BBE
 GREEN, RED, ORANGE, BLUE = 0x2ECC71, 0xE74C3C, 0xE67E22, 0x3498DB
 
@@ -178,6 +184,30 @@ def validate_configuration(environ=None) -> list[str]:
         if not str(values.get(key, default)).strip():
             errors.append(f"{key} cannot be empty.")
 
+    runner_provider = str(values.get("RUNNER_PROVIDER", "disabled")).strip().lower()
+    if runner_provider not in {"disabled", "external", "self_hosted"}:
+        errors.append("RUNNER_PROVIDER must be disabled, external or self_hosted.")
+
+    runner_endpoint = str(values.get("RUNNER_ENDPOINT", "")).strip()
+    if runner_endpoint:
+        parsed_runner = urlsplit(runner_endpoint)
+        if (parsed_runner.scheme.lower() != "https" or not parsed_runner.hostname
+                or parsed_runner.username is not None or parsed_runner.password is not None
+                or parsed_runner.query or parsed_runner.fragment):
+            errors.append("RUNNER_ENDPOINT must be a clean HTTPS URL without credentials, query or fragment.")
+
+    runner_token = str(values.get("RUNNER_API_TOKEN", "")).strip()
+    if any(char.isspace() for char in runner_token):
+        errors.append("RUNNER_API_TOKEN must not contain whitespace.")
+
+    runner_timeout = str(values.get("RUNNER_TIMEOUT", "20")).strip()
+    try:
+        parsed_timeout = int(runner_timeout)
+        if not 1 <= parsed_timeout <= 60:
+            raise ValueError
+    except ValueError:
+        errors.append("RUNNER_TIMEOUT must be a whole number from 1 to 60 seconds.")
+
     return errors
 
 
@@ -207,3 +237,40 @@ def validate_storage_paths(storage_backend=None, data_file=None, sqlite_file=Non
             errors.append(f"Legacy JSON import file {json_path} must be a readable regular file.")
 
     return errors
+
+
+
+def build_execution_provider(session, environ=None):
+    """Build the optional execution provider without making runner setup mandatory.
+
+    Returns ``(provider, status)``. Status is safe for diagnostics and never
+    contains the configured token or other secret values.
+    """
+    values = os.environ if environ is None else environ
+    provider_type = str(values.get("RUNNER_PROVIDER", "disabled")).strip().lower()
+    if provider_type == "disabled":
+        return None, "disabled"
+    if provider_type not in {"external", "self_hosted"}:
+        return None, "invalid_configuration"
+    endpoint = str(values.get("RUNNER_ENDPOINT", "")).strip()
+    if not endpoint:
+        return None, "missing_endpoint"
+    token = str(values.get("RUNNER_API_TOKEN", "")).strip()
+    if not token:
+        return None, "missing_credentials"
+    try:
+        timeout = int(str(values.get("RUNNER_TIMEOUT", "20")).strip())
+    except (TypeError, ValueError):
+        return None, "invalid_configuration"
+    if not 1 <= timeout <= 60:
+        return None, "invalid_configuration"
+    try:
+        if provider_type == "self_hosted":
+            from bot.services.programming.providers.self_hosted import SelfHostedRunnerProvider
+            provider = SelfHostedRunnerProvider(session, endpoint, token, timeout)
+        else:
+            from bot.services.programming.providers.external import ExternalAPIProvider
+            provider = ExternalAPIProvider(session, endpoint, token, timeout)
+    except ValueError:
+        return None, "invalid_configuration"
+    return provider, "ready"
