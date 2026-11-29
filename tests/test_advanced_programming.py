@@ -199,3 +199,16 @@ def test_static_review_rejects_non_utf8_source_without_raising():
 
     assert result.valid is False
     assert "UTF-8" in result.error
+
+
+def test_static_review_handles_ast_recursion_failure(monkeypatch):
+    import bot.services.programming.code_review as code_review
+
+    def raise_recursion_error(_source):
+        raise RecursionError("synthetic parser depth failure")
+
+    monkeypatch.setattr(code_review.ast, "parse", raise_recursion_error)
+    result = code_review.review_python("value = 1")
+
+    assert result.valid is False
+    assert "nested too deeply" in result.error
