@@ -102,7 +102,14 @@ class PyBot(commands.AutoShardedBot):
         try:
             await ch.send(embed=embed, **kw)
             return True
-        except discord.HTTPException:
+        except discord.HTTPException as exc:
+            retry_after = getattr(exc, "retry_after", None)
+            log.warning(
+                "Discord API request failed while sending configured log channel "
+                "(guild_id=%s channel_id=%s status=%s retry_after=%s)",
+                guild.id, cid, getattr(exc, "status", "unknown"),
+                retry_after if retry_after is not None else "unknown",
+            )
             return False
 
     async def notify_owner(self, text: str) -> None:
@@ -142,6 +149,30 @@ class PyBot(commands.AutoShardedBot):
             if close_store is not None:
                 close_store()
 
+    def health_snapshot(self) -> dict:
+        """Return an owner-safe health snapshot without filesystem paths or secrets."""
+        runtime = self.runtime_stats()
+        try:
+            raw_storage = self.store.stats()
+            storage = {
+                "backend": raw_storage.get("backend", "unknown"),
+                "size_bytes": raw_storage.get("size_bytes", 0),
+                "guilds": raw_storage.get("guilds", 0),
+                "collections": raw_storage.get("collections", {}),
+            }
+            storage_status = "ok"
+        except Exception:
+            log.exception("storage health diagnostics failed")
+            storage = {"backend": STORAGE_BACKEND, "status": "unavailable"}
+            storage_status = "degraded"
+        return {
+            "status": "ready" if self.is_ready() and storage_status == "ok" else "starting_or_degraded",
+            "gateway_ready": self.is_ready(),
+            "storage_status": storage_status,
+            **runtime,
+            "storage": storage,
+        }
+
     def runtime_stats(self) -> dict:
         """Return non-sensitive runtime and shard diagnostics for operators."""
         latency = self.latency
@@ -154,6 +185,10 @@ class PyBot(commands.AutoShardedBot):
             "latency_ms": round(latency * 1000, 1) if math.isfinite(latency) else None,
             "uptime_seconds": max(0, int(time.time() - self.started_at)),
         }
+
+    async def on_error(self, event_method: str, *args, **kwargs):
+        """Log uncaught gateway event failures with the event name."""
+        log.exception("Unhandled Discord event (event=%s)", event_method)
 
     async def on_shard_ready(self, shard_id: int):
         log.info("Shard %s is ready", shard_id)
