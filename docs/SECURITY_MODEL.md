@@ -51,7 +51,7 @@ Container isolation is defense in depth, not a guarantee against every kernel or
 
 Server access policy defaults to staff. Server managers may choose staff, explicit role allowlists or everyone, but the runner's global hard ceilings cannot be raised. Code-block auto-submission is off by default. Per-user cooldown and per-guild hourly quota are in-memory bot-process controls that reset on restart; they are not distributed enforcement. The runner API independently limits concurrent jobs.
 
-If the provider is absent or unavailable, execution should fail closed and other bot functionality should continue. Do not add local `eval`, `exec`, host shell execution or a fallback that runs submitted source inside the bot process.
+If the provider is external, review its retention, logging, privacy, deletion and subprocessors terms before sending submissions; the project cannot control a third-party provider’s data handling. Do not send credentials, secrets or private source code to a provider unless your policy explicitly allows it. If the provider is absent or unavailable, execution should fail closed and other bot functionality should continue. Do not add local `eval`, `exec`, host shell execution or a fallback that runs submitted source inside the bot process.
 
 
 The execution container is **network-disabled** (`--network none`) and cannot make outbound or inbound network connections.
