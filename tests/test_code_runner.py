@@ -181,3 +181,165 @@ def test_code_runner_cog_registers_run_and_runner_configuration_commands():
 
     assert "run" in commands
     assert "runner" in commands
+
+
+def test_code_runner_submits_only_through_configured_provider_and_returns_result():
+    import asyncio
+    from copy import deepcopy
+    from types import SimpleNamespace
+
+    from bot.cogs.code_runner import CodeRunner
+    from bot.services.programming.limits import DEFAULT_PROGRAMMING_SETTINGS
+    from bot.services.programming.providers.base import ExecutionResult
+
+    class Provider:
+        def __init__(self):
+            self.request = None
+
+        async def execute(self, request):
+            self.request = request
+            return ExecutionResult("completed", "safe output", "", 4, 0)
+
+    class Bot:
+        def __init__(self):
+            self.programming = deepcopy(DEFAULT_PROGRAMMING_SETTINGS)
+            self.programming["runner_enabled"] = True
+            self.execution_provider = Provider()
+            self.store = SimpleNamespace(save=lambda: None)
+
+        def settings(self, _guild_id):
+            return {"programming": self.programming}
+
+        def has_staff_permission(self, _member, _category):
+            return True
+
+    bot = Bot()
+    cog = CodeRunner(bot)
+    guild = SimpleNamespace(id=1, owner_id=99)
+    member = SimpleNamespace(
+        id=10,
+        guild=guild,
+        guild_permissions=SimpleNamespace(administrator=False),
+        roles=[],
+    )
+    sent = []
+
+    async def send(*args, **kwargs):
+        sent.append((args, kwargs))
+
+    asyncio.run(cog._submit(
+        guild=guild, member=member, language="python",
+        source="print('safe')", stdin="", send=send,
+    ))
+
+    assert bot.execution_provider.request.source == "print('safe')"
+    assert bot.execution_provider.request.stdin == ""
+    assert sent and sent[0][1]["allowed_mentions"] == __import__("discord").AllowedMentions.none()
+
+
+def test_code_runner_denies_role_mismatch_before_provider_execution():
+    import asyncio
+    from copy import deepcopy
+    from types import SimpleNamespace
+
+    from bot.cogs.code_runner import CodeRunner
+    from bot.services.programming.limits import DEFAULT_PROGRAMMING_SETTINGS
+
+    class Provider:
+        called = False
+
+        async def execute(self, _request):
+            self.called = True
+
+    class Bot:
+        def __init__(self):
+            self.programming = deepcopy(DEFAULT_PROGRAMMING_SETTINGS)
+            self.programming.update({"runner_enabled": True, "access_mode": "roles", "allowed_role_ids": [77]})
+            self.execution_provider = Provider()
+
+        def settings(self, _guild_id):
+            return {"programming": self.programming}
+
+        def has_staff_permission(self, _member, _category):
+            return True
+
+    bot = Bot()
+    cog = CodeRunner(bot)
+    guild = SimpleNamespace(id=1, owner_id=99)
+    member = SimpleNamespace(
+        id=10, guild=guild,
+        guild_permissions=SimpleNamespace(administrator=False),
+        roles=[],
+    )
+    sent = []
+
+    async def send(*args, **kwargs):
+        sent.append(args[0])
+
+    asyncio.run(cog._submit(
+        guild=guild, member=member, language="python",
+        source="pass", stdin="", send=send,
+    ))
+
+    assert bot.execution_provider.called is False
+    assert sent == ["You do not have permission to run code in this server."]
+
+
+def test_code_runner_requires_server_opt_in_for_code_block_listener():
+    import asyncio
+    from copy import deepcopy
+    from types import SimpleNamespace
+
+    from bot.cogs.code_runner import CodeRunner
+    from bot.services.programming.limits import DEFAULT_PROGRAMMING_SETTINGS
+
+    class Bot:
+        def __init__(self):
+            self.programming = deepcopy(DEFAULT_PROGRAMMING_SETTINGS)
+            self.execution_provider = None
+
+        def settings(self, _guild_id):
+            return {"programming": self.programming}
+
+        async def get_context(self, _message):
+            return SimpleNamespace(valid=False)
+
+    bot = Bot()
+    cog = CodeRunner(bot)
+    guild = SimpleNamespace(id=1)
+    member = SimpleNamespace(id=10, bot=False)
+    message = SimpleNamespace(
+        author=member,
+        guild=guild,
+        content="```python\nprint(1)\n```",
+        reply=None,
+    )
+    sent = []
+
+    async def reply(*args, **kwargs):
+        sent.append(args)
+
+    message.reply = reply
+    asyncio.run(cog.on_message(message))
+    assert sent == []
+
+    bot.programming.update({"runner_enabled": True, "code_blocks_enabled": True})
+    asyncio.run(cog.on_message(message))
+    assert sent and "not configured" in sent[0][0]
+
+
+def test_code_runner_rejects_source_text_and_attachment_together():
+    import asyncio
+    from types import SimpleNamespace
+
+    from bot.cogs.code_runner import CodeRunner
+
+    cog = CodeRunner(SimpleNamespace())
+    attachment = SimpleNamespace(id=1, filename="main.py", size=1)
+
+    async def check():
+        with pytest.raises(ValueError, match="not both"):
+            await cog._resolve_source("python", "print(1)", attachment, None)
+
+    import asyncio
+    asyncio.run(check())
