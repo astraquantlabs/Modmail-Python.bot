@@ -258,6 +258,8 @@ def build_execution_provider(session, environ=None):
     token = str(values.get("RUNNER_API_TOKEN", "")).strip()
     if not token:
         return None, "missing_credentials"
+    if len(token) < 32:
+        return None, "invalid_credentials"
     try:
         timeout = int(str(values.get("RUNNER_TIMEOUT", "20")).strip())
     except (TypeError, ValueError):
