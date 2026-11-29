@@ -2,12 +2,12 @@
 import logging
 import sys
 
-from bot.config import ENV_REPORT, TOKEN, validate_configuration
+from bot.config import ENV_REPORT, TOKEN, validate_configuration, validate_storage_paths
 from bot.core import PyBot
 
 
 def main() -> None:
-    errors = validate_configuration()
+    errors = validate_configuration()\n    if not errors:\n        errors.extend(validate_storage_paths())
     if errors:
         lines = ["Configuration error(s):", *(f"  - {error}" for error in errors)]
         lines.extend(["", "Check .env.example for supported settings.", "Where I looked:"])
