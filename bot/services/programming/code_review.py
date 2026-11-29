@@ -43,12 +43,24 @@ class _ReviewVisitor(ast.NodeVisitor):
         self.generic_visit(node)
 
     def visit_FunctionDef(self, node: ast.FunctionDef):
-        self._check_defaults(node)
+        self._check_function(node)
         self.generic_visit(node)
 
     def visit_AsyncFunctionDef(self, node: ast.AsyncFunctionDef):
-        self._check_defaults(node)
+        self._check_function(node)
         self.generic_visit(node)
+
+    def _check_function(self, node):
+        self._check_defaults(node)
+        if getattr(node, "end_lineno", node.lineno) - node.lineno + 1 > 50:
+            self.add(node, "PY007", "low", "Function spans more than 50 lines; consider splitting responsibilities.")
+        argument_count = len(node.args.posonlyargs) + len(node.args.args) + len(node.args.kwonlyargs)
+        if argument_count > 7:
+            self.add(node, "PY008", "low", "Function has more than seven parameters; consider grouping related inputs.")
+        branches = sum(isinstance(child, (ast.If, ast.For, ast.AsyncFor, ast.While, ast.ExceptHandler, ast.Match))
+                       for child in ast.walk(node))
+        if branches > 10:
+            self.add(node, "PY009", "medium", "Function has many branching constructs; consider simplifying control flow.")
 
     def _check_defaults(self, node):
         defaults = node.args.defaults + [value for value in node.args.kw_defaults if value is not None]
