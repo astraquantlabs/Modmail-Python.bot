@@ -117,10 +117,13 @@ Other common staff workflows:
 - **!giveaway** — use the giveaway command group and its subcommands.
 - **!welcomemsg** — manage the welcome message after choosing a welcome channel in $setup.
 - **!staffperm** — configure separate staff roles for moderation, modmail, automod and community tools (Manage Server required).
-- **!reply**, **!areply**, **!close**, **!block**, **!unblock**, and **!contact** — modmail staff commands.\n\nProgramming utilities (available to members):
+- **!reply**, **!areply**, **!close**, **!block**, **!unblock**, and **!contact** — modmail staff commands.
+
+Programming utilities (available to members):
 
 - **!codecheck python <source>** or **!codecheck json <source>** — validate syntax without executing submitted code.
-- **!jsonfmt <source>** — format valid JSON.\n- **!pyoutline <source>** — list top-level Python imports, classes, and functions without running the code.
+- **!jsonfmt <source>** — format valid JSON.
+- **!pyoutline <source>** — list top-level Python imports, classes, and functions without running the code.
 - **!langdocs <language>** — open official language documentation for Python, JavaScript, TypeScript, HTML, CSS, SQL, Java, C, C++, Rust or Go.
 - **!pypi <package>** and **!npm <package>** — look up Python and JavaScript packages.
 - **!snippet save <name> <language> <source>** — save a reusable server snippet; use **!snippet <name>** to retrieve it.
