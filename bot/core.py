@@ -141,13 +141,16 @@ class PyBot(commands.AutoShardedBot):
 
     async def close(self):
         try:
-            if self.session:
-                await self.session.close()
+            # Stop the gateway client and unload cogs before closing shared HTTP/storage resources.
             await super().close()
         finally:
-            close_store = getattr(self.store, "close", None)
-            if close_store is not None:
-                close_store()
+            try:
+                if self.session and not self.session.closed:
+                    await self.session.close()
+            finally:
+                close_store = getattr(self.store, "close", None)
+                if close_store is not None:
+                    close_store()
 
     def health_snapshot(self) -> dict:
         """Return an owner-safe health snapshot without filesystem paths or secrets."""
@@ -166,7 +169,7 @@ class PyBot(commands.AutoShardedBot):
             storage = {"backend": STORAGE_BACKEND, "status": "unavailable"}
             storage_status = "degraded"
         return {
-            "status": "ready" if self.is_ready() and storage_status == "ok" else "starting_or_degraded",
+            "status": "degraded" if storage_status != "ok" else ("ready" if self.is_ready() else "starting"),
             "gateway_ready": self.is_ready(),
             "storage_status": storage_status,
             **runtime,
