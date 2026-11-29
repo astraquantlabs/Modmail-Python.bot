@@ -78,3 +78,34 @@ def test_configuration_accepts_valid_optional_values():
     })
 
     assert errors == []
+
+
+def test_storage_preflight_creates_missing_data_directory(tmp_path):
+    from bot.config import validate_storage_paths
+
+    data_file = tmp_path / "new" / "nested" / "state.json"
+    errors = validate_storage_paths("json", data_file, tmp_path / "unused.sqlite3")
+
+    assert errors == []
+    assert data_file.parent.is_dir()
+
+
+def test_storage_preflight_rejects_a_directory_as_the_data_file(tmp_path):
+    from bot.config import validate_storage_paths
+
+    data_file = tmp_path / "state.json"
+    data_file.mkdir()
+
+    errors = validate_storage_paths("json", data_file, tmp_path / "unused.sqlite3")
+
+    assert any("not a regular file" in error for error in errors)
+
+
+def test_storage_preflight_rejects_unreadable_legacy_json_path(tmp_path):
+    from bot.config import validate_storage_paths
+
+    legacy_file = tmp_path / "legacy.json"
+    legacy_file.mkdir()
+    errors = validate_storage_paths("sqlite", legacy_file, tmp_path / "state.sqlite3")
+
+    assert any("Legacy JSON import file" in error for error in errors)
