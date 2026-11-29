@@ -24,7 +24,7 @@ Supported environment variables and defaults are documented in [.env.example](..
 - `SQLITE_FILE`: SQLite database path (default `data/pydis_data.sqlite3`).
 - `DISABLED_COGS`: comma-separated optional cogs to skip at startup.
 
-Do not commit `.env`, bot tokens, user data, logs or transcripts. If a token is exposed, reset it immediately in the Developer Portal. Startup validates required token presence, supported storage backend, optional owner ID, shutdown interval, URL values and configured file paths before connecting to Discord. Validation messages never print token values.
+Do not commit `.env`, bot tokens, user data, logs or transcripts. If a token is exposed, reset it immediately in the Developer Portal. Startup validates required token presence, supported storage backend, optional owner ID, shutdown interval, URL values and configured file paths before connecting to Discord. It also creates the selected storage directory when missing and checks that existing storage files are regular files with the required access; SQLite imports additionally require a readable legacy JSON file. Validation messages never print token values.
 
 ## Data safety and backups
 
