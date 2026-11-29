@@ -5,6 +5,7 @@
 - Documented automated CI commands and explicit limits on capacity claims and staging safety.
 
 ## Programming toolkit validation fixes (unreleased)
+- Static Python review now rejects invalid UTF-8 source and handles parser/visitor recursion failures without crashing the command.
 - Python syntax validation and static review now check compilation scope without executing submitted source.
 - JSON formatting rejects non-standard constants and numeric overflow, and safely serializes escaped surrogates while preserving valid Unicode.
 
