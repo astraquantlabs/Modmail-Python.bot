@@ -10,7 +10,7 @@ import aiohttp
 import discord
 from discord.ext import commands
 
-from bot.config import (DATA_FILE, DISABLED_COGS, OWNER_IDS, PREFIX, SETUP_PREFIX,
+from bot.config import (BOT_NAME, DATA_FILE, DISABLED_COGS, OWNER_IDS, PREFIX, SETUP_PREFIX,
                         SQLITE_FILE, STORAGE_BACKEND)
 from bot.store import Store
 from bot.sqlite_store import SQLiteStore
@@ -18,6 +18,11 @@ from bot.services.staff_permissions import role_has_permission
 from bot.utils.helpers import dm
 
 log = logging.getLogger("pydis")
+
+
+def build_presence_text(prefix: str) -> str:
+    """Return the public Discord activity text for this project."""
+    return f"{BOT_NAME} • {prefix}help"
 
 
 def get_prefix(bot, message):
@@ -137,7 +142,7 @@ class PyBot(commands.Bot):
 
     async def on_ready(self):
         log.info("Logged in as %s (%s)", self.user, self.user.id)
-        await self.change_presence(activity=discord.Game(name=f"{PREFIX}help | DM for modmail"))
+        await self.change_presence(activity=discord.Game(name=build_presence_text(PREFIX)))
 
     async def on_message(self, message: discord.Message):
         if message.author.bot:

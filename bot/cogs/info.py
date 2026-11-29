@@ -9,7 +9,7 @@ from typing import Optional
 import discord
 from discord.ext import commands
 
-from bot.config import INVITE, RULES
+from bot.config import BOT_NAME, INVITE, RULES
 from bot.utils.helpers import E, human
 
 try:
@@ -43,21 +43,21 @@ class Information(commands.Cog, name="Information"):
             e.add_field(name="Server CPU / RAM", value=f"{psutil.cpu_percent()}% / {psutil.virtual_memory().percent}%")
         await ctx.reply(embed=e)
 
-    @commands.hybrid_command(description="Link to this bot's source code and website")
+    @commands.hybrid_command(description="Link to this bot's source code and project details")
     async def source(self, ctx):
         await ctx.reply(embed=E(
             "Source Code",
-            "**Modmail Python — Python D.S**\n"
-            "GitHub: https://github.com/astraquantlabs/Modmail-Python.bot\n"
-            "Website: https://python.discordserver.workers.dev/\n\n"
+            f"**{BOT_NAME}**\n"
+            "GitHub: https://github.com/astraquantlabs/Modmail-Python.bot\n\n"
+            "Open-source programming-community bot.\n"
             "Upstream projects: Python Discord's bot and Tortoise Community's bot."
         ))
 
-    @commands.hybrid_command(description="Official Python D.S project branding and links")
+    @commands.hybrid_command(description="Show Programming Bot project branding and links")
     async def branding(self, ctx):
         await ctx.reply(embed=E(
-            "Python D.S — Branding",
-            "Website: https://python.discordserver.workers.dev/\n"
+            f"{BOT_NAME} — Project",
+            "Open-source Discord bot for programming communities.\n"
             "GitHub: https://github.com/astraquantlabs/Modmail-Python.bot"
         ))
 
