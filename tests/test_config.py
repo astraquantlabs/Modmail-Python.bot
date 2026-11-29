@@ -220,3 +220,16 @@ def test_runner_diagnostics_do_not_expose_token():
 
     assert status == "ready"
     assert "very-secret-runner-token" not in repr(provider)
+
+
+def test_self_hosted_runner_with_short_token_is_disabled():
+    from bot.config import build_execution_provider
+
+    provider, status = build_execution_provider(object(), {
+        "RUNNER_PROVIDER": "self_hosted",
+        "RUNNER_ENDPOINT": "https://runner.example.test",
+        "RUNNER_API_TOKEN": "too-short",
+    })
+
+    assert provider is None
+    assert status == "invalid_credentials"
