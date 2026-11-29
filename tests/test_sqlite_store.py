@@ -105,3 +105,42 @@ def test_sqlite_store_imports_legacy_single_file_format_without_changing_json(tm
     assert settings["subs"] == [321]
     assert legacy_path.read_text(encoding="utf-8") == original
     store.close()
+
+
+
+def test_sqlite_store_persists_security_policy_settings_across_restarts(tmp_path):
+    path = tmp_path / "bot.sqlite3"
+    store = SQLiteStore(path)
+    store.guild(42)["security"].update({
+        "nuke_threshold": 5,
+        "trusted_users": [123],
+    })
+    store.save()
+    store.close()
+
+    reopened = SQLiteStore(path)
+    policy = reopened.guild(42)["security"]
+    assert policy["nuke_threshold"] == 5
+    assert policy["trusted_users"] == [123]
+    assert policy["auto_ban"] is False
+    reopened.close()
+
+
+def test_sqlite_store_persists_security_event_history(tmp_path):
+    path = tmp_path / "bot.sqlite3"
+    store = SQLiteStore(path)
+    store.d["security_events"].append({
+        "guild": 42,
+        "action": "channel_delete",
+        "outcome": "alert",
+    })
+    store.save()
+    store.close()
+
+    reopened = SQLiteStore(path)
+    assert reopened.d["security_events"] == [{
+        "guild": 42,
+        "action": "channel_delete",
+        "outcome": "alert",
+    }]
+    reopened.close()

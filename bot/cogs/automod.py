@@ -2,7 +2,7 @@
 
 Pipeline (first match wins): bait channel, leaked secrets, @everyone, phishing/scams, blocked files, links & foreign
 invites, custom words, mass mentions, formatting abuse, emoji spam, caps, multi-channel raid, duplicates, flooding.
-Light violations delete the message and add a *strike*; strikes escalate to timeouts (see STRIKE_STEPS in config.py).
+Light violations delete the message and add a *strike*; per-server strike settings escalate to timeouts (configure with !security policy strikes).
 Toggle any feature with `!automod toggle <feature> <on/off>`."""
 from __future__ import annotations
 
@@ -19,10 +19,11 @@ from discord.ext import commands, tasks
 
 from bot.config import (ALLOWED_EXTENSIONS, AUTOMOD_FEATURES, CAPS_MIN_LETTERS, CAPS_RATIO, DUP_COUNT, DUP_SECONDS,
                         EMOJI_LIMIT, INVITE, LINK_WHITELIST, MENTION_LIMIT, NEWCOMER_HOURS, NEWLINE_LIMIT, ORANGE,
-                        RAID_CHANNELS, RAID_WINDOW, RED, SPAM_COUNT, SPAM_SECONDS, STRIKE_STEPS, STRIKE_WINDOW)
+                        RAID_CHANNELS, RAID_WINDOW, RED, SPAM_COUNT, SPAM_SECONDS)
 from bot.services.filters import (SCAM_TEXT_RE, caps_ratio, count_emoji, find_blocked, find_secret, formatting_abuse,
                                   host_of, is_lookalike_host)
 from bot.services.moderation import add_case, perform
+from bot.services.security_policy import get_security_policy
 from bot.utils.checks import staff_only
 from bot.utils.helpers import E, dm, safe_delete
 
@@ -56,12 +57,14 @@ class AutoMod(commands.Cog, name="AutoMod"):
     async def cleanup(self):
         """Forget users who have been quiet, so memory use stays flat on busy servers."""
         now = time.time()
-        for store, age in ((self.spam, 60), (self.raid, RAID_WINDOW * 3), (self.dups, DUP_SECONDS * 3),
-                           (self.strikes, STRIKE_WINDOW)):
+        for store, age in ((self.spam, 60), (self.raid, RAID_WINDOW * 3), (self.dups, DUP_SECONDS * 3)):
             for key in [k for k, dq in list(store.items()) if not dq or now - _ts(dq[-1]) > age]:
                 store.pop(key, None)
-                if store is self.strikes:
-                    self.levels.pop(key, None)
+        for key, dq in list(self.strikes.items()):
+            policy = get_security_policy(self.bot.settings(key[0]))
+            if not dq or now - _ts(dq[-1]) > policy["strike_window"]:
+                self.strikes.pop(key, None)
+                self.levels.pop(key, None)
         for key in [k for k, t in list(self.last_notice.items()) if now - t > 60]:
             self.last_notice.pop(key, None)
 
@@ -106,15 +109,16 @@ class AutoMod(commands.Cog, name="AutoMod"):
 
     def add_strike(self, key, points: float = 1) -> tuple[float, int]:
         """Add strikes; returns (total, timeout seconds) - timeout is non-zero only when a new escalation level is reached."""
+        policy = get_security_policy(self.bot.settings(key[0]))
         now, dq = time.time(), self.strikes[key]
-        while dq and now - dq[0][0] > STRIKE_WINDOW:
+        while dq and now - dq[0][0] > policy["strike_window"]:
             dq.popleft()
         if not dq:
             self.levels.pop(key, None)
         dq.append((now, points))
         total = sum(p for _, p in dq)
         level, secs = 0, 0
-        for i, (need, duration) in enumerate(STRIKE_STEPS, 1):
+        for i, (need, duration) in enumerate(policy["strike_steps"], 1):
             if total >= need:
                 level, secs = i, duration
         if level > self.levels.get(key, 0):

@@ -25,7 +25,7 @@ Put your bot token and your own Discord ID in `.env`. Then, in your server, the 
 runs **`$setup`** and presses **Auto-create**: it makes the Staff role (or links your existing Staff/Moderator role), a
 private **Bot Logs** category (`mod-log`, `message-log`, `modmail-logs`) and the **Modmail** category, and reports any missing
 permissions. You can also pick your own roles/channels in the same panel. Nothing is created automatically.
-Automod, anti-nuke and raid protection are on from the start with no setup.
+Automod, anti-nuke and raid protection are enabled from the start. The balanced anti-nuke policy alerts at its threshold instead of automatically banning moderators. Server owners can explicitly enable high-confidence automatic bans or timeout containment.
 
 ## Complete setup and usage guide
 
@@ -180,6 +180,34 @@ Light violations delete the message and add a **strike**; strikes fade after 30 
 (3 = 10 min timeout, 5 = 1 h, 8 = 24 h). Edited messages are re-checked. Staff, admins and the *trusted* role are exempt.
 Every number lives in `bot/config.py`; any rule can be switched off with `!automod toggle <rule> off`.
 
+
+## Security centre
+
+The security cog adds per-server anti-nuke and raid settings. Existing JSON and SQLite installations receive safe defaults automatically; no external database or paid service is required.
+
+- `!security` or `!security status` — view the current security policy.
+- `!security mode monitor` — record and alert without automatic anti-nuke actions.
+- `!security mode balanced` — use configured containment after verified thresholds.
+- `!security threshold 3 10` — set the destructive-event threshold and time window.
+- `!security trusted user add @member` / `remove @member` — manage trusted users.
+- `!security trusted role add @role` / `remove @role` — manage trusted roles.
+- `!security policy autoban on` — explicitly enable automatic bans for high-confidence, audit-correlated events. Use `off` to disable.
+- `!security policy containment timeout` or `none` — configure threshold containment.
+- `!security policy timeout 600` — configure the containment timeout in seconds.
+- `!security policy raid 8 15` — configure the join-burst threshold and time window.
+- `!security policy raidsettings 10 7` — set raid-mode duration in minutes and young-account screening age in days.
+- `!security policy strikes 1800 3 600 5 3600 8 86400` — set strike expiry and threshold/duration escalation pairs.
+- `!security logs 10` — view recent security events for this server.
+- `!security test` — simulate a threshold decision; it never performs a Discord action.
+
+Security configuration commands require **Manage Server**. Only the **server owner** can enable automatic permanent bans; any manager with Manage Server can disable them. Status, logs and simulations require the configured **Automod staff** permission. The balanced defaults are 3 verified destructive events in 10 seconds, no automatic bans, and no automatic timeout containment. Automatic bans require explicit owner opt-in and verified high-confidence attribution. Security trusted-user and trusted-role entries exempt those identities from anti-nuke and raid screening; the existing Automod trusted-role setting remains separate.
+
+Anti-nuke correlates gateway events with exact audit-log targets before counting them. It detects channel creation/deletion bursts, role deletion, newly granted dangerous role permissions, mass bans/kicks and unauthorized bot additions. Webhook-change gateway events are logged for manual review only because Discord does not identify the actor in that event. If audit attribution or trusted-role membership cannot be verified, the bot does not automatically punish the actor.
+
+Raid protection combines a server join burst with account age: account age alone never triggers a kick. The default is 8 joins in 15 seconds, 10 minutes of raid mode, and screening of accounts younger than 7 days while protection is active. Staff can also use `!raidmode on` and `!raidmode off`.
+
+The security event history retains up to 1,000 events per server (with a 5,000-event global cap). Automatic punishments use the existing moderation service, so hierarchy checks, moderation cases and logs remain consistent.
+
 ## Optional starboard
 
 The starboard is off until a server administrator configures it. It tracks the selected reaction and threshold per server, updates an existing post instead of creating duplicates, and removes a post if its reaction count falls below the threshold. The destination channel needs View Channel, Send Messages, Embed Links and Read Message History. The bot also needs Read Message History in source channels.
@@ -218,7 +246,7 @@ bot/cogs/
   automod.py       secrets, phishing, links, words, mentions, emoji, caps, duplicates, flood, raid, bait channel + strikes
   housekeeping.py  forgets deleted log channels, hides new channels from the Jailed role
   raidguard.py     join-flood protection (!raidmode)
-  antinuke.py      bans mass channel/role deleters and mass bans, kicks unauthorised bots
+  antinuke.py      audit-correlated channel/role/ban/kick detection, trusted identities and configurable containment
   messagelog.py    deleted/edited/bulk-deleted messages, member join/leave
   welcome.py       welcome message + DM, welcomemsg
   giveaway.py      giveaway start/end/reroll with a persistent Join button

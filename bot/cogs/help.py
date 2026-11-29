@@ -36,7 +36,7 @@ def _line(cmd: commands.Command, slash: bool) -> str:
 
 def build_pages(bot: commands.Bot, is_owner: bool) -> list[discord.Embed]:
     """Build exactly three role-based help pages: public, staff, and owner."""
-    staff_cogs = {"Moderation", "Modmail", "AutoMod", "RaidGuard", "Giveaway", "Welcome", "Starboard", "Staff Permissions"}
+    staff_cogs = {"Moderation", "Modmail", "AutoMod", "RaidGuard", "Security", "Giveaway", "Welcome", "Starboard", "Staff Permissions"}
     categories = [
         ("🌐 Public Commands", lambda name: name not in staff_cogs and name not in OWNER_ONLY_COGS),
         ("🛡️ Staff Commands", lambda name: name in staff_cogs),

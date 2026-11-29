@@ -11,6 +11,7 @@ import time
 from pathlib import Path
 
 from bot.config import AUTOMOD_FEATURES
+from bot.services.security_policy import DEFAULT_SECURITY_POLICY, validate_security_policy
 
 log = logging.getLogger(__name__)
 
@@ -24,6 +25,7 @@ GUILD_DEFAULTS = {
     "link_allow": [], "words": [], "perm_warned": [],
     "starboard_channel": None, "starboard_emoji": "⭐", "starboard_threshold": 3,
     "starboard_posts": {}, "suggestion_channel": None, "self_roles": [], "staff_permissions": {},
+    "security": copy.deepcopy(DEFAULT_SECURITY_POLICY),
 }
 
 
@@ -33,7 +35,7 @@ class Store:
         self._lock = threading.RLock()
         self._load_failed_unpreserved = False
         self.d: dict = {"settings": {}, "cases": [], "reminders": [], "jail": {},
-                        "mm_blocked": [], "afk": {}, "giveaways": {}}
+                        "mm_blocked": [], "afk": {}, "giveaways": {}, "security_events": []}
         if self.path.exists():
             try:
                 with self.path.open(encoding="utf-8") as f:
@@ -69,6 +71,7 @@ class Store:
             "mm_blocked": list,
             "afk": dict,
             "giveaways": dict,
+            "security_events": list,
             # Legacy single-file fields are still accepted, but must retain
             # their documented mapping shapes for migration to be safe.
             "staff_role": dict,
@@ -81,6 +84,15 @@ class Store:
                                  if isinstance(expected_type, tuple) else expected_type.__name__)
                 raise ValueError(f"data file field {key!r} must be {expected_name}")
 
+        for index, event in enumerate(loaded.get("security_events", [])):
+            if (
+                not isinstance(event, dict)
+                or type(event.get("guild")) is not int
+                or event["guild"] <= 0
+                or not isinstance(event.get("action"), str)
+            ):
+                raise ValueError(f"security_events entry {index} is malformed")
+
         settings = loaded.get("settings", {})
         guild_collection_types = {
             "automod": dict,
@@ -92,6 +104,7 @@ class Store:
             "starboard_posts": dict,
             "self_roles": list,
             "staff_permissions": dict,
+            "security": dict,
         }
         for guild_id, guild_settings in settings.items():
             if not isinstance(guild_settings, dict):
@@ -102,6 +115,8 @@ class Store:
                         f"settings field {key!r} for guild {guild_id!r} "
                         f"must be {expected_type.__name__}"
                     )
+            if "security" in guild_settings:
+                validate_security_policy(guild_settings["security"])
             staff_permissions = guild_settings.get("staff_permissions", {})
             for category, role_ids in staff_permissions.items():
                 if not isinstance(category, str) or not isinstance(role_ids, list):

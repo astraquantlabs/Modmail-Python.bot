@@ -211,3 +211,69 @@ def test_store_preserves_invalid_staff_permission_role_ids(tmp_path):
         backups = list(tmp_path.glob(f"{path.name}.corrupt-*"))
         assert len(backups) == 1
         assert backups[0].read_text(encoding="utf-8") == original
+
+
+
+def test_security_policy_defaults_are_balanced_and_independent_per_guild(tmp_path):
+    store = Store(tmp_path / "data.json")
+
+    first = store.guild(100)
+    second = store.guild(200)
+
+    assert first["security"]["mode"] == "balanced"
+    assert first["security"]["nuke_threshold"] == 3
+    assert first["security"]["auto_ban"] is False
+    first["security"]["trusted_users"].append(123)
+
+    assert second["security"]["trusted_users"] == []
+
+
+def test_store_preserves_invalid_security_policy_instead_of_loading_it(tmp_path):
+    path = tmp_path / "data.json"
+    original = json.dumps({
+        "settings": {"42": {"security": {"nuke_threshold": 1}}}
+    })
+    path.write_text(original, encoding="utf-8")
+
+    Store(path)
+
+    backups = list(tmp_path.glob("data.json.corrupt-*"))
+    assert len(backups) == 1
+    assert backups[0].read_text(encoding="utf-8") == original
+    assert not path.exists()
+
+
+def test_store_initializes_persistent_security_event_history(tmp_path):
+    store = Store(tmp_path / "data.json")
+
+    assert store.d["security_events"] == []
+    store.d["security_events"].append({"guild": 42, "action": "channel_delete"})
+    store.save()
+
+    reopened = Store(tmp_path / "data.json")
+    assert reopened.d["security_events"] == [{"guild": 42, "action": "channel_delete"}]
+
+
+def test_store_rejects_invalid_security_event_collection(tmp_path):
+    path = tmp_path / "data.json"
+    original = json.dumps({"security_events": {}})
+    path.write_text(original, encoding="utf-8")
+
+    Store(path)
+
+    backups = list(tmp_path.glob("data.json.corrupt-*"))
+    assert len(backups) == 1
+    assert backups[0].read_text(encoding="utf-8") == original
+
+
+
+def test_store_preserves_malformed_security_event_records(tmp_path):
+    path = tmp_path / "data.json"
+    original = json.dumps({"security_events": [{"guild": "42", "action": "channel_delete"}]})
+    path.write_text(original, encoding="utf-8")
+
+    Store(path)
+
+    backups = list(tmp_path.glob("data.json.corrupt-*"))
+    assert len(backups) == 1
+    assert backups[0].read_text(encoding="utf-8") == original
