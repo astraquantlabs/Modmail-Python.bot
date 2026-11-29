@@ -20,6 +20,7 @@ def make_member(guild, member_id, age_days):
 
 def make_bot(policy):
     return SimpleNamespace(
+        user=SimpleNamespace(id=999),
         settings=lambda _guild_id: {
             "security": policy,
             "automod": {"joinraid": True},
