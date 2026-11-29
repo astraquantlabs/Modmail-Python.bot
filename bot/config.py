@@ -60,6 +60,7 @@ DATA_FILE = Path(os.getenv("DATA_FILE", "data/pydis_data.json"))
 if not DATA_FILE.is_absolute():
     DATA_FILE = ROOT / DATA_FILE
 STORAGE_BACKEND = os.getenv("STORAGE_BACKEND", "json").strip().lower()
+SHARDING_ENABLED = os.getenv("SHARDING_ENABLED", "false").strip().lower() in {"1", "true", "yes", "on"}
 SQLITE_FILE = Path(os.getenv("SQLITE_FILE", "data/pydis_data.sqlite3"))
 if not SQLITE_FILE.is_absolute():
     SQLITE_FILE = ROOT / SQLITE_FILE
@@ -149,6 +150,10 @@ def validate_configuration(environ=None) -> list[str]:
     prefix = str(values.get("PREFIX", "!")).strip()
     if not prefix:
         errors.append("PREFIX cannot be empty or whitespace.")
+
+    sharding_enabled = str(values.get("SHARDING_ENABLED", "false")).strip().lower()
+    if sharding_enabled not in {"1", "true", "yes", "on", "0", "false", "no", "off", ""}:
+        errors.append("SHARDING_ENABLED must be a boolean: true/false, yes/no, on/off or 1/0.")
 
     backend = str(values.get("STORAGE_BACKEND", "json")).strip().lower()
     if backend not in {"json", "sqlite"}:
