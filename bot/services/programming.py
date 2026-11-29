@@ -106,7 +106,10 @@ def _https_url(value) -> str | None:
     if not isinstance(value, str):
         return None
     value = value.strip()
-    parsed = urlsplit(value)
+    try:
+        parsed = urlsplit(value)
+    except ValueError:
+        return None
     if parsed.scheme != "https" or not parsed.netloc:
         return None
     return value[:300]
