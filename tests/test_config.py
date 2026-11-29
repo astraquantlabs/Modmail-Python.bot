@@ -157,7 +157,7 @@ def test_runner_configuration_builds_selected_provider(provider_type):
     provider, status = build_execution_provider(object(), {
         "RUNNER_PROVIDER": provider_type,
         "RUNNER_ENDPOINT": "https://runner.example.test",
-        "RUNNER_API_TOKEN": "runner-secret",
+        "RUNNER_API_TOKEN": "runner-secret-token-0123456789abcdef",
         "RUNNER_TIMEOUT": "12",
     })
 
@@ -215,11 +215,11 @@ def test_runner_diagnostics_do_not_expose_token():
     provider, status = build_execution_provider(object(), {
         "RUNNER_PROVIDER": "self_hosted",
         "RUNNER_ENDPOINT": "https://runner.example.test",
-        "RUNNER_API_TOKEN": "very-secret-runner-token",
+        "RUNNER_API_TOKEN": "very-secret-runner-token-0123456789abcdef",
     })
 
     assert status == "ready"
-    assert "very-secret-runner-token" not in repr(provider)
+    assert "very-secret-runner-token-0123456789abcdef" not in repr(provider)
 
 
 def test_self_hosted_runner_with_short_token_is_disabled():
