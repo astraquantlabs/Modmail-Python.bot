@@ -108,3 +108,51 @@ def test_store_rejects_malformed_programming_settings(programming):
 
     with pytest.raises(ValueError):
         Store._validate_loaded_data({"settings": {"1": {"programming": programming}}})
+
+
+def test_code_block_parser_accepts_one_complete_allowlisted_fence():
+    from bot.services.programming.submissions import parse_code_block
+
+    request = parse_code_block("```python\nprint('hello')\n```")
+
+    assert request == ("python", "print('hello')")
+
+
+@pytest.mark.parametrize("content", [
+    "plain text",
+    "```bash\necho no\n```",
+    "```python\nprint(1)\n```\nextra text",
+    "```python\nprint(1)\n```\n```python\nprint(2)\n```",
+    "```python print(1) ```",
+])
+def test_code_block_parser_rejects_non_single_or_unknown_fences(content):
+    from bot.services.programming.submissions import parse_code_block
+
+    assert parse_code_block(content) is None
+
+
+def test_submission_validation_preserves_source_and_stdin():
+    from bot.services.programming.submissions import validate_submission
+
+    source, stdin = validate_submission("python", "print(input())", "hello\n")
+
+    assert source == "print(input())"
+    assert stdin == "hello\n"
+
+
+@pytest.mark.parametrize("language", ["bash", "rust", "", None])
+def test_submission_validation_rejects_unsupported_languages(language):
+    from bot.services.programming.submissions import validate_submission
+
+    with pytest.raises(ValueError):
+        validate_submission(language, "pass", "")
+
+
+def test_submission_validation_enforces_utf8_byte_limits():
+    from bot.services.programming.submissions import validate_submission
+    from bot.services.programming.submissions import MAX_SOURCE_BYTES, MAX_STDIN_BYTES
+
+    with pytest.raises(ValueError, match="source"):
+        validate_submission("python", "é" * (MAX_SOURCE_BYTES // 2 + 1), "")
+    with pytest.raises(ValueError, match="standard input"):
+        validate_submission("python", "pass", "x" * (MAX_STDIN_BYTES + 1))
