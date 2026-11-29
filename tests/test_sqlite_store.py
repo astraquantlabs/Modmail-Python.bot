@@ -188,3 +188,37 @@ def test_sqlite_store_integrity_check_accepts_valid_database(tmp_path):
     store = SQLiteStore(path)
     assert store.integrity_check() is True
     store.close()
+
+
+def test_sqlite_store_skips_transaction_when_state_is_unchanged(tmp_path):
+    store = SQLiteStore(tmp_path / "bot.sqlite3")
+    before = store._connection.total_changes
+
+    store.save()
+
+    assert store._connection.total_changes == before
+    store.close()
+
+
+def test_sqlite_store_reports_storage_statistics(tmp_path):
+    store = SQLiteStore(tmp_path / "bot.sqlite3")
+    store.guild(42)
+    store.d["cases"].append({"id": 1})
+    store.save()
+
+    stats = store.stats()
+    assert stats["backend"] == "sqlite"
+    assert stats["guilds"] == 1
+    assert stats["collections"]["cases"] == 1
+    assert stats["page_count"] >= 1
+    assert stats["journal_mode"] == "wal"
+    store.close()
+
+
+def test_sqlite_store_maintenance_uses_nonblocking_checkpoint(tmp_path):
+    store = SQLiteStore(tmp_path / "bot.sqlite3")
+    result = store.maintenance()
+
+    assert result["checkpoint"][0] == 0
+    assert isinstance(result["optimized"], bool)
+    store.close()
