@@ -72,6 +72,11 @@ def build_security_logs_embed(events: list[dict]) -> discord.Embed:
     return embed
 
 
+def can_enable_auto_ban(user_id: int, guild_owner_id: int) -> bool:
+    """Only the server owner may opt into automatic permanent bans."""
+    return type(user_id) is int and user_id == guild_owner_id
+
+
 def simulate_security_policy(policy: dict) -> dict:
     """Evaluate a synthetic threshold event; this function never executes actions."""
     return evaluate_security_event(
@@ -209,6 +214,8 @@ class Security(commands.Cog, name="Security"):
         value = state.lower()
         if value not in {"on", "off"}:
             return await ctx.reply("Use on or off.")
+        if value == "on" and not can_enable_auto_ban(ctx.author.id, ctx.guild.owner_id):
+            return await ctx.reply("❌ Only the server owner can enable automatic permanent bans.")
         updated = await self._save_policy(ctx, auto_ban=value == "on")
         if updated is not None:
             await ctx.reply(
