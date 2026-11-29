@@ -49,3 +49,19 @@ def test_feature_guide_links_runner_and_states_execution_is_optional():
     assert "runner/README.md" in features
     assert "optional" in features.lower()
     assert "never runs submitted source" in features.lower()
+
+
+def test_feature_guide_documents_runner_configuration_and_submission_commands():
+    features = read("docs/FEATURES.md")
+    for required in ("!run", "/run", "!runner enable", "!runner access",
+                     "!runner role", "!runner languages", "!runner codeblocks",
+                     "!runner limits", "defaults to staff", "reset on bot restart"):
+        assert required.lower() in features.lower()
+
+
+def test_external_provider_privacy_and_retention_are_documented():
+    operations = read("docs/OPERATIONS.md")
+    security = read("docs/SECURITY_MODEL.md")
+    assert "retention" in operations.lower()
+    assert "privacy" in operations.lower()
+    assert "third-party" in security.lower()
