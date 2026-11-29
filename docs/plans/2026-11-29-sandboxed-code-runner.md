@@ -188,30 +188,30 @@ git commit -m "feat: configure optional self-hosted execution provider"
 - Adds a nested `programming` settings object to guild defaults: runner enabled state, access mode, allowed role IDs, code-block setting, enabled languages, cooldown and quota values.
 - Produces an in-memory limiter keyed by guild and user, with per-user cooldown and per-guild rolling-window quota. It must enforce global hard ceilings regardless of guild configuration.
 
-- [ ] **Step 1: Add focused failing tests**
+- [x] **Step 1: Add focused failing tests**
 
 Test all access modes; owner/admin/staff behavior; role allowlist match and mismatch; empty role allowlist; unknown mode; missing settings migration; malformed programming settings rejection; JSON and SQLite defaults; per-user cooldown; per-guild quota; separate guild counters; time-window expiry; restart-reset behavior of in-memory counters; hard ceilings cannot be raised by guild settings.
 
-- [ ] **Step 2: Verify the relevant failure**
+- [x] **Step 2: Verify the relevant failure**
 
 Run: `python -m pytest -q tests/test_code_runner.py tests/test_config.py`  
 Expected: failures for missing settings, policy helpers and limiter.
 
-- [ ] **Step 3: Implement the minimum behavior**
+- [x] **Step 3: Implement the minimum behavior**
 
 Use the existing `GUILD_DEFAULTS` and storage validation pattern so old JSON/SQLite records receive defaults without a migration. Reuse `bot.has_staff_permission(member, "programming")` for staff mode. Role mode uses stored role IDs. Keep counters in memory and explicitly document that they reset when the bot restarts; do not claim distributed quota enforcement. Validate role IDs as positive unique integers and validate configured values against hard-coded safety ceilings.
 
-- [ ] **Step 4: Verify the focused pass**
+- [x] **Step 4: Verify the focused pass**
 
 Run: `python -m pytest -q tests/test_code_runner.py tests/test_config.py`  
 Expected: access, migration, validation and limiter tests pass for both storage backends.
 
-- [ ] **Step 5: Run affected integration checks**
+- [x] **Step 5: Run affected integration checks**
 
 Run: `python -m pytest -q tests/test_store.py tests/test_sqlite_store.py tests/test_code_runner.py tests/test_config.py`  
 Expected: existing storage behavior and all new settings tests pass.
 
-- [ ] **Step 6: Commit the passing deliverable**
+- [x] **Step 6: Commit the passing deliverable**
 
 ```bash
 git add bot/services/programming/limits.py bot/store.py bot/sqlite_store.py tests/test_code_runner.py tests/test_config.py
