@@ -65,7 +65,10 @@ class ProgrammingTools(commands.Cog, name="Programming"):
     async def snippet(self, ctx, name: str):
         if ctx.guild is None:
             return await ctx.reply("Snippets are available inside servers only.")
-        record = get_snippet(self.bot.settings(ctx.guild.id), name)
+        try:
+            record = get_snippet(self.bot.settings(ctx.guild.id), name)
+        except ValueError as exc:
+            return await ctx.reply(str(exc))
         if record is None:
             return await ctx.reply(f"No snippet named `{name}` was found.")
         source = record["content"]
@@ -173,9 +176,12 @@ class ProgrammingTools(commands.Cog, name="Programming"):
         embed = discord.Embed(title="Python source outline", color=discord.Color.blurple())
         for label, key in (("Imports", "imports"), ("Classes", "classes"), ("Functions", "functions")):
             values = outline[key]
+            field_value = "\\n".join(f"`{value}`" for value in values[:20]) or "None found"
+            if len(field_value) > 1000:
+                field_value = field_value[:997] + "..."
             embed.add_field(
                 name=f"{label} ({len(values)})",
-                value="\\n".join(f"`{value}`" for value in values[:20]) or "None found",
+                value=field_value,
                 inline=False,
             )
         embed.set_footer(text="Top-level static analysis only • Source is never executed")
