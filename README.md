@@ -14,7 +14,7 @@ Programming Bot brings developer utilities, community tools, moderation, automod
 
 ### Developer and programming tools
 - Python syntax validation, optional Black formatting, error explanations and reusable code snippets.
-- Python package and documentation lookup utilities.
+- Python package and documentation lookup utilities.\n- Advanced project analysis, AST-based code review, README draft generation and dependency manifest inspection.\n- Bounded regex validation, JSON/YAML formatting, programming quizzes and read-only GitHub lookups.
 - PEP, language documentation, Stack Overflow and character information helpers.
 - Existing Python utilities remain available; the formatter is optional and can be installed with `python -m pip install black`.
 - Reusable programming tags and help resources.
@@ -100,7 +100,7 @@ Read [Contributing](CONTRIBUTING.md) before opening a pull request. CI runs the 
 | Document | Purpose |
 |---|---|
 | [Setup and deployment](docs/SETUP.md) | Create the bot, install, configure, invite and host it |
-| [Feature guide](docs/FEATURES.md) | Overview of programming, community and moderation features |
+| [Feature guide](docs/FEATURES.md) | Overview of programming, community and moderation features |\n| [Advanced programming](docs/ADVANCED_PROGRAMMING.md) | Project analysis, static review, formatters, GitHub tools and quizzes |
 | [Operations](docs/OPERATIONS.md) | Storage, backups, permissions, privacy and troubleshooting |
 | [Security model](docs/SECURITY_MODEL.md) | Security boundaries and anti-nuke behavior |
 | [Project history](docs/HISTORY.md) | High-level project evolution and design decisions |
