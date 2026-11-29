@@ -15,7 +15,13 @@ class DependencyReport:
 
 def analyze_dependencies(filename: str, content: str) -> DependencyReport:
     """Extract declared dependency names from requirements.txt or pyproject.toml."""
-    if not isinstance(content, str) or len(content.encode("utf-8")) > 128 * 1024:
+    if not isinstance(content, str):
+        return DependencyReport((), "Manifest must be text no larger than 128 KB.")
+    try:
+        content_size = len(content.encode("utf-8"))
+    except UnicodeEncodeError:
+        return DependencyReport((), "Manifest must contain valid UTF-8 text.")
+    if content_size > 128 * 1024:
         return DependencyReport((), "Manifest must be text no larger than 128 KB.")
     name = str(filename).rsplit("/", 1)[-1].lower()
     found: set[str] = set()
