@@ -126,6 +126,8 @@ class Store:
                     )
             if "security" in guild_settings:
                 validate_security_policy(guild_settings["security"])
+            if "programming" in guild_settings:
+                validate_programming_settings(guild_settings["programming"])
             staff_permissions = guild_settings.get("staff_permissions", {})
             for category, role_ids in staff_permissions.items():
                 if not isinstance(category, str) or not isinstance(role_ids, list):
@@ -172,6 +174,9 @@ class Store:
                     s[k] = copy.deepcopy(v)
             for k, v in GUILD_DEFAULTS["automod"].items():
                 s["automod"].setdefault(k, v)
+            s.setdefault("programming", copy.deepcopy(DEFAULT_PROGRAMMING_SETTINGS))
+            for k, v in DEFAULT_PROGRAMMING_SETTINGS.items():
+                s["programming"].setdefault(k, copy.deepcopy(v))
             return s
 
     def integrity_check(self) -> bool:
