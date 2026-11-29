@@ -12,9 +12,12 @@ Task 4: complete — per-guild staff/role/everyone policies, backward-compatible
 Task 5: complete — hybrid /run and prefix run commands, source attachment validation, optional single-fence code-block listener, manager configuration commands, provider-only execution, bounded Discord responses and mention suppression.
 Task 6: complete — runner deployment guide, setup/operations/security documentation and documentation contract tests.
 
-Verification on main (commit before progress update):
-- GitHub Actions Python matrix 3.10, 3.11, 3.12, 3.13 and 3.14: all jobs passed; sampled Python 3.11 job reported 308 passed, 8 skipped.
-- Docker CI: all five runner images built; real isolated-container integration suite reported 8 passed.
-- CI compileall and Pyflakes steps passed.
-- Runner remains optional; the bot can run without Docker/provider configuration.
+Verification on main:
+- Latest verified commit: `6dcc40a917dd6cf6ff3fd5190fc19405896b1d93`.
+- GitHub Actions compile, Pyflakes and test matrix passed on Python 3.10, 3.11, 3.12, 3.13 and 3.14.
+- Sampled Python 3.11 test run: 315 passed, 8 skipped, 1 existing dependency deprecation warning.
+- Docker CI built the API and all five language images; real isolated-container integration tests: 8 passed.
+- Optional runner configuration was tested with disabled, external and self-hosted modes; short bearer tokens fail closed without stopping normal bot startup.
+- Runner remains optional; the bot starts and operates without Docker or provider configuration.
 - Resource limits: Python/JavaScript/C/C++ 256 MiB; Java 512 MiB; 10 seconds; 1 CPU core; 64 processes; 16 KB combined output; 32 KB source; 16 KB stdin.
+- All work in this implementation sequence was committed directly to `main`; no new feature branches or pull requests were created.
