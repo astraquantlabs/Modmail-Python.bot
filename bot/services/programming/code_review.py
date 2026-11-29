@@ -81,6 +81,9 @@ def review_python(source: str) -> ReviewReport:
         return ReviewReport(False, (), "Source exceeds the 32 KB review limit.")
     try:
         tree = ast.parse(source)
+        # Compilation checks contextual syntax such as top-level return.
+        # The code object is discarded; submitted source is never executed.
+        compile(source, "<submitted>", "exec", dont_inherit=True)
     except SyntaxError as exc:
         return ReviewReport(False, (), f"SyntaxError on line {exc.lineno}: {exc.msg}")
     visitor = _ReviewVisitor()
