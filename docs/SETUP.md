@@ -271,6 +271,7 @@ After the provider is configured, a server manager must explicitly enable execut
 !runner enable true
 !runner access staff
 !runner languages python,javascript,c,cpp,java
+!runner role @PythonDevs true
 !runner limits 10 50
 !run python "print('hello')"
 ```
