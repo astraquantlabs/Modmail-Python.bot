@@ -1,0 +1,103 @@
+import json
+import zipfile
+from io import BytesIO
+
+import pytest
+
+from bot.services.programming.project import analyze_project_upload, ProjectInputError
+from bot.services.programming.code_review import review_python
+from bot.services.programming.data_tools import format_json, format_yaml, test_regex
+from bot.services.programming.learning import get_quiz, grade_quiz
+
+
+def make_zip(files):
+    stream = BytesIO()
+    with zipfile.ZipFile(stream, "w") as archive:
+        for name, value in files.items():
+            archive.writestr(name, value)
+    return stream.getvalue()
+
+
+def test_project_analyzer_reads_python_and_dependency_manifests():
+    data = make_zip({
+        "src/app.py": 'import os\n\ndef greet(name):\n    return "hello " + name\n',
+        "requirements.txt": "aiohttp>=3.9\n# comment\npytest==8.0\n",
+        "README.md": "# Example\n",
+    })
+
+    report = analyze_project_upload("project.zip", data)
+
+    assert report.file_count == 3
+    assert report.python_files == 1
+    assert "aiohttp" in report.dependencies
+    assert "pytest" in report.dependencies
+    assert report.documentation
+
+
+def test_project_analyzer_rejects_zip_path_traversal():
+    data = make_zip({"../escape.py": "print('unsafe')\n"})
+
+    with pytest.raises(ProjectInputError, match="unsafe path"):
+        analyze_project_upload("project.zip", data)
+
+
+def test_project_analyzer_rejects_non_project_uploads_and_oversized_input():
+    with pytest.raises(ProjectInputError):
+        analyze_project_upload("image.png", b"not a project")
+    with pytest.raises(ProjectInputError, match="size"):
+        analyze_project_upload("project.zip", b"x" * (1024 * 1024 + 1))
+
+
+def test_static_review_reports_parse_errors_and_dangerous_calls():
+    report = review_python("import os\neval('1 + 1')\nos.system('echo hi')\n")
+
+    assert report.valid is True
+    assert {item.rule_id for item in report.findings} >= {"PY001", "PY002"}
+
+
+def test_static_review_reports_mutable_defaults_and_handles_invalid_python():
+    report = review_python("def add(value, items=[]):\n    return items + [value]\n")
+    assert "PY003" in {item.rule_id for item in report.findings}
+
+    invalid = review_python("def broken(:\n")
+    assert invalid.valid is False
+    assert invalid.error
+
+
+def test_json_formatter_returns_normalized_json_and_clear_errors():
+    result = format_json('{"b":2,"a":1}')
+
+    assert result.valid
+    assert result.formatted == json.dumps({"b": 2, "a": 1}, indent=2, ensure_ascii=False, sort_keys=True)
+    assert not format_json("{").valid
+
+
+def test_yaml_formatter_uses_safe_loader_and_handles_optional_dependency(monkeypatch):
+    result = format_yaml("name: Programming Bot\nactive: true\n")
+    if result.available:
+        assert result.valid
+        assert "Programming Bot" in result.formatted
+
+    unsafe = format_yaml("!!python/object/apply:os.system ['echo unsafe']")
+    assert not unsafe.valid or not unsafe.available
+
+
+def test_regex_tester_compiles_matches_and_rejects_risky_patterns():
+    valid = test_regex(r"^hello\\s+world$", "hello world")
+    assert valid.valid and valid.matches is True
+
+    invalid = test_regex("[", "text")
+    assert not invalid.valid
+
+    risky = test_regex(r"(a+)+$", "a" * 100)
+    assert not risky.valid
+    assert "unsafe" in risky.message.lower()
+
+
+def test_quiz_catalog_and_answer_grading_are_deterministic():
+    quiz = get_quiz("python-basics")
+    assert quiz is not None
+    assert quiz.questions
+    assert grade_quiz("python-basics", 0, quiz.questions[0].answer) is True
+    assert grade_quiz("python-basics", 0, "not-the-answer") is False
+    assert grade_quiz("missing", 0, "x") is None
