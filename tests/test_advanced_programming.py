@@ -83,7 +83,7 @@ def test_yaml_formatter_uses_safe_loader_and_handles_optional_dependency(monkeyp
 
 
 def test_regex_tester_compiles_matches_and_rejects_risky_patterns():
-    valid = validate_regex(r"^hello\\s+world$", "hello world")
+    valid = validate_regex(r"^hello\s+world$", "hello world")
     assert valid.valid and valid.matches is True
 
     invalid = validate_regex("[", "text")
