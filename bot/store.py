@@ -55,6 +55,11 @@ class Store:
                     self._load_failed_unpreserved = True
                     log.exception("could not load or preserve data file %s", self.path)
         self._migrate_old_format()
+        if self.path.is_file() and not self._load_failed_unpreserved:
+            try:
+                self.backup()
+            except OSError:
+                log.exception("could not create automatic startup backup for %s", self.path)
 
     @staticmethod
     def _validate_loaded_data(loaded: dict) -> None:
