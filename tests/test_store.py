@@ -211,3 +211,26 @@ def test_store_preserves_invalid_staff_permission_role_ids(tmp_path):
         backups = list(tmp_path.glob(f"{path.name}.corrupt-*"))
         assert len(backups) == 1
         assert backups[0].read_text(encoding="utf-8") == original
+
+def test_snippet_defaults_are_independent_between_guilds(tmp_path):
+    store = Store(tmp_path / "data.json")
+
+    first = store.guild(1)
+    second = store.guild(2)
+    first["snippets"]["hello"] = {"content": "print(1)", "owner_id": 10}
+
+    assert second["snippets"] == {}
+
+
+def test_store_preserves_malformed_snippet_records(tmp_path):
+    path = tmp_path / "invalid-snippet.json"
+    original = json.dumps({"settings": {"42": {"snippets": {
+        "bad": {"content": "code", "owner_id": True}
+    }}}})
+    path.write_text(original, encoding="utf-8")
+
+    Store(path)
+
+    backups = list(tmp_path.glob("invalid-snippet.json.corrupt-*"))
+    assert len(backups) == 1
+    assert backups[0].read_text(encoding="utf-8") == original
