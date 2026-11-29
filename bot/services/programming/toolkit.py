@@ -14,9 +14,12 @@ class SyntaxResult:
 
 
 def validate_python(source: str) -> SyntaxResult:
-    """Parse Python source without executing it."""
+    """Validate Python compilation scope without executing submitted source."""
     try:
         ast.parse(source)
+        # compile() checks contextual errors (for example, a top-level return).
+        # The returned code object is deliberately discarded and never executed.
+        compile(source, "<submitted>", "exec", dont_inherit=True)
     except SyntaxError as exc:
         return SyntaxResult(
             valid=False,
