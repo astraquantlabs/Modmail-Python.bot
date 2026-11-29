@@ -20,6 +20,10 @@ DEFAULT_SECURITY_POLICY = {
     "auto_ban": False,
     "containment_action": "none",
     "timeout_seconds": 600,
+    "join_threshold": 8,
+    "join_window": 15,
+    "raid_duration": 600,
+    "min_account_age_days": 7,
 }
 
 _ALLOWED_MODES = {"monitor", "balanced"}
@@ -40,6 +44,10 @@ def validate_security_policy(policy: Mapping[str, Any]) -> None:
         ("nuke_threshold", 2, 20),
         ("nuke_window", 3, 60),
         ("timeout_seconds", 60, 86400),
+        ("join_threshold", 2, 50),
+        ("join_window", 5, 120),
+        ("raid_duration", 60, 3600),
+        ("min_account_age_days", 1, 30),
     ):
         value = policy.get(key, DEFAULT_SECURITY_POLICY[key])
         if type(value) is not int or not minimum <= value <= maximum:
