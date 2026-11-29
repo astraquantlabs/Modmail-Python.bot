@@ -102,6 +102,7 @@ Read [Contributing](CONTRIBUTING.md) before opening a pull request. CI runs the 
 | [Project history](docs/HISTORY.md) | High-level project evolution and design decisions |
 | [Changelog](CHANGELOG.md) | Version and unreleased change notes |
 | [Contributing](CONTRIBUTING.md) | Development workflow and contribution expectations |
+| [Third-party notices](THIRD_PARTY_NOTICES.md) | Direct dependency licenses and attribution policy |
 | [Security policy](SECURITY.md) | Vulnerability reporting guidance |
 
 ## Scale and deployment expectations
