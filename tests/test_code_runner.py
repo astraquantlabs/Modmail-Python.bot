@@ -290,7 +290,9 @@ def test_code_runner_requires_server_opt_in_for_code_block_listener():
     import asyncio
     from copy import deepcopy
     from types import SimpleNamespace
+    from unittest.mock import Mock
 
+    import discord
     from bot.cogs.code_runner import CodeRunner
     from bot.services.programming.limits import DEFAULT_PROGRAMMING_SETTINGS
 
@@ -308,7 +310,9 @@ def test_code_runner_requires_server_opt_in_for_code_block_listener():
     bot = Bot()
     cog = CodeRunner(bot)
     guild = SimpleNamespace(id=1)
-    member = SimpleNamespace(id=10, bot=False)
+    member = Mock(spec=discord.Member)
+    member.id = 10
+    member.bot = False
     message = SimpleNamespace(
         author=member,
         guild=guild,
