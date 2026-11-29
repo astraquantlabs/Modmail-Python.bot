@@ -104,7 +104,7 @@ Read [Contributing](CONTRIBUTING.md) before opening a pull request. CI runs the 
 | [Setup and deployment](docs/SETUP.md) | Create the bot, install, configure, invite and host it |
 | [Feature guide](docs/FEATURES.md) | Overview of programming, community and moderation features |
 | [Advanced programming](docs/ADVANCED_PROGRAMMING.md) | Project analysis, static review, formatters, GitHub tools and quizzes |
-| [Operations](docs/OPERATIONS.md) | Storage, backups, permissions, privacy and troubleshooting |
+| [Operations](docs/OPERATIONS.md) | Storage, backups, permissions, privacy and troubleshooting |\n| [Verification and staging tests](docs/TESTING.md) | Automated checks, Discord staging, runner and load-test checklist |
 | [Security model](docs/SECURITY_MODEL.md) | Security boundaries and anti-nuke behavior |
 | [Project history](docs/HISTORY.md) | High-level project evolution and design decisions |
 | [Changelog](CHANGELOG.md) | Version and unreleased change notes |
