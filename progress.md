@@ -7,7 +7,7 @@ Task 2: complete — Discord developer toolkit commands and documentation are im
 Sandboxed Code Runner:
 Task 1: complete — immutable request/result contract and authenticated external HTTPS provider adapter are implemented and tested.
 Task 2: complete — authenticated aiohttp runner API, five language images, disposable Docker execution, non-root/network-disabled/read-only containers, hard limits, output/time bounds, and cleanup are implemented. GitHub Actions verified all five image builds and 7 real Docker smoke tests; the latest full Python matrix reported 245 passed, 7 skipped before the final additional runner tests.
-Task 3: not started — self-hosted provider adapter and optional runner configuration.
+Task 3: complete — self-hosted provider adapter, optional external/self-hosted configuration, startup wiring and secret-safe status are implemented. CI passed on Python 3.10–3.14; all five Docker images built and isolated-container smoke tests passed.
 Task 4: not started — per-guild access policy, limits and storage compatibility.
 Task 5: not started — Discord execution commands and code-block submissions.
 Task 6: not started — deployment documentation and full verification.
