@@ -15,7 +15,17 @@ The bot keeps its existing prefix/slash command conventions and loads cogs from 
 - **Self-assignable roles:** managers allowlist roles with `!selfroles add @role`; members opt in/out with `!iam @role` and `!iamnot @role`. Role hierarchy and integration-managed roles are checked.
 - **Granular staff permissions:** managers can configure separate role allowlists for moderation, modmail, automod and community commands using `!staffperm`, `!staffperm set`, `!staffperm add`, `!staffperm remove` and `!staffperm reset`. Unconfigured categories preserve the existing Staff-role behavior; server owners and administrators always retain access.
 
-## Programming toolkit\n\n- `!codecheck python <source>` checks Python syntax with the standard-library AST parser; `!codecheck json <source>` validates JSON. Submitted code is never executed. Other languages are listed as unsupported until a reliable parser is integrated.\n- `!jsonfmt <source>` formats valid JSON and sends large results as an attachment.\n- `!langdocs <language>` links to official documentation for Python, JavaScript, TypeScript, HTML, CSS, SQL, Java, C, C++, Rust and Go.\n- Checks are bounded to 10,000 source characters and require no paid API or additional runtime dependency.\n\n## Compatibility and deployment
+## Programming toolkit
+
+- `!codecheck python <source>` checks Python syntax with the standard-library AST parser; `!codecheck json <source>` validates strict JSON. Submitted code is never executed.
+- `!jsonfmt <source>` formats valid JSON and sends large results as an attachment.
+- `!langdocs <language>` links to official documentation for Python, JavaScript, TypeScript, HTML, CSS, SQL, Java, C, C++, Rust and Go.
+- `!pypi <package>` and `!npm <package>` look up package metadata from the official PyPI and npm registries.
+- `!snippet save <name> <language> <source>`, `!snippet <name>`, `!snippet list` and `!snippet delete <name>` manage reusable, guild-scoped code snippets.
+- Snippets are limited to 50 per server, 10 per member and 4,000 characters each. Members can update/delete their own snippets; Manage Messages can moderate any snippet. Snippets are stored as text and are never executed.
+- Syntax checks are bounded to 10,000 source characters and JSON nesting to 100 levels. No paid API or new runtime dependency is required.
+
+## Compatibility and deployment
 
 - Python package layout and existing cogs are retained.
 - JSON remains the default storage backend; no database server is required. An optional SQLite backend uses the Python standard library, WAL journaling and transactional snapshot writes. Set STORAGE_BACKEND=sqlite to enable it; first startup imports DATA_FILE without deleting or changing the original JSON file. Both backends currently target one bot process and preserve the existing state-dictionary API.
