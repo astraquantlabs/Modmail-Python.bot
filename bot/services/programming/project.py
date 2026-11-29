@@ -57,7 +57,10 @@ def _read_archive(data: bytes) -> dict[str, str]:
                 raise ProjectInputError("The uncompressed project exceeds the inspection size limits.")
             if PurePosixPath(info.filename).suffix.lower() not in _TEXT_SUFFIXES:
                 continue
-            raw = archive.read(info)
+            with archive.open(info) as stream:
+                raw = stream.read(MAX_FILE_BYTES + 1)
+            if len(raw) > MAX_FILE_BYTES:
+                raise ProjectInputError("An archive file exceeds the 128 KB inspection limit.")
             try:
                 files[info.filename] = raw.decode("utf-8")
             except UnicodeDecodeError:
