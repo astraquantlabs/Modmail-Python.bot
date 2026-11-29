@@ -13,7 +13,7 @@ Programming Bot is a modular Discord bot for programming and developer communiti
 - Character and Discord snowflake information.
 - Reusable programming tags and a dynamically generated help menu.
 
-## Optional sandboxed execution service
+## Advanced programming toolkit\n\nThe advanced toolkit adds bounded project ZIP inspection, AST-based Python review, README draft generation, requirements and TOML dependency inspection, conservative regex validation, JSON formatting, optional safe YAML formatting, Python quizzes, and read-only GitHub repository/issue/PR lookups. These tools do not execute submitted source or require paid AI services. GitHub lookups use fixed public API endpoints; an optional read-only GITHUB_TOKEN can raise API rate limits. See [Advanced programming toolkit](ADVANCED_PROGRAMMING.md) for commands, limits and safety boundaries.\n\n## Optional sandboxed execution service
 
 The repository includes a separately deployed runner for Python, JavaScript, C, C++ and Java. It is not required for normal bot operation. The runner accepts authenticated, bounded requests and launches a disposable network-disabled container for each execution. The Discord bot itself never runs submitted source. See the [self-hosted runner guide](../runner/README.md) for host requirements and deployment.
 
