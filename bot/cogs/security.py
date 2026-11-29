@@ -1,10 +1,12 @@
 """Administrative commands for the per-server security policy and audit history."""
 from __future__ import annotations
 
+import copy
+
 import discord
 from discord.ext import commands
 
-from bot.config import BLUE, OWNER_IDS
+from bot.config import BLUE
 from bot.services.security_audit import recent_security_events
 from bot.services.security_policy import (
     evaluate_security_event,
@@ -88,10 +90,15 @@ class Security(commands.Cog, name="Security"):
 
     async def _save_policy(self, ctx, **updates) -> dict | None:
         settings = self.bot.settings(ctx.guild.id)
+        original = copy.deepcopy(settings.get("security"))
         try:
             policy = update_security_policy(settings, **updates)
             self.bot.store.save()
         except (ValueError, OSError, RuntimeError) as exc:
+            if original is None:
+                settings.pop("security", None)
+            else:
+                settings["security"] = original
             await ctx.reply(f"❌ Security settings were not changed: {exc}")
             return None
         return policy
@@ -165,7 +172,7 @@ class Security(commands.Cog, name="Security"):
 
     @trusted.group(name="role", invoke_without_command=True)
     async def trusted_role(self, ctx: commands.Context):
-        await self.trusted(ctx)
+        await self._send_trusted_list(ctx)
 
     @trusted_role.command(name="add")
     async def trusted_role_add(self, ctx: commands.Context, role: discord.Role):
