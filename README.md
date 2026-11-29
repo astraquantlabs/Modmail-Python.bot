@@ -13,9 +13,12 @@ Programming Bot brings developer utilities, community tools, moderation, automod
 ## What it does
 
 ### Developer and programming tools
+- Python syntax validation, optional Black formatting, error explanations and reusable code snippets.
 - Python package and documentation lookup utilities.
 - PEP, language documentation, Stack Overflow and character information helpers.
+- Existing Python utilities remain available; the formatter is optional and can be installed with `python -m pip install black`.
 - Reusable programming tags and help resources.
+- Optional self-hosted Python, JavaScript, C, C++ and Java execution through a separate isolated runner. The bot never executes submitted code itself; see the [runner deployment guide](runner/README.md).
 - A command-driven help menu generated from loaded commands.
 
 ### Community management
@@ -75,6 +78,7 @@ See [.env.example](.env.example) for every supported environment variable and [O
 - `bot/config.py` — environment settings and tunable policy values.
 - `bot/cogs/` — feature modules, loaded automatically at startup.
 - `bot/services/` — shared business logic and policy services.
+- `runner/` — optional, separately deployed container-isolated execution API and language images.
 - `bot/store.py` and `bot/sqlite_store.py` — JSON and optional SQLite persistence.
 - `tests/` — automated regression and unit tests.
 
@@ -84,8 +88,8 @@ New Discord features should generally be implemented as a cog in `bot/cogs/`. Pu
 
 ```bash
 python -m pip install -r requirements-dev.txt
-python -m compileall -q bot main.py
-python -m pyflakes bot main.py
+python -m compileall -q bot runner main.py
+python -m pyflakes bot runner main.py
 python -m pytest -q
 ```
 
@@ -102,7 +106,6 @@ Read [Contributing](CONTRIBUTING.md) before opening a pull request. CI runs the 
 | [Project history](docs/HISTORY.md) | High-level project evolution and design decisions |
 | [Changelog](CHANGELOG.md) | Version and unreleased change notes |
 | [Contributing](CONTRIBUTING.md) | Development workflow and contribution expectations |
-| [Third-party notices](THIRD_PARTY_NOTICES.md) | Direct dependency licenses and attribution policy |
 | [Security policy](SECURITY.md) | Vulnerability reporting guidance |
 
 ## Scale and deployment expectations
