@@ -109,3 +109,30 @@ def test_storage_preflight_rejects_unreadable_legacy_json_path(tmp_path):
     errors = validate_storage_paths("sqlite", legacy_file, tmp_path / "state.sqlite3")
 
     assert any("Legacy JSON import file" in error for error in errors)
+
+
+@pytest.mark.parametrize("value", ["1", "true", "yes", "on", "TRUE"])
+def test_configuration_accepts_enabled_sharding_values(value):
+    errors = validate_configuration({
+        "DISCORD_TOKEN": "secret-token",
+        "SHARDING_ENABLED": value,
+    })
+    assert errors == []
+
+
+@pytest.mark.parametrize("value", ["0", "false", "no", "off", ""])
+def test_configuration_accepts_disabled_sharding_values(value):
+    errors = validate_configuration({
+        "DISCORD_TOKEN": "secret-token",
+        "SHARDING_ENABLED": value,
+    })
+    assert errors == []
+
+
+@pytest.mark.parametrize("value", ["sometimes", "enabled", "2"])
+def test_configuration_rejects_invalid_sharding_values(value):
+    errors = validate_configuration({
+        "DISCORD_TOKEN": "secret-token",
+        "SHARDING_ENABLED": value,
+    })
+    assert any("SHARDING_ENABLED" in error for error in errors)
