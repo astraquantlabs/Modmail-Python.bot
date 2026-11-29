@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import copy
+import sqlite3
 
 import discord
 from discord.ext import commands
@@ -94,7 +95,7 @@ class Security(commands.Cog, name="Security"):
         try:
             policy = update_security_policy(settings, **updates)
             self.bot.store.save()
-        except Exception as exc:
+        except (ValueError, OSError, RuntimeError, sqlite3.Error) as exc:
             if original is None:
                 settings.pop("security", None)
             else:
