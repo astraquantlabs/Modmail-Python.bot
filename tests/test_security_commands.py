@@ -2,6 +2,7 @@ from bot.cogs.security import (
     Security,
     build_security_logs_embed,
     build_security_status_embed,
+    can_enable_auto_ban,
     simulate_security_policy,
 )
 from bot.services.security_policy import DEFAULT_SECURITY_POLICY
@@ -53,3 +54,8 @@ def test_security_cog_registers_expected_command_groups():
     assert root.get_command("policy") is not None
     assert root.get_command("logs") is not None
     assert root.get_command("test") is not None
+
+
+def test_only_the_server_owner_can_enable_automatic_bans():
+    assert can_enable_auto_ban(42, 42)
+    assert not can_enable_auto_ban(43, 42)
