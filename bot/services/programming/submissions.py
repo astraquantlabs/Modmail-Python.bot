@@ -17,7 +17,7 @@ _ATTACHMENT_LANGUAGES = {
 }
 _CODE_BLOCK = re.compile(
     r"\s*```(?P<language>[A-Za-z0-9_+#-]+)[ \t]*\r?\n"
-    r"(?P<source>[\s\S]*?)\r?\n?```[ \t]*\s*"
+    r"(?P<source>(?:(?!```)[\s\S])*?)\r?\n?```[ \t]*\s*"
 )
 
 
