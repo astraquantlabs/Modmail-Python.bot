@@ -115,7 +115,7 @@ def _has_excessive_repetition(pattern: str) -> bool:
                     repeats += 1
                 index = end
         index += 1
-    return repeats > 3
+    return repeats > 2
 
 
 def test_regex(pattern: str, sample: str = "") -> RegexResult:
