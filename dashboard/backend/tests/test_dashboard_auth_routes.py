@@ -58,7 +58,6 @@ def test_logout_without_session_is_safe_and_clears_cookie():
 
 
 def test_successful_discord_callback_creates_server_side_session(monkeypatch):
-    import asyncio
     from urllib.parse import parse_qs, urlsplit
 
     import dashboard.backend.app.main as dashboard_main
@@ -118,7 +117,7 @@ def test_discord_callback_rejects_replayed_oauth_state():
     state = parse_qs(urlsplit(login.headers["location"]).query)["state"][0]
     first = client.get(
         "/auth/discord/callback",
-        params={"code": "first-code", "state": state},
+        params={"state": state},
         follow_redirects=False,
     )
     replay = client.get(
@@ -127,6 +126,6 @@ def test_discord_callback_rejects_replayed_oauth_state():
         follow_redirects=False,
     )
 
-    assert first.status_code == 502  # The fake Discord exchange is intentionally absent.
+    assert first.status_code == 400  # Missing code is rejected after state consumption.
     assert replay.status_code == 400
     assert "state" in replay.text.lower()
