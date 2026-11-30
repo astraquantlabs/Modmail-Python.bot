@@ -23,11 +23,13 @@ export function SiteFooter({ cloudflareHosted = false }: SiteFooterProps) {
         <nav aria-label="Legal links" className="footer-links">
           <a href="/rules"><BookOpen size={16} /> Rules</a>
           <a href="/terms"><FileText size={16} /> Terms</a>
+          <a href="/legal"><FileText size={16} /> Legal</a>
           <a href="/legal/privacy"><ShieldCheck size={16} /> Privacy</a>
         </nav>
       </div>
       <div className="footer-bottom">
         <span>© {new Date().getFullYear()} Programming Bot contributors. Open source under the MIT License.</span>
+        <span className="ai-helper-credit">AI helpers: ChatGPT (OpenAI) · Claude (Anthropic)</span>
         {cloudflareHosted && (
           <span className="hosting-credit" data-footer-credit="cloudflare">Powered by Cloudflare</span>
         )}
