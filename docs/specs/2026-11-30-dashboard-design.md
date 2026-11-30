@@ -729,3 +729,7 @@ The Legal page must include a plain-language notice substantially equivalent to:
 > **No guarantee against legal claims or platform action.** This notice is intended to avoid confusion about affiliation and trademark ownership. It does not grant permission to use third-party marks, override another party's rights or terms, or guarantee that a rights holder will never raise a concern, send a notice, request a change, or take legal action. The project maintainer will review credible rights-holder concerns and make appropriate corrections where warranted.
 
 Do not claim that adding a disclaimer makes the site immune from fines, takedowns, lawsuits, or other legal action. Do not state that OpenAI or Anthropic has approved the project. Do not claim the project uses either service unless an actual integration is implemented and documented. Distinguish a product mention from an active integration. Have the final legal text reviewed for the jurisdictions and deployment model before public launch.
+
+### 28.7 Hosting platform footer credit
+
+At the absolute bottom of the public site footer, after the AI-helper attribution, display the exact text **Powered by Cloudflare**. Treat this as a factual hosting/platform credit only when the deployed site is actually served through Cloudflare. Do not use Cloudflare logos or imply sponsorship, endorsement, certification, or partnership. If an installation is self-hosted without Cloudflare, omit this credit or allow the operator to disable it; never make a false hosting claim.
