@@ -9,6 +9,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 
 from .config import DashboardSettings
+from .security.csrf import verify_csrf_token
 from .security.oauth import OAuthStateStore
 from .security.sessions import SessionStore
 
@@ -62,6 +63,7 @@ def create_app(settings: DashboardSettings | Callable[[], DashboardSettings]) ->
             "id": session.user_id,
             "username": session.username,
             "avatar": session.avatar,
+            "csrf_token": session.csrf_token,
         }
 
     @app.get("/api/v1/guilds")
@@ -190,6 +192,11 @@ def create_app(settings: DashboardSettings | Callable[[], DashboardSettings]) ->
     async def logout(request: Request) -> JSONResponse:
         session_id = request.cookies.get("dashboard_session")
         if session_id:
+            session = app.state.sessions.get(session_id)
+            if session is not None and not verify_csrf_token(
+                session.csrf_token, request.headers.get("X-CSRF-Token")
+            ):
+                raise HTTPException(status_code=403, detail="CSRF validation failed.")
             app.state.sessions.revoke(session_id)
         response = JSONResponse({"status": "ok"})
         response.delete_cookie("dashboard_session", path="/")
