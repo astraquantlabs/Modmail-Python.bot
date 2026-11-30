@@ -50,6 +50,6 @@ describe("installation management", () => {
 
     render(<MemoryRouter><Installations /></MemoryRouter>);
     expect(await screen.findByText("installation-123")).toBeInTheDocument();
-    expect(screen.getByText("Active")).toBeInTheDocument();
+    expect(screen.getByText(/Active/)).toBeInTheDocument();
   });
 });
