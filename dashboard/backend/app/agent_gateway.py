@@ -10,6 +10,7 @@ from fastapi import APIRouter, HTTPException, Request, WebSocket, WebSocketDisco
 from fastapi.responses import Response
 
 from .agent_protocol import (
+    AGENT_PROTOCOL_VERSION,
     AgentAuthenticationError,
     sign_agent_message,
     verify_and_consume_agent_message,
@@ -37,6 +38,7 @@ class AgentConnection:
         payload = json.dumps(
             {
                 "type": "command",
+                "protocol_version": AGENT_PROTOCOL_VERSION,
                 "installation_id": self.installation_id,
                 "request_id": request_id,
                 "command": command,
@@ -219,6 +221,7 @@ async def agent_socket(websocket: WebSocket, installation_id: str):
                 if (
                     not isinstance(body, dict)
                     or body.get("installation_id") != installation_id
+                    or body.get("protocol_version") != AGENT_PROTOCOL_VERSION
                     or body.get("type") not in {"heartbeat", "response"}
                 ):
                     raise ValueError("unsupported agent message")
