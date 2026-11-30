@@ -1,6 +1,7 @@
 """Signed, server-side, expiring dashboard sessions."""
 from __future__ import annotations
 
+from contextlib import contextmanager
 from dataclasses import dataclass
 import hashlib
 import hmac
@@ -135,7 +136,6 @@ class SQLiteSessionStore(SessionStore):
         session_secret: str | bytes | None = None,
         csrf_secret: str | bytes | None = None,
     ):
-        from contextlib import contextmanager
         from pathlib import Path
         import sqlite3
 
@@ -148,7 +148,6 @@ class SQLiteSessionStore(SessionStore):
             csrf_secret=csrf_secret,
         )
         self._sqlite3 = sqlite3
-        self._contextmanager = contextmanager
         self._database_path = Path(database_path)
         if str(self._database_path) == ":memory:":
             raise ValueError("Persistent sessions require a file-backed SQLite database.")
@@ -185,7 +184,7 @@ class SQLiteSessionStore(SessionStore):
         connection.execute("PRAGMA foreign_keys=ON")
         return connection
 
-    @_contextmanager
+    @contextmanager
     def _connection(self):
         connection = self._connect()
         try:
