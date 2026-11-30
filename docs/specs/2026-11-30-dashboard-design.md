@@ -1,6 +1,6 @@
 # Programming Bot Dashboard — Design Specification
 
-- **Status:** Approved design; implementation not yet authorized
+- **Status:** Approved design; implementation in progress on `feature/universal-dashboard-control-plane`
 - **Date:** 2026-11-30
 - **Repository:** `astraquantlabs/Modmail-Python.bot`
 - **Target path:** `docs/specs/2026-11-30-dashboard-design.md`
@@ -246,16 +246,16 @@ The bot and API may run together or separately. Define a stable internal API con
 
 ## 10. Live updates
 
-Use a hybrid model:
+Use a shared dashboard frontend with a central control plane and independently hosted bot agents.
 
-- Server-Sent Events (SSE) for important live events such as security alerts, ticket updates, moderation activity and job status.
-- Periodic polling for metrics and as a fallback.
-- REST for commands and mutations.
-- Automatic SSE reconnection and bounded retry behavior.
-- Authorization checks on stream establishment and event delivery.
-- Server-side filtering so a stream cannot leak events from another guild.
-
-Do not use WebSockets in this design.
+- Bot agents initiate authenticated outbound WebSocket connections to the control plane. Self-hosted installations must not need publicly exposed inbound ports.
+- WebSocket agent messages use HMAC authentication, timestamps, unique nonces, persistent replay prevention and per-installation credentials.
+- The control plane routes requests to the correct installation and verifies guild authorization before dispatch.
+- REST remains the browser-facing API for login, installation management, configuration and commands.
+- The control plane may use polling or server-sent events for browser updates; this does not replace the required bot-agent WebSocket transport.
+- Reconnects use bounded backoff, credential rotation and explicit connection state.
+- No browser receives agent credentials, bot tokens or signing secrets.
+- Every event and command is scoped to an authorized installation and guild.
 
 ## 11. Data and persistence architecture
 
@@ -536,15 +536,21 @@ Keep existing bot documentation accurate. Update it only as implementation makes
 
 The complete approved scope is retained. Implementation is phased; each phase requires its own tests, review and explicit approval checkpoint before the next phase proceeds.
 
-### Phase 1 — Core dashboard and authentication
-- Frontend and backend foundations.
-- Discord OAuth2, sessions and CSRF protection.
-- RBAC and initial server authorization.
+### Phase 1 — Universal control plane and authentication
+- Shared dashboard frontend and central control-plane API.
+- Discord OAuth2, persistent sessions and CSRF protection.
+- RBAC and live server authorization.
+- Multi-installation registry with owner-scoped registration, credential rotation and revocation.
+- Outbound WebSocket agent protocol with HMAC authentication, timestamps, unique nonces and persistent replay prevention.
+- Installation-to-guild mapping and strict tenant isolation.
+- Official hosted control plane plus a self-hostable control-plane deployment profile.
+- SQLite adapter for single-node/self-hosted use; PostgreSQL adapter for shared and distributed deployments.
+- Reconnect handling, connection status and agent protocol version negotiation.
 - Initial API contract and bot integration.
 - Overview and foundational server management.
-- Backward-compatible SQLite/JSON integration approach.
+- Backward-compatible JSON/SQLite bot storage integration.
 
-**Gate:** authentication, authorization, session security, existing bot regression and initial data compatibility tests pass.
+**Gate:** authentication, authorization, credential rotation, replay protection, installation ownership, guild isolation, session security, existing bot regression and data compatibility tests pass.
 
 ### Phase 2 — Core bot management
 - Moderation and AutoMod.
@@ -567,7 +573,7 @@ The complete approved scope is retained. Implementation is phased; each phase re
 **Gate:** concurrency, migration, recovery, key rotation, job reliability and data-isolation tests pass.
 
 ### Phase 4 — Advanced dashboard experience
-- SSE and polling.
+- Browser live updates using SSE or polling where useful; bot-agent transport remains WebSocket.
 - Accessibility and localization.
 - Plugin management and trust controls.
 - Advanced customization.
@@ -627,11 +633,13 @@ The dashboard is not considered production-ready until:
 
 This specification records the user's approval of the complete dashboard design through Step 43.
 
-**Current status:** design specification only.
+**Current status:** implementation in progress. The first committed foundation includes HMAC-signed agent messages, corrected newline-delimited signature framing, a persistent SQLite nonce store with atomic replay rejection, and an SQLite installation registry with one-time credentials, rotation, revocation and installation-scoped guild mappings.
 
-**Not authorized by this document:** implementation, dependency additions, bot behavior changes, dashboard deployment, database migrations or changes to existing bot functionality.
+**Current branch:** `feature/universal-dashboard-control-plane`.
 
-The next required activity is user review of this written specification. After the specification is accepted, a separate implementation plan must be prepared and approved. Only then may implementation begin.
+**Not yet implemented:** the live WebSocket server and agent client, PostgreSQL adapter, production control-plane routing, browser installation-management screens, full tenant-isolation integration tests, and the requested seven-page command-help interface.
+
+Changes remain isolated from `main`. Existing PR #14 is not merged or modified by this implementation.
 
 ## 27. Project usage, attribution and anti-misrepresentation policy
 
