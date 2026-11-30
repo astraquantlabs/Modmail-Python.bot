@@ -5,6 +5,7 @@ import { SiteFooter } from "./components/SiteFooter";
 
 type User = { id: string; username: string | null; avatar: string | null; csrf_token: string };
 type Guild = { id: string; name: string; icon: string | null; owner: boolean };
+type Overview = { api: { status: string; uptime_seconds: number }; bot: { status: string; metrics_available: boolean } };
 
 function useCloudflareHosting() {
   return import.meta.env.VITE_CLOUDFLARE_HOSTED === "true";
@@ -33,6 +34,7 @@ function LegalPage({ title, description }: { title: string; description: string 
 function Dashboard() {
   const [user, setUser] = useState<User | null>(null);
   const [guilds, setGuilds] = useState<Guild[]>([]);
+  const [overview, setOverview] = useState<Overview | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -43,16 +45,18 @@ function Dashboard() {
     let active = true;
     Promise.all([
       fetch("/api/v1/me", { credentials: "include" }),
-      fetch("/api/v1/guilds", { credentials: "include" })
-    ]).then(async ([meResponse, guildResponse]) => {
-      if (meResponse.status === 401 || guildResponse.status === 401) {
+      fetch("/api/v1/guilds", { credentials: "include" }),
+      fetch("/api/v1/overview", { credentials: "include" })
+    ]).then(async ([meResponse, guildResponse, overviewResponse]) => {
+      if (meResponse.status === 401 || guildResponse.status === 401 || overviewResponse.status === 401) {
         window.location.assign("/login");
         return;
       }
-      if (!meResponse.ok || !guildResponse.ok) throw new Error("The dashboard could not load your account or server list.");
+      if (!meResponse.ok || !guildResponse.ok || !overviewResponse.ok) throw new Error("The dashboard could not load your account, server list or health status.");
       const me = await meResponse.json() as User;
       const servers = await guildResponse.json() as Guild[];
-      if (active) { setUser(me); setGuilds(servers); }
+      const health = await overviewResponse.json() as Overview;
+      if (active) { setUser(me); setGuilds(servers); setOverview(health); }
     }).catch((reason: Error) => { if (active) setError(reason.message); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
@@ -70,7 +74,7 @@ function Dashboard() {
     <main className="dashboard-main"><header className="dash-top"><button className="icon-button mobile-menu" onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle navigation">{menuOpen ? <X/> : <Menu/>}</button><div><span className="breadcrumb">Workspace</span><span className="crumb-divider">/</span><strong>{location.pathname === "/dashboard" ? "Overview" : "Dashboard"}</strong></div><div className="profile">{user?.avatar && <img src={`https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png?size=64`} alt=""/>}<span>{user?.username ?? "Loading account"}</span><button className="icon-button" aria-label="Account options" onClick={logout}><ChevronDown size={16}/></button></div></header>
       <section className="dash-content"><div className="page-heading"><div><div className="eyebrow">YOUR CONTROL CENTER</div><h1>{location.pathname === "/dashboard/servers" ? "Servers" : "Overview"}</h1><p>Monitor your bot and manage the communities you have access to.</p></div><span className="status-pill"><i/> Dashboard API</span></div>
       {error && <div className="alert" role="alert">{error}</div>}
-      <div className="stats-grid"><Stat icon={<Activity/>} label="API status" value={loading ? "Checking…" : error ? "Attention" : "Connected"} note="Authenticated session"/><Stat icon={<Server/>} label="Manageable servers" value={loading ? "—" : String(guilds.length)} note="Based on your Discord permissions"/><Stat icon={<Bot/>} label="Bot runtime" value="Not connected" note="Runtime integration is next"/></div>
+      <div className="stats-grid"><Stat icon={<Activity/>} label="API status" value={loading ? "Checking…" : error ? "Attention" : overview?.api.status === "ready" ? "Connected" : "Unavailable"} note={overview ? "API uptime: " + overview.api.uptime_seconds + " seconds" : "Authenticated session"}/><Stat icon={<Server/>} label="Manageable servers" value={loading ? "—" : String(guilds.length)} note="Based on your Discord permissions"/><Stat icon={<Bot/>} label="Bot runtime" value={overview?.bot.status === "not_connected" ? "Not connected" : overview?.bot.status ?? "Checking…"} note={overview?.bot.metrics_available ? "Runtime metrics available" : "Runtime bridge is not configured"}/></div>
       <div className="section-heading"><div><h2>Your servers</h2><p>Select a server to manage its bot settings.</p></div><span className="subtle-tag">{guilds.length} AVAILABLE</span></div>
       {loading ? <div className="empty-state">Loading your Discord servers…</div> : guilds.length ? <div className="server-grid">{guilds.map(guild => <Link className="server-card" key={guild.id} to={"/dashboard/servers/" + guild.id}><div className="server-avatar">{guild.icon ? <img src={`https://cdn.discordapp.com/icons/${guild.id}/${guild.icon}.png?size=96`} alt=""/> : guild.name.slice(0,1).toUpperCase()}</div><div className="server-info"><strong>{guild.name}</strong><small>{guild.owner ? "Server owner" : "Manage server permission"}</small></div><ArrowRight className="server-arrow" size={17}/></Link>)}</div> : <div className="empty-state"><Server size={25}/><strong>No manageable servers found</strong><p>Make sure you own a server or have the Manage Server permission, and that the bot is invited there.</p></div>}
       <div className="notice"><SlidersHorizontal size={18}/><span><strong>Phase 1 foundation</strong><br/>Server selection and secure sign-in are being built first. Detailed configuration pages will arrive in later approved phases.</span></div>
