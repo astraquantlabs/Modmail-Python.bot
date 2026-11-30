@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import copy
 import json
+from datetime import datetime
 import logging
 import os
 import tempfile
@@ -37,7 +38,8 @@ class Store:
         self._lock = threading.RLock()
         self._load_failed_unpreserved = False
         self.d: dict = {"settings": {}, "cases": [], "reminders": [], "jail": {},
-                        "mm_blocked": [], "afk": {}, "giveaways": {}, "security_events": []}
+                        "mm_blocked": [], "afk": {}, "giveaways": {}, "security_events": [],
+                        "dashboard_config_history": []}
         if self.path.exists():
             try:
                 with self.path.open(encoding="utf-8") as f:
@@ -80,6 +82,7 @@ class Store:
             "afk": dict,
             "giveaways": dict,
             "security_events": list,
+            "dashboard_config_history": list,
             # Legacy single-file fields are still accepted, but must retain
             # their documented mapping shapes for migration to be safe.
             "staff_role": dict,
@@ -100,6 +103,35 @@ class Store:
                 or not isinstance(event.get("action"), str)
             ):
                 raise ValueError(f"security_events entry {index} is malformed")
+
+        for index, event in enumerate(loaded.get("dashboard_config_history", [])):
+            if (
+                not isinstance(event, dict)
+                or type(event.get("guild_id")) is not int
+                or event["guild_id"] <= 0
+                or not isinstance(event.get("actor_id"), str)
+                or not event["actor_id"].isdecimal()
+                or not isinstance(event.get("changed_fields"), list)
+                or not event["changed_fields"]
+                or any(
+                    not isinstance(field, str)
+                    or not field.startswith("automod.")
+                    or field.partition(".")[2] not in AUTOMOD_FEATURES
+                    for field in event["changed_fields"]
+                )
+                or not isinstance(event.get("timestamp"), str)
+            ):
+                raise ValueError(f"dashboard_config_history entry {index} is malformed")
+            try:
+                timestamp = datetime.fromisoformat(event["timestamp"])
+            except ValueError:
+                raise ValueError(
+                    f"dashboard_config_history entry {index} has an invalid timestamp"
+                ) from None
+            if timestamp.tzinfo is None:
+                raise ValueError(
+                    f"dashboard_config_history entry {index} timestamp must include a timezone"
+                )
 
         settings = loaded.get("settings", {})
         guild_collection_types = {
