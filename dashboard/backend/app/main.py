@@ -17,7 +17,7 @@ from .security.csrf import verify_csrf_token
 from .security.oauth import OAuthStateStore
 from .security.rbac import is_global_owner, role_allows
 from .security.sessions import SessionStore
-from .agent_gateway import router as agent_gateway_router
+from .agent_gateway import request_agent, router as agent_gateway_router
 from .installations import SQLiteInstallationRegistry
 from .replay_store import SQLiteNonceStore
 
@@ -228,6 +228,13 @@ def create_app(
         """Check bot membership without disclosing its token or leaking guild access."""
         # Reuse the live OAuth permission check before querying bot membership.
         await guild_detail(guild_id, request)
+        installation_id = app.state.installations.installation_for_guild(guild_id)
+        if installation_id is not None:
+            return {
+                "status": "installed"
+                if installation_id in app.state.agent_connections
+                else "agent_offline"
+            }
         if not configured.bot_token:
             return {"status": "not_configured"}
 
@@ -254,10 +261,14 @@ def create_app(
         if not role_allows(getattr(request.state, "dashboard_role", None), "settings.read"):
             raise HTTPException(status_code=403, detail="Server role does not permit reading settings.")
         runtime = app.state.bot_runtime
-        if runtime is None:
-            raise HTTPException(status_code=503, detail="Bot runtime is not connected.")
         if not guild_id.isdecimal():
             raise HTTPException(status_code=404, detail="Server not found or access denied.")
+        if runtime is None:
+            return await request_agent(
+                app,
+                guild_id,
+                {"type": "get_guild_settings", "guild_id": guild_id},
+            )
         try:
             guild = runtime.get_guild(int(guild_id))
             if guild is None:
@@ -289,10 +300,23 @@ def create_app(
         if not role_allows(getattr(request.state, "dashboard_role", None), "settings.write"):
             raise HTTPException(status_code=403, detail="Server role does not permit changing settings.")
         runtime = app.state.bot_runtime
-        if runtime is None:
-            raise HTTPException(status_code=503, detail="Bot runtime is not connected.")
         if not guild_id.isdecimal():
             raise HTTPException(status_code=404, detail="Server not found or access denied.")
+        if runtime is None:
+            try:
+                changes = validate_automod_update(payload)
+                return await request_agent(
+                    app,
+                    guild_id,
+                    {
+                        "type": "update_automod",
+                        "guild_id": guild_id,
+                        "actor_id": session.user_id,
+                        "changes": changes,
+                    },
+                )
+            except ConfigurationUpdateError as exc:
+                raise HTTPException(status_code=422, detail=str(exc)) from None
         if runtime.get_guild(int(guild_id)) is None:
             raise HTTPException(status_code=404, detail="Bot is not installed in this server.")
         try:
@@ -311,10 +335,17 @@ def create_app(
         if not role_allows(getattr(request.state, "dashboard_role", None), "audit.read"):
             raise HTTPException(status_code=403, detail="Server role does not permit reading configuration history.")
         runtime = app.state.bot_runtime
-        if runtime is None:
-            raise HTTPException(status_code=503, detail="Bot runtime is not connected.")
         if not guild_id.isdecimal():
             raise HTTPException(status_code=404, detail="Server not found or access denied.")
+        if runtime is None:
+            result = await request_agent(
+                app,
+                guild_id,
+                {"type": "get_configuration_history", "guild_id": guild_id},
+            )
+            if not isinstance(result, dict) or not isinstance(result.get("events"), list):
+                raise HTTPException(status_code=502, detail="Bot agent returned an invalid history response.")
+            return result["events"]
         if runtime.get_guild(int(guild_id)) is None:
             raise HTTPException(status_code=404, detail="Bot is not installed in this server.")
         try:
