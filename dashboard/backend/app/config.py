@@ -45,6 +45,7 @@ class DashboardSettings:
     discord_client_id: str = ""
     discord_client_secret: str = ""
     discord_redirect_uri: str = ""
+    bot_token: str = ""
     session_secret: str = ""
     csrf_secret: str = ""
     owner_id: int | None = None
@@ -89,6 +90,7 @@ class DashboardSettings:
             discord_client_id=value("DISCORD_CLIENT_ID"),
             discord_client_secret=value("DISCORD_CLIENT_SECRET"),
             discord_redirect_uri=value("DISCORD_REDIRECT_URI"),
+            bot_token=value("DISCORD_TOKEN"),
             session_secret=value("SESSION_SECRET"),
             csrf_secret=value("CSRF_SECRET"),
             owner_id=owner_id,
