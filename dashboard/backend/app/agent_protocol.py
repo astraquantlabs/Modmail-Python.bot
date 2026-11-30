@@ -6,6 +6,8 @@ nonce must be atomically recorded per installation for the full clock-skew windo
 """
 from __future__ import annotations
 
+AGENT_PROTOCOL_VERSION = 1
+
 import hashlib
 import hmac
 import re
