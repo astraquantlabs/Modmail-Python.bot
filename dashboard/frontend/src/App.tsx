@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, Route, Routes, useLocation } from "react-router-dom";
+import { Link, Route, Routes, useLocation, useParams } from "react-router-dom";
 import { Activity, ArrowRight, Bot, ChevronDown, Command, LayoutDashboard, Menu, Moon, Server, Shield, SlidersHorizontal, Sparkles, Sun, Users, X } from "lucide-react";
 import { SiteFooter } from "./components/SiteFooter";
 
@@ -72,17 +72,56 @@ function Dashboard() {
       {error && <div className="alert" role="alert">{error}</div>}
       <div className="stats-grid"><Stat icon={<Activity/>} label="API status" value={loading ? "Checking…" : error ? "Attention" : "Connected"} note="Authenticated session"/><Stat icon={<Server/>} label="Manageable servers" value={loading ? "—" : String(guilds.length)} note="Based on your Discord permissions"/><Stat icon={<Bot/>} label="Bot runtime" value="Not connected" note="Runtime integration is next"/></div>
       <div className="section-heading"><div><h2>Your servers</h2><p>Select a server to manage its bot settings.</p></div><span className="subtle-tag">{guilds.length} AVAILABLE</span></div>
-      {loading ? <div className="empty-state">Loading your Discord servers…</div> : guilds.length ? <div className="server-grid">{guilds.map(guild => <article className="server-card" key={guild.id}><div className="server-avatar">{guild.icon ? <img src={`https://cdn.discordapp.com/icons/${guild.id}/${guild.icon}.png?size=96`} alt=""/> : guild.name.slice(0,1).toUpperCase()}</div><div className="server-info"><strong>{guild.name}</strong><small>{guild.owner ? "Server owner" : "Manage server permission"}</small></div><ArrowRight className="server-arrow" size={17}/></article>)}</div> : <div className="empty-state"><Server size={25}/><strong>No manageable servers found</strong><p>Make sure you own a server or have the Manage Server permission, and that the bot is invited there.</p></div>}
+      {loading ? <div className="empty-state">Loading your Discord servers…</div> : guilds.length ? <div className="server-grid">{guilds.map(guild => <Link className="server-card" key={guild.id} to={"/dashboard/servers/" + guild.id}><div className="server-avatar">{guild.icon ? <img src={`https://cdn.discordapp.com/icons/${guild.id}/${guild.icon}.png?size=96`} alt=""/> : guild.name.slice(0,1).toUpperCase()}</div><div className="server-info"><strong>{guild.name}</strong><small>{guild.owner ? "Server owner" : "Manage server permission"}</small></div><ArrowRight className="server-arrow" size={17}/></Link>)}</div> : <div className="empty-state"><Server size={25}/><strong>No manageable servers found</strong><p>Make sure you own a server or have the Manage Server permission, and that the bot is invited there.</p></div>}
       <div className="notice"><SlidersHorizontal size={18}/><span><strong>Phase 1 foundation</strong><br/>Server selection and secure sign-in are being built first. Detailed configuration pages will arrive in later approved phases.</span></div>
       </section>
     </main>
   </div>;
 }
 
+function ServerDetail() {
+  const { guildId = "" } = useParams();
+  const [guild, setGuild] = useState<Guild | null>(null);
+  const [botStatus, setBotStatus] = useState<"loading" | "installed" | "not_installed" | "not_configured" | "unavailable">("loading");
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      try {
+        const encodedId = encodeURIComponent(guildId);
+        const [guildResponse, botResponse] = await Promise.all([
+          fetch("/api/v1/guilds/" + encodedId, { credentials: "include" }),
+          fetch("/api/v1/guilds/" + encodedId + "/bot-status", { credentials: "include" })
+        ]);
+        if (guildResponse.status === 401 || botResponse.status === 401) {
+          window.location.assign("/login");
+          return;
+        }
+        if (guildResponse.status === 404) throw new Error("This server is no longer available to your Discord account.");
+        if (!guildResponse.ok) throw new Error("Server permissions could not be verified.");
+        const server = await guildResponse.json() as Guild;
+        const status = botResponse.ok ? await botResponse.json() as { status: string } : { status: "unavailable" };
+        if (active) {
+          setGuild(server);
+          setBotStatus(["installed", "not_installed", "not_configured"].includes(status.status)
+            ? status.status as "installed" | "not_installed" | "not_configured"
+            : "unavailable");
+        }
+      } catch (reason) {
+        if (active) setError(reason instanceof Error ? reason.message : "The server could not be loaded.");
+      }
+    }
+    void load();
+    return () => { active = false; };
+  }, [guildId]);
+
+  return <div className="dashboard-shell"><aside className="sidebar"><Link to="/dashboard" className="side-brand"><span className="brand-mark">P</span><span>Programming Bot<small>CONTROL CENTER</small></span></Link><div className="side-label">WORKSPACE</div><Link className="side-link" to="/dashboard"><LayoutDashboard size={17}/> Overview</Link><Link className="side-link active" to="/dashboard/servers"><Server size={17}/> Servers</Link></aside><main className="dashboard-main"><header className="dash-top"><Link to="/dashboard/servers" className="text-link">← All servers</Link><strong>Server details</strong></header><section className="dash-content"><div className="page-heading"><div><div className="eyebrow">SERVER MANAGEMENT</div><h1>{guild?.name ?? "Server details"}</h1><p>Access is checked against your current Discord permissions.</p></div></div>{error && <div className="alert" role="alert">{error}</div>}{guild && <div className="stats-grid"><Stat icon={<Server/>} label="Discord access" value={guild.owner ? "Server owner" : "Manage Server"} note="Permission verified for this request"/><Stat icon={<Bot/>} label="Bot installation" value={botStatus === "loading" ? "Checking…" : botStatus.replaceAll("_", " ")} note={botStatus === "not_configured" ? "Set DISCORD_TOKEN on the dashboard API host to enable this check." : "Checked privately using the bot API credential."}/></div>}<div className="notice"><Shield size={18}/><span><strong>Protected server access</strong><br/>The API rechecks your Discord permissions before returning server information. Bot credentials are never sent to the browser.</span></div></section></main></div>;
+}
 function Stat({ icon, label, value, note }: { icon: React.ReactNode; label: string; value: string; note: string }) {
   return <article className="stat-card"><div className="stat-icon">{icon}</div><span>{label}</span><strong>{value}</strong><small>{note}</small></article>;
 }
 
 export default function App() {
-  return <Routes><Route path="/" element={<Landing/>}/><Route path="/login" element={<Login/>}/><Route path="/dashboard" element={<Dashboard/>}/><Route path="/dashboard/servers" element={<Dashboard/>}/><Route path="/rules" element={<LegalPage title="Community rules" description="Guidelines for participating in the Programming Bot community."/>}/><Route path="/terms" element={<LegalPage title="Terms of use" description="Terms for using the hosted project services."/>}/><Route path="/legal/privacy" element={<LegalPage title="Privacy notice" description="How a self-hosted dashboard handles authentication and account information."/>}/><Route path="*" element={<PublicLayout><main className="center-page"><div className="login-card"><h1>Page not found</h1><Link to="/" className="text-link">Return home</Link></div></main></PublicLayout>}/></Routes>;
+  return <Routes><Route path="/" element={<Landing/>}/><Route path="/login" element={<Login/>}/><Route path="/dashboard" element={<Dashboard/>}/><Route path="/dashboard/servers" element={<Dashboard/>}/><Route path="/dashboard/servers/:guildId" element={<ServerDetail/>}/><Route path="/rules" element={<LegalPage title="Community rules" description="Guidelines for participating in the Programming Bot community."/>}/><Route path="/terms" element={<LegalPage title="Terms of use" description="Terms for using the hosted project services."/>}/><Route path="/legal/privacy" element={<LegalPage title="Privacy notice" description="How a self-hosted dashboard handles authentication and account information."/>}/><Route path="*" element={<PublicLayout><main className="center-page"><div className="login-card"><h1>Page not found</h1><Link to="/" className="text-link">Return home</Link></div></main></PublicLayout>}/></Routes>;
 }
