@@ -46,14 +46,14 @@ The API endpoints are:
 
 Set these private environment variables on the machine/container that runs the bot:
 
-- `DASHBOARD_AGENT_URL` — dashboard origin, e.g. `https://your-dashboard.example`
+- `DASHBOARD_AGENT_URL` — central API origin (not the Pages frontend URL), e.g. `https://dashboard-api.example.com`
 - `DASHBOARD_INSTALLATION_ID` — installation ID from registration
 - `DASHBOARD_AGENT_TOKEN` — one-time token from registration
 
-Install the optional agent dependency on the bot host:
+Install the lightweight agent dependency on the bot host:
 
 ```bash
-python -m pip install -r dashboard/backend/requirements.txt
+python -m pip install -r dashboard/agent-requirements.txt
 ```
 
 Then start the bot normally:
