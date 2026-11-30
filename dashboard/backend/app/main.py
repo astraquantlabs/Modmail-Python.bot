@@ -53,7 +53,10 @@ def create_app(settings: DashboardSettings | Callable[[], DashboardSettings] | N
     app = FastAPI(title="Programming Bot Dashboard API", version="1.0.0")
     app.state.settings = configured
     app.state.oauth_states = OAuthStateStore()
-    app.state.sessions = SessionStore()
+    app.state.sessions = SessionStore(
+        session_secret=configured.session_secret,
+        csrf_secret=configured.csrf_secret,
+    )
 
     @app.get("/api/v1/health")
     async def health() -> dict[str, str]:
