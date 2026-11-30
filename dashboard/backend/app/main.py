@@ -15,6 +15,29 @@ from .security.sessions import SessionStore
 DISCORD_AUTHORIZE_URL = "https://discord.com/oauth2/authorize"
 DISCORD_TOKEN_URL = "https://discord.com/api/oauth2/token"
 DISCORD_USER_URL = "https://discord.com/api/users/@me"
+DISCORD_GUILDS_URL = "https://discord.com/api/users/@me/guilds"
+MANAGE_GUILD_PERMISSION = 1 << 5
+ADMINISTRATOR_PERMISSION = 1 << 3
+
+
+def _session_from_request(request: Request):
+    """Return the current server-side session or reject the request."""
+    session_id = request.cookies.get("dashboard_session")
+    session = request.app.state.sessions.get(session_id)
+    if session is None:
+        raise HTTPException(status_code=401, detail="Authentication required.")
+    return session
+
+
+def _can_manage_guild(guild: dict) -> bool:
+    """Only return guilds the authenticated Discord user can administer."""
+    if guild.get("owner") is True:
+        return True
+    try:
+        permissions = int(guild.get("permissions", "0"))
+    except (TypeError, ValueError):
+        return False
+    return bool(permissions & (MANAGE_GUILD_PERMISSION | ADMINISTRATOR_PERMISSION))
 
 
 def create_app(settings: DashboardSettings | Callable[[], DashboardSettings]) -> FastAPI:
@@ -31,6 +54,49 @@ def create_app(settings: DashboardSettings | Callable[[], DashboardSettings]) ->
     @app.get("/api/v1/health")
     async def health() -> dict[str, str]:
         return {"status": "ok"}
+
+    @app.get("/api/v1/me")
+    async def current_user(request: Request) -> dict[str, str | None]:
+        session = _session_from_request(request)
+        return {
+            "id": session.user_id,
+            "username": session.username,
+            "avatar": session.avatar,
+        }
+
+    @app.get("/api/v1/guilds")
+    async def manageable_guilds(request: Request) -> list[dict[str, str | None]]:
+        session = _session_from_request(request)
+        if not session.access_token:
+            raise HTTPException(status_code=401, detail="Discord authorization is required.")
+        try:
+            async with httpx.AsyncClient(timeout=10.0) as client:
+                response = await client.get(
+                    DISCORD_GUILDS_URL,
+                    headers={"Authorization": f"Bearer {session.access_token}"},
+                )
+                response.raise_for_status()
+                guilds = response.json()
+            if not isinstance(guilds, list):
+                raise ValueError("Discord returned an invalid guild list.")
+        except (httpx.HTTPError, ValueError):
+            raise HTTPException(
+                status_code=502,
+                detail="Discord server list could not be loaded. Please try again.",
+            ) from None
+        return [
+            {
+                "id": guild["id"],
+                "name": guild["name"],
+                "icon": guild.get("icon"),
+                "owner": bool(guild.get("owner")),
+            }
+            for guild in guilds
+            if isinstance(guild, dict)
+            and isinstance(guild.get("id"), str)
+            and isinstance(guild.get("name"), str)
+            and _can_manage_guild(guild)
+        ]
 
     @app.get("/auth/discord")
     async def discord_login() -> RedirectResponse:
@@ -82,7 +148,10 @@ def create_app(settings: DashboardSettings | Callable[[], DashboardSettings]) ->
                     headers={"Content-Type": "application/x-www-form-urlencoded"},
                 )
                 token_response.raise_for_status()
-                access_token = token_response.json()["access_token"]
+                token_payload = token_response.json()
+                access_token = token_payload["access_token"]
+                if not isinstance(access_token, str) or not access_token:
+                    raise ValueError("Discord returned an invalid access token.")
                 user_response = await client.get(
                     DISCORD_USER_URL,
                     headers={"Authorization": f"Bearer {access_token}"},
@@ -92,13 +161,18 @@ def create_app(settings: DashboardSettings | Callable[[], DashboardSettings]) ->
                 user_id = user.get("id")
                 if not isinstance(user_id, str) or not user_id.isdecimal():
                     raise ValueError("Discord returned an invalid user identifier.")
-            except (httpx.HTTPError, KeyError, ValueError):
+            except (httpx.HTTPError, KeyError, TypeError, ValueError):
                 raise HTTPException(
                     status_code=502,
                     detail="Discord authentication could not be completed. Please try again.",
                 ) from None
 
-        session_id, _ = app.state.sessions.create(user_id)
+        session_id, _ = app.state.sessions.create(
+            user_id,
+            access_token=access_token,
+            username=user.get("username"),
+            avatar=user.get("avatar"),
+        )
         response = RedirectResponse(configured.public_url + "/dashboard", status_code=303)
         response.delete_cookie("dashboard_oauth_state", path="/auth/discord")
         response.set_cookie(
