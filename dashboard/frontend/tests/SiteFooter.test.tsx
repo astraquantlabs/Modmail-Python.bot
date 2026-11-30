@@ -1,6 +1,8 @@
-import { describe, expect, it } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { cleanup, render, screen } from "@testing-library/react";
 import { SiteFooter } from "../src/components/SiteFooter";
+
+afterEach(() => cleanup());
 
 describe("SiteFooter", () => {
   it("shows required project links and legal pages", () => {
