@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 import math
 import time
 from pathlib import Path
@@ -126,6 +127,10 @@ class PyBot(commands.AutoShardedBot):
     # ---- lifecycle -------------------------------------------------------------------------
     async def _start_integrated_dashboard(self) -> None:
         """Start the optional dashboard API in this bot process when configured."""
+        enabled = os.getenv("DASHBOARD_ENABLED", "false").strip().lower()
+        if enabled not in {"1", "true", "yes", "on"}:
+            return
+
         from dashboard.backend.app.config import DashboardSettings
 
         settings = DashboardSettings.from_env()
