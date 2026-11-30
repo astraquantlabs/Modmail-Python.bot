@@ -10,7 +10,7 @@ from urllib.parse import urlsplit, urlunsplit
 
 import websockets
 
-from .agent_protocol import sign_agent_message, verify_agent_message
+from .agent_protocol import AGENT_PROTOCOL_VERSION, sign_agent_message, verify_agent_message
 
 
 def build_agent_url(dashboard_url: str, installation_id: str) -> str:
@@ -52,7 +52,7 @@ async def _send_signed_heartbeat(
     timestamp = int(time.time())
     nonce = secrets.token_hex(16)
     payload = json.dumps(
-        {"type": "heartbeat", "installation_id": installation_id, "guild_ids": guild_ids},
+        {"type": "heartbeat", "protocol_version": AGENT_PROTOCOL_VERSION, "installation_id": installation_id, "guild_ids": guild_ids},
         separators=(",", ":"),
         sort_keys=True,
     ).encode("utf-8")
@@ -108,6 +108,7 @@ async def _receive_and_handle_command(
     if (
         not isinstance(body, dict)
         or body.get("type") != "command"
+        or body.get("protocol_version") != AGENT_PROTOCOL_VERSION
         or body.get("installation_id") != installation_id
         or not isinstance(body.get("request_id"), str)
         or not isinstance(body.get("command"), dict)
@@ -116,6 +117,7 @@ async def _receive_and_handle_command(
 
     response_body = {
         "type": "response",
+        "protocol_version": AGENT_PROTOCOL_VERSION,
         "installation_id": installation_id,
         "request_id": body["request_id"],
     }
