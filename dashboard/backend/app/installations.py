@@ -254,6 +254,64 @@ class SQLiteInstallationRegistry:
         finally:
             connection.close()
 
+    def replace_agent_guilds(
+        self, installation_id: str, *, guild_ids: list[str]
+    ) -> None:
+        """Refresh guild membership reported by an authenticated active agent."""
+        if not isinstance(guild_ids, list):
+            raise ValueError("Guild IDs must be provided as a list.")
+        validated = [self._validate_snowflake(guild_id, "Guild ID") for guild_id in guild_ids]
+        if len(validated) != len(set(validated)):
+            raise ValueError("Guild IDs must not contain duplicates.")
+        connection = self._connect()
+        try:
+            connection.execute("BEGIN IMMEDIATE")
+            active = connection.execute(
+                "SELECT 1 FROM dashboard_installations "
+                "WHERE installation_id = ? AND status = 'active'",
+                (installation_id,),
+            ).fetchone()
+            if active is None:
+                raise InstallationAccessError("Installation is unavailable.")
+            connection.execute(
+                "DELETE FROM dashboard_installation_guilds WHERE installation_id = ?",
+                (installation_id,),
+            )
+            connection.executemany(
+                "INSERT INTO dashboard_installation_guilds (installation_id, guild_id) VALUES (?, ?)",
+                [(installation_id, guild_id) for guild_id in validated],
+            )
+            connection.commit()
+        except Exception:
+            connection.rollback()
+            raise
+        finally:
+            connection.close()
+
+    def installation_for_guild(self, guild_id: str) -> str | None:
+        """Return the active installation currently reporting a guild, if any."""
+        try:
+            guild = self._validate_snowflake(guild_id, "Guild ID")
+        except ValueError:
+            return None
+        connection = self._connect()
+        try:
+            row = connection.execute(
+                """
+                SELECT guilds.installation_id
+                FROM dashboard_installation_guilds AS guilds
+                JOIN dashboard_installations AS installations
+                  ON installations.installation_id = guilds.installation_id
+                WHERE guilds.guild_id = ? AND installations.status = 'active'
+                ORDER BY installations.created_at DESC
+                LIMIT 1
+                """,
+                (guild,),
+            ).fetchone()
+            return row[0] if row else None
+        finally:
+            connection.close()
+
     def can_access_guild(self, installation_id: str, guild_id: str) -> bool:
         try:
             guild = self._validate_snowflake(guild_id, "Guild ID")
