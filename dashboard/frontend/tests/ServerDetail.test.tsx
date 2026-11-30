@@ -26,6 +26,13 @@ describe("server detail", () => {
           headers: { "Content-Type": "application/json" }
         });
       }
+      if (url === "/api/v1/guilds/42/settings") {
+        return new Response(JSON.stringify({
+          staff_role: 101,
+          automod: { spam: true, links: true, caps: false },
+          security: { anti_nuke: { enabled: true } }
+        }), { status: 200, headers: { "Content-Type": "application/json" } });
+      }
       throw new Error("Unexpected request: " + url);
     });
     vi.stubGlobal("fetch", fetchMock);
@@ -39,7 +46,8 @@ describe("server detail", () => {
     expect(await screen.findByRole("heading", { name: "Python Community" })).toBeInTheDocument();
     await waitFor(() => expect(screen.getByText("installed")).toBeInTheDocument());
     expect(screen.getByText("Server owner")).toBeInTheDocument();
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(screen.getByText("2 enabled")).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
   it("shows a clear message when Discord permissions have been revoked", async () => {
