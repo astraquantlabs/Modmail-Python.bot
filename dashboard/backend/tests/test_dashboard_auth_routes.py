@@ -73,6 +73,9 @@ def test_successful_discord_callback_creates_server_side_session(monkeypatch):
             return self.payload
 
     class FakeDiscordClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
         async def __aenter__(self):
             return self
 
