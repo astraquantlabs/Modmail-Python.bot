@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, Copy, KeyRound, Plus, RefreshCw, Server, Shield, Trash2 } from "lucide-react";
+import { ArrowLeft, KeyRound, Plus, RefreshCw, Server, Shield, Trash2 } from "lucide-react";
 
 type Installation = {
   installation_id: string;
