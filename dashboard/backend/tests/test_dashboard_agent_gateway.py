@@ -103,7 +103,7 @@ def test_agent_websocket_accepts_authenticated_heartbeat_and_rejects_replay(
         headers={"X-CSRF-Token": session.csrf_token},
     ).json()
     payload = json.dumps(
-        {"type": "heartbeat", "installation_id": created["installation_id"]},
+        {"type": "heartbeat", "installation_id": created["installation_id"], "guild_ids": ["111111111111111111"]},
         separators=(",", ":"),
     ).encode()
     timestamp = int(__import__("time").time())
@@ -124,6 +124,7 @@ def test_agent_websocket_accepts_authenticated_heartbeat_and_rejects_replay(
         }
         websocket.send_json(message)
         assert websocket.receive_json()["type"] == "ack"
+        assert client.app.state.installations.can_access_guild(created["installation_id"], "111111111111111111")
         websocket.send_json(message)
         assert websocket.receive_json()["type"] == "error"
 
