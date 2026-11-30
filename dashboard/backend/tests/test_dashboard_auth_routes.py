@@ -258,3 +258,85 @@ def test_current_user_endpoint_does_not_grant_global_owner_to_other_users():
 
     assert response.status_code == 200
     assert response.json()["is_bot_owner"] is False
+
+
+def test_guild_detail_rechecks_manage_permission_on_each_request(monkeypatch):
+    import dashboard.backend.app.main as dashboard_main
+
+    class FakeResponse:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return [
+                {"id": "42", "name": "Allowed server", "icon": None, "owner": False, "permissions": "32"},
+            ]
+
+    class FakeDiscordClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return None
+
+        async def get(self, url, **kwargs):
+            assert url == dashboard_main.DISCORD_GUILDS_URL
+            return FakeResponse()
+
+    monkeypatch.setattr(dashboard_main.httpx, "AsyncClient", FakeDiscordClient)
+    client = TestClient(create_app(settings))
+    session_id, _ = client.app.state.sessions.create(
+        "123456789012345678", access_token="oauth-token"
+    )
+    client.cookies.set("dashboard_session", session_id)
+
+    response = client.get("/api/v1/guilds/42")
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "id": "42",
+        "name": "Allowed server",
+        "icon": None,
+        "owner": False,
+    }
+
+
+def test_guild_detail_denies_servers_without_manage_permission(monkeypatch):
+    import dashboard.backend.app.main as dashboard_main
+
+    class FakeResponse:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return [
+                {"id": "42", "name": "Viewer server", "icon": None, "owner": False, "permissions": "0"},
+            ]
+
+    class FakeDiscordClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return None
+
+        async def get(self, url, **kwargs):
+            assert url == dashboard_main.DISCORD_GUILDS_URL
+            return FakeResponse()
+
+    monkeypatch.setattr(dashboard_main.httpx, "AsyncClient", FakeDiscordClient)
+    client = TestClient(create_app(settings))
+    session_id, _ = client.app.state.sessions.create(
+        "123456789012345678", access_token="oauth-token"
+    )
+    client.cookies.set("dashboard_session", session_id)
+
+    response = client.get("/api/v1/guilds/42")
+
+    assert response.status_code == 404
