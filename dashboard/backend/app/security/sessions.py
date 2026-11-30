@@ -135,6 +135,7 @@ class SQLiteSessionStore(SessionStore):
         session_secret: str | bytes | None = None,
         csrf_secret: str | bytes | None = None,
     ):
+        from contextlib import contextmanager
         from pathlib import Path
         import sqlite3
 
@@ -147,6 +148,7 @@ class SQLiteSessionStore(SessionStore):
             csrf_secret=csrf_secret,
         )
         self._sqlite3 = sqlite3
+        self._contextmanager = contextmanager
         self._database_path = Path(database_path)
         if str(self._database_path) == ":memory:":
             raise ValueError("Persistent sessions require a file-backed SQLite database.")
@@ -156,7 +158,7 @@ class SQLiteSessionStore(SessionStore):
             + self._session_secret
         ).digest()
         self._cipher = AESGCM(encryption_key)
-        with self._connect() as connection:
+        with self._connection() as connection:
             connection.execute(
                 """
                 CREATE TABLE IF NOT EXISTS dashboard_sessions (
@@ -183,6 +185,18 @@ class SQLiteSessionStore(SessionStore):
         connection.execute("PRAGMA foreign_keys=ON")
         return connection
 
+    @_contextmanager
+    def _connection(self):
+        connection = self._connect()
+        try:
+            yield connection
+            connection.commit()
+        except Exception:
+            connection.rollback()
+            raise
+        finally:
+            connection.close()
+
     def create(
         self,
         user_id: str,
@@ -205,7 +219,7 @@ class SQLiteSessionStore(SessionStore):
             nonce, access_token.encode("utf-8"), session_id.encode("utf-8")
         )
         try:
-            with self._connect() as connection:
+            with self._connection() as connection:
                 connection.execute(
                     """
                     INSERT INTO dashboard_sessions
