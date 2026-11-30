@@ -344,5 +344,5 @@ The production frontend build is written to `dashboard/frontend/dist`. Configure
 - The dashboard supports Discord OAuth2 sign-in, profile retrieval, and discovery of servers where the user is owner or has Manage Server/Administrator permission.
 - The detailed server configuration and bot-runtime integration are not complete yet.
 - OAuth access tokens and sessions are held in process memory. Restarting the API signs users out.
-- The dashboard's public Rules, Terms and Privacy routes are project-page placeholders and must be reviewed and completed before production publication.
+- The dashboard's public Rules, Terms and Privacy routes are project-page placeholders and must be reviewed and completed before production publication. If `DISCORD_TOKEN` is already configured in the bot/API host's private environment, the dashboard can verify whether the bot is installed in a server. This credential is used only by the backend for a Discord API membership check; it is never returned to the browser. If it is not configured, the dashboard reports the installation state as `not_configured` rather than guessing.
 - Do not treat OAuth access as proof that the bot is installed in a server; bot-installation checks and protected server actions are part of the next implementation work.
