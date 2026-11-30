@@ -174,6 +174,9 @@ def test_guild_endpoint_filters_to_guilds_user_can_manage(monkeypatch):
             ]
 
     class FakeDiscordClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
         async def __aenter__(self):
             return self
 
