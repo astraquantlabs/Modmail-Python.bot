@@ -153,7 +153,12 @@ class PyBot(commands.AutoShardedBot):
             log_level="warning",
             access_log=False,
         )
-        self.dashboard_server = uvicorn.Server(configuration)
+        class EmbeddedDashboardServer(uvicorn.Server):
+            def install_signal_handlers(self) -> None:
+                # discord.py owns process signals; Uvicorn must not replace them.
+                return
+
+        self.dashboard_server = EmbeddedDashboardServer(configuration)
         self.dashboard_task = asyncio.create_task(
             self.dashboard_server.serve(), name="programming-bot-dashboard"
         )
