@@ -341,7 +341,34 @@ def test_guild_detail_denies_servers_without_manage_permission(monkeypatch):
 
     assert response.status_code == 404
 
-def test_bot_installation_status_is_unknown_when_bot_token_is_not_configured():
+def test_bot_installation_status_is_unknown_when_bot_token_is_not_configured(monkeypatch):
+    import dashboard.backend.app.main as dashboard_main
+
+    class FakeResponse:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return [{
+                "id": "42", "name": "Allowed", "icon": None,
+                "owner": True, "permissions": "0",
+            }]
+
+    class FakeDiscordClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return None
+
+        async def get(self, url, **kwargs):
+            assert url == dashboard_main.DISCORD_GUILDS_URL
+            return FakeResponse()
+
+    monkeypatch.setattr(dashboard_main.httpx, "AsyncClient", FakeDiscordClient)
     client = TestClient(create_app(settings()))
     session_id, _ = client.app.state.sessions.create(
         "123456789012345678", access_token="oauth-token"
