@@ -17,7 +17,6 @@ def main() -> None:
         factory=True,
         host=settings.host,
         port=settings.port,
-        factory_kwargs={"settings": settings},
         proxy_headers=False,
         access_log=False,
     )
