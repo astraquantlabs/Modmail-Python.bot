@@ -56,6 +56,7 @@ class PyBot(commands.AutoShardedBot):
         self.started_at = time.time()
         self.dashboard_server = None
         self.dashboard_task = None
+        self.dashboard_agent_task = None
         self.suppressed_deletes: set[int] = set()   # message ids automod removed (so the message log skips them)
         self.add_check(self._prefix_gate)
 
@@ -175,6 +176,39 @@ class PyBot(commands.AutoShardedBot):
 
         self.dashboard_task.add_done_callback(report_dashboard_failure)
 
+    async def _start_dashboard_agent(self) -> None:
+        """Connect this bot process to a separately hosted dashboard when configured."""
+        dashboard_url = os.getenv("DASHBOARD_AGENT_URL", "").strip()
+        installation_id = os.getenv("DASHBOARD_INSTALLATION_ID", "").strip()
+        agent_token = os.getenv("DASHBOARD_AGENT_TOKEN", "")
+        configured = (dashboard_url, installation_id, agent_token)
+        if not any(configured):
+            return
+        if not all(configured):
+            log.warning(
+                "dashboard agent settings are incomplete; set DASHBOARD_AGENT_URL, "
+                "DASHBOARD_INSTALLATION_ID and DASHBOARD_AGENT_TOKEN together"
+            )
+            return
+        try:
+            from dashboard.backend.app.agent_client import run_agent_forever
+        except ImportError:
+            log.warning(
+                "dashboard agent dependency is unavailable; install "
+                "dashboard/backend/requirements.txt to enable remote dashboard connectivity"
+            )
+            return
+        self.dashboard_agent_task = asyncio.create_task(
+            run_agent_forever(
+                dashboard_url,
+                installation_id,
+                agent_token,
+                guild_ids_provider=lambda: [str(guild.id) for guild in self.guilds],
+            ),
+            name="programming-bot-dashboard-agent",
+        )
+        log.info("outbound dashboard agent started for installation %s", installation_id)
+
     async def setup_hook(self):
         self.session = aiohttp.ClientSession()
         await self._start_integrated_dashboard()
@@ -198,8 +232,12 @@ class PyBot(commands.AutoShardedBot):
             await self.tree.sync()
         except Exception:
             log.exception("slash command sync failed")
+        await self._start_dashboard_agent()
 
     async def close(self):
+        if self.dashboard_agent_task is not None and not self.dashboard_agent_task.done():
+            self.dashboard_agent_task.cancel()
+            await asyncio.gather(self.dashboard_agent_task, return_exceptions=True)
         if self.dashboard_server is not None:
             self.dashboard_server.should_exit = True
             if self.dashboard_task is not None and not self.dashboard_task.done():
