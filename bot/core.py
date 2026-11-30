@@ -3,8 +3,8 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import os
 import math
+import os
 import time
 from pathlib import Path
 from typing import Optional
@@ -155,6 +155,7 @@ class PyBot(commands.AutoShardedBot):
             log_level="warning",
             access_log=False,
         )
+
         class EmbeddedDashboardServer(uvicorn.Server):
             def install_signal_handlers(self) -> None:
                 # discord.py owns process signals; Uvicorn must not replace them.
@@ -173,6 +174,7 @@ class PyBot(commands.AutoShardedBot):
                 log.error("Dashboard API stopped unexpectedly: %s", error)
 
         self.dashboard_task.add_done_callback(report_dashboard_failure)
+
     async def setup_hook(self):
         self.session = aiohttp.ClientSession()
         await self._start_integrated_dashboard()
