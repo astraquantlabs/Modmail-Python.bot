@@ -29,8 +29,10 @@ class AgentConnection:
         self._secret = token.encode("utf-8")
         self._pending: dict[str, asyncio.Future] = {}
         self._send_lock = asyncio.Lock()
+        self.ready = asyncio.Event()
 
     async def request(self, command: dict, *, timeout_seconds: float = 15.0):
+        await asyncio.wait_for(self.ready.wait(), timeout_seconds)
         request_id = secrets.token_hex(16)
         payload = json.dumps(
             {
@@ -89,7 +91,7 @@ async def request_agent(app, guild_id: str, command: dict):
         return await connection.request(command)
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="The bot agent did not respond in time.") from None
-    except (ConnectionError, RuntimeError):
+    except Exception:
         raise HTTPException(status_code=503, detail="The bot agent could not complete this request.") from None
 
 
@@ -248,6 +250,7 @@ async def agent_socket(websocket: WebSocket, installation_id: str):
                 "installation_id": installation_id,
                 "server_time": int(time.time()),
             })
+            connection.ready.set()
     except WebSocketDisconnect:
         pass
     finally:
