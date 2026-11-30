@@ -1,17 +1,93 @@
 """Authenticated installation management and bot-agent WebSocket transport."""
 from __future__ import annotations
 
+import asyncio
 import json
+import secrets
 import time
 
 from fastapi import APIRouter, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import Response
 
-from .agent_protocol import AgentAuthenticationError, verify_and_consume_agent_message
+from .agent_protocol import (
+    AgentAuthenticationError,
+    sign_agent_message,
+    verify_and_consume_agent_message,
+)
 from .installations import InstallationAccessError
 from .security.csrf import verify_csrf_token
 
 router = APIRouter()
+
+
+class AgentConnection:
+    """One authenticated live agent connection with correlated request/response calls."""
+
+    def __init__(self, websocket: WebSocket, installation_id: str, token: str):
+        self.websocket = websocket
+        self.installation_id = installation_id
+        self._secret = token.encode("utf-8")
+        self._pending: dict[str, asyncio.Future] = {}
+        self._send_lock = asyncio.Lock()
+
+    async def request(self, command: dict, *, timeout_seconds: float = 15.0):
+        request_id = secrets.token_hex(16)
+        payload = json.dumps(
+            {
+                "type": "command",
+                "installation_id": self.installation_id,
+                "request_id": request_id,
+                "command": command,
+            },
+            separators=(",", ":"),
+            sort_keys=True,
+        ).encode("utf-8")
+        timestamp = int(time.time())
+        nonce = secrets.token_hex(16)
+        envelope = {
+            "timestamp": timestamp,
+            "nonce": nonce,
+            "signature": sign_agent_message(
+                self._secret, timestamp, nonce, payload
+            ),
+            "payload": payload.decode("utf-8"),
+        }
+        future = asyncio.get_running_loop().create_future()
+        self._pending[request_id] = future
+        try:
+            async with self._send_lock:
+                await self.websocket.send_json(envelope)
+            return await asyncio.wait_for(future, timeout_seconds)
+        finally:
+            self._pending.pop(request_id, None)
+
+    def deliver_response(self, body: dict) -> bool:
+        request_id = body.get("request_id")
+        future = self._pending.get(request_id)
+        if future is None or future.done():
+            return False
+        error = body.get("error")
+        if error:
+            future.set_exception(RuntimeError(str(error)[:300]))
+        else:
+            future.set_result(body.get("result"))
+        return True
+
+
+async def request_agent(app, guild_id: str, command: dict):
+    """Send a narrowly defined command to the active agent assigned to a guild."""
+    installation_id = app.state.installations.installation_for_guild(guild_id)
+    if installation_id is None:
+        raise HTTPException(status_code=503, detail="No active bot installation reports this server.")
+    connection = app.state.agent_connections.get(installation_id)
+    if connection is None:
+        raise HTTPException(status_code=503, detail="The bot agent for this server is offline.")
+    try:
+        return await connection.request(command)
+    except asyncio.TimeoutError:
+        raise HTTPException(status_code=504, detail="The bot agent did not respond in time.") from None
+    except (ConnectionError, RuntimeError):
+        raise HTTPException(status_code=503, detail="The bot agent could not complete this request.") from None
 
 
 def _session(request: Request):
@@ -110,7 +186,8 @@ async def agent_socket(websocket: WebSocket, installation_id: str):
         return
 
     await websocket.accept()
-    websocket.app.state.agent_connections[installation_id] = websocket
+    connection = AgentConnection(websocket, installation_id, token)
+    websocket.app.state.agent_connections[installation_id] = connection
     try:
         while True:
             raw = await websocket.receive_text()
@@ -131,7 +208,7 @@ async def agent_socket(websocket: WebSocket, installation_id: str):
                 if (
                     not isinstance(body, dict)
                     or body.get("installation_id") != installation_id
-                    or body.get("type") != "heartbeat"
+                    or body.get("type") not in {"heartbeat", "response"}
                 ):
                     raise ValueError("unsupported agent message")
                 verify_and_consume_agent_message(
@@ -144,10 +221,13 @@ async def agent_socket(websocket: WebSocket, installation_id: str):
                     nonce_store=websocket.app.state.agent_nonces,
                     max_clock_skew_seconds=30,
                 )
-                guild_ids = body.get("guild_ids", [])
-                websocket.app.state.installations.replace_agent_guilds(
-                    installation_id, guild_ids=guild_ids
-                )
+                if body["type"] == "heartbeat":
+                    guild_ids = body.get("guild_ids", [])
+                    websocket.app.state.installations.replace_agent_guilds(
+                        installation_id, guild_ids=guild_ids
+                    )
+                elif not connection.deliver_response(body):
+                    raise ValueError("unmatched agent response")
             except (KeyError, TypeError, ValueError, json.JSONDecodeError, AgentAuthenticationError):
                 await websocket.send_json({"type": "error", "detail": "Agent message rejected."})
                 continue
