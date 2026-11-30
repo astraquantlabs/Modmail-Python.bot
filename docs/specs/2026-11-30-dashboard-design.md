@@ -713,3 +713,19 @@ The support server and Python D.S website are external community/project resourc
 Keep external destinations in a centralized site configuration where practical so maintainers can update them without editing multiple components. Validate links during release checks. Clearly identify external destinations and do not embed third-party pages in a way that leaks dashboard credentials or private data.
 
 These public pages and links are part of the website scope and must be included in the frontend navigation/footer, responsive layouts, accessibility checks and documentation. They are public information pages; they do not require dashboard login.
+
+### 28.6 AI-tool attribution and non-affiliation notice
+
+At the very bottom of every public dashboard page, display a subtle, small-print footer line:
+
+**AI helpers:** ChatGPT (OpenAI) · Claude (Anthropic)
+
+The footer is an informational attribution only. It must not use either company's logo, trade dress, or visual identity in a way that implies sponsorship, partnership, certification, or endorsement. Link to official product/company pages only if those destinations are verified and the links are clearly external.
+
+The Legal page must include a plain-language notice substantially equivalent to:
+
+> **Third-party AI names and trademarks.** ChatGPT is a product name associated with OpenAI, and Claude is a product name associated with Anthropic. These names and any related trademarks belong to their respective owners. Programming Bot is an independent, community-developed project. It is not owned, operated, sponsored, endorsed, certified, or officially affiliated with OpenAI or Anthropic. Mentioning these products identifies optional AI helper tools or integrations only; it does not imply that either company has reviewed, approved, or supports this project.
+
+> **No guarantee against legal claims or platform action.** This notice is intended to avoid confusion about affiliation and trademark ownership. It does not grant permission to use third-party marks, override another party's rights or terms, or guarantee that a rights holder will never raise a concern, send a notice, request a change, or take legal action. The project maintainer will review credible rights-holder concerns and make appropriate corrections where warranted.
+
+Do not claim that adding a disclaimer makes the site immune from fines, takedowns, lawsuits, or other legal action. Do not state that OpenAI or Anthropic has approved the project. Do not claim the project uses either service unless an actual integration is implemented and documented. Distinguish a product mention from an active integration. Have the final legal text reviewed for the jurisdictions and deployment model before public launch.
