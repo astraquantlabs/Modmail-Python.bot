@@ -10,9 +10,10 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 
 from .config import DashboardSettings
+from .configuration import (ConfigurationUpdateError, apply_automod_update, get_configuration_history, validate_automod_update)
 from .security.csrf import verify_csrf_token
 from .security.oauth import OAuthStateStore
-from .security.rbac import is_global_owner
+from .security.rbac import is_global_owner, role_allows
 from .security.sessions import SessionStore
 
 DISCORD_AUTHORIZE_URL = "https://discord.com/oauth2/authorize"
@@ -258,6 +259,51 @@ def create_app(
                 status_code=503,
                 detail="Server settings are temporarily unavailable.",
             ) from None
+    @app.put("/api/v1/guilds/{guild_id}/settings")
+    async def update_guild_settings(
+        guild_id: str, request: Request, payload: dict[str, object]
+    ) -> dict[str, object]:
+        """Apply a narrow, validated settings update after live permission and CSRF checks."""
+        session = _session_from_request(request)
+        if not verify_csrf_token(session.csrf_token, request.headers.get("X-CSRF-Token")):
+            raise HTTPException(status_code=403, detail="CSRF validation failed.")
+        await guild_detail(guild_id, request)
+        if not role_allows("server_administrator", "settings.write"):
+            raise HTTPException(status_code=403, detail="Server administrator permission is required.")
+        runtime = app.state.bot_runtime
+        if runtime is None:
+            raise HTTPException(status_code=503, detail="Bot runtime is not connected.")
+        if not guild_id.isdecimal():
+            raise HTTPException(status_code=404, detail="Server not found or access denied.")
+        if runtime.get_guild(int(guild_id)) is None:
+            raise HTTPException(status_code=404, detail="Bot is not installed in this server.")
+        try:
+            changes = validate_automod_update(payload)
+            updated = apply_automod_update(runtime.store, int(guild_id), session.user_id, changes)
+        except ConfigurationUpdateError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from None
+        except Exception:
+            raise HTTPException(status_code=503, detail="Settings could not be saved. No changes were retained.") from None
+        return {"automod": updated}
+
+    @app.get("/api/v1/guilds/{guild_id}/settings/history")
+    async def guild_settings_history(guild_id: str, request: Request) -> list[dict]:
+        """Return a bounded history of non-secret dashboard configuration changes."""
+        await guild_detail(guild_id, request)
+        runtime = app.state.bot_runtime
+        if runtime is None:
+            raise HTTPException(status_code=503, detail="Bot runtime is not connected.")
+        if not guild_id.isdecimal():
+            raise HTTPException(status_code=404, detail="Server not found or access denied.")
+        if runtime.get_guild(int(guild_id)) is None:
+            raise HTTPException(status_code=404, detail="Bot is not installed in this server.")
+        try:
+            return get_configuration_history(runtime.store, int(guild_id))
+        except ConfigurationUpdateError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from None
+        except Exception:
+            raise HTTPException(status_code=503, detail="Configuration history is unavailable.") from None
+
     @app.get("/auth/discord")
     async def discord_login() -> RedirectResponse:
         state = app.state.oauth_states.issue()
