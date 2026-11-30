@@ -24,3 +24,27 @@ def test_session_store_does_not_return_session_for_unknown_id():
     store = SessionStore()
 
     assert store.get("unknown-session-id") is None
+
+
+def test_session_id_is_signed_and_tampering_is_rejected():
+    store = SessionStore(
+        session_secret="session-secret-material-that-is-long-enough",
+        csrf_secret="csrf-secret-material-that-is-long-enough",
+    )
+    session_id, _ = store.create(user_id="123456789012345678")
+
+    assert store.get(session_id) is not None
+    assert store.get(session_id + "tampered") is None
+
+
+def test_csrf_token_is_bound_to_the_signed_session():
+    store = SessionStore(
+        session_secret="session-secret-material-that-is-long-enough",
+        csrf_secret="csrf-secret-material-that-is-long-enough",
+    )
+    first_id, first = store.create(user_id="123456789012345678")
+    second_id, second = store.create(user_id="123456789012345678")
+
+    assert first_id != second_id
+    assert first.csrf_token != second.csrf_token
+    assert len(first.csrf_token) == 64
