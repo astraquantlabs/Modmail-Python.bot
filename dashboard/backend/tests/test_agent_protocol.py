@@ -77,3 +77,20 @@ def test_invalid_nonce_is_rejected(nonce):
 def test_short_shared_secret_is_rejected():
     with pytest.raises(AgentAuthenticationError, match="secret"):
         sign_agent_message(b"short", int(time.time()), "0" * 32, b"{}")
+
+
+def test_signature_uses_newline_delimited_message_framing():
+    import hashlib
+    import hmac
+
+    secret = b"f" * 32
+    timestamp = 1234567890
+    nonce = "0123456789abcdef0123456789abcdef"
+    payload = b"{}"
+    expected = hmac.new(
+        secret,
+        str(timestamp).encode("ascii") + b"\\n" + nonce.encode("ascii") + b"\\n" + payload,
+        hashlib.sha256,
+    ).hexdigest()
+
+    assert sign_agent_message(secret, timestamp, nonce, payload) == expected
