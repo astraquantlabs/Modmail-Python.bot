@@ -41,9 +41,12 @@ def _can_manage_guild(guild: dict) -> bool:
     return bool(permissions & (MANAGE_GUILD_PERMISSION | ADMINISTRATOR_PERMISSION))
 
 
-def create_app(settings: DashboardSettings | Callable[[], DashboardSettings]) -> FastAPI:
+def create_app(settings: DashboardSettings | Callable[[], DashboardSettings] | None = None) -> FastAPI:
     """Create an isolated dashboard API without starting the Discord bot."""
-    configured = settings() if callable(settings) else settings
+    if settings is None:
+        configured = DashboardSettings.from_env()
+    else:
+        configured = settings() if callable(settings) else settings
     if not configured.enabled:
         raise RuntimeError("Dashboard is disabled. Set DASHBOARD_ENABLED=true to enable it.")
 
