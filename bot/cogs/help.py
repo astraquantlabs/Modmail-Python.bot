@@ -53,10 +53,14 @@ def _line(cmd: commands.Command, slash: bool) -> str:
     return f"`{lead}{qn}{sig}`\n{desc}"
 
 
-def _cog_fields(name: str, cog, *, include_hidden: bool = False) -> list[tuple[str, str]]:
+def _cog_fields(
+    name: str, cog, *, include_hidden: bool = False, command_names: set[str] | None = None
+) -> list[tuple[str, str]]:
     """Render one cog as Discord-safe fields without dropping long command lists."""
     lines = []
     for cmd in cog.get_commands():
+        if command_names is not None and cmd.name not in command_names:
+            continue
         if cmd.hidden and not include_hidden:
             continue
         lines.extend(
@@ -123,7 +127,11 @@ def build_pages(bot: commands.Bot, is_owner: bool) -> list[discord.Embed]:
         for name in sorted(cog_names):
             cog = public_cogs.get(name)
             if cog is not None:
-                public_fields[page_index].extend(_cog_fields(name, cog))
+                if name == "CodeRunner":
+                    # The execution command is public; runner configuration is staff-only.
+                    public_fields[page_index].extend(_cog_fields(name, cog, command_names={"run"}))
+                else:
+                    public_fields[page_index].extend(_cog_fields(name, cog))
                 assigned.add(name)
 
     # Any newly added public cog automatically appears on the third public page.
@@ -133,6 +141,9 @@ def build_pages(bot: commands.Bot, is_owner: bool) -> list[discord.Embed]:
 
     staff_fields: list[tuple[str, str]] = []
     owner_fields: list[tuple[str, str]] = []
+    runner_cog = bot.cogs.get("CodeRunner")
+    if runner_cog is not None:
+        staff_fields.extend(_cog_fields("Code Runner Configuration", runner_cog, command_names={"runner"}))
     for name, cog in sorted(bot.cogs.items()):
         if name in STAFF_COGS:
             staff_fields.extend(_cog_fields(name, cog))
