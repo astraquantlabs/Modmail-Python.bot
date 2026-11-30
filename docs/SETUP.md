@@ -357,3 +357,53 @@ The production frontend build is written to `dashboard/frontend/dist`. Configure
 - OAuth access tokens and sessions are held in process memory. Restarting the API signs users out.
 - The dashboard's public Rules, Terms and Privacy routes are project-page placeholders and must be reviewed and completed before production publication. If `DISCORD_TOKEN` is already configured in the bot/API host's private environment, the dashboard can verify whether the bot is installed in a server. This credential is used only by the backend for a Discord API membership check; it is never returned to the browser. If it is not configured, the dashboard reports the installation state as `not_configured` rather than guessing.
 - OAuth access is not proof that the bot is installed. The dashboard checks bot membership separately using the private `DISCORD_TOKEN` when available.
+
+## Cloudflare Pages frontend deployment
+
+The dashboard frontend is a Vite static site. Deploy it to Cloudflare Pages while keeping the Discord bot and FastAPI dashboard API on a Python-capable host. Pages Functions in `dashboard/frontend/functions/` proxy only `/api/*` and `/auth/*` requests to the API host. Browser cookies and CSRF headers are forwarded through the same-origin Pages URL; the bot token and OAuth client secret remain on the backend host.
+
+### Cloudflare Pages project settings
+
+Create a Pages project connected to this repository and use these exact build settings:
+
+| Setting | Value |
+|---|---|
+| Framework preset | Vite |
+| Root directory | `dashboard/frontend` |
+| Build command | `npm run build` |
+| Build output directory | `dist` |
+| Node.js version | 20 |
+
+In **Settings → Environment variables**, add the non-secret variable `API_ORIGIN` for both Preview and Production environments. Its value must be the HTTPS origin of the publicly reachable FastAPI service, for example `https://dashboard-api.example.com`. Do not include a path, credentials, query string or trailing route. The Pages proxy rejects non-HTTPS public origins. HTTP localhost is accepted only for local development.
+
+The API host must expose the FastAPI service through HTTPS, normally using a trusted reverse proxy in front of the bot host. Configure the proxy to forward `/api/*` and `/auth/*` requests to the integrated dashboard port. If the hosting panel requires the Python process to listen on all interfaces, set `DASHBOARD_HOST=0.0.0.0` and restrict direct access to that port at the host firewall; the public entry point should remain the HTTPS reverse proxy. Do not expose the raw Uvicorn port directly.
+
+### Backend environment
+
+On the Python bot host, set the dashboard public URL and Discord callback to the Pages domain (not the API origin):
+
+```dotenv
+DASHBOARD_ENABLED=true
+DASHBOARD_MODE=integrated
+DASHBOARD_ENV=production
+DASHBOARD_HOST=127.0.0.1
+DASHBOARD_PORT=8081
+DASHBOARD_PUBLIC_URL=https://YOUR-PAGES-DOMAIN.pages.dev
+DISCORD_REDIRECT_URI=https://YOUR-PAGES-DOMAIN.pages.dev/auth/discord/callback
+```
+
+Keep the existing per-installation `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `SESSION_SECRET`, `CSRF_SECRET`, `OWNER_ID` and private `DISCORD_TOKEN` values in the backend host's environment. In the Discord Developer Portal, register the exact Pages callback URL shown above. Never add bot credentials or OAuth secrets to Cloudflare Pages frontend variables, Vite `VITE_*` variables, repository files or browser code.
+
+If you use a custom domain, replace the Pages domain consistently in `DASHBOARD_PUBLIC_URL`, `DISCORD_REDIRECT_URI` and the Discord OAuth2 redirect URL. Keep `API_ORIGIN` pointed at the backend HTTPS origin.
+
+### Deploy and verify
+
+1. Push the approved branch to GitHub and connect the repository to Cloudflare Pages.
+2. Set the root directory and build settings from the table above.
+3. Add `API_ORIGIN` to the Pages environment settings.
+4. Configure the Python host and HTTPS reverse proxy as described above.
+5. Deploy a Pages preview first. Check that `/` loads, static assets return successfully, and `/api/v1/health` returns `{"status":"ok"}` through the Pages domain.
+6. Check `/auth/discord` redirects to Discord and that the callback returns to the Pages domain. Complete a sign-in test before inviting other users.
+7. Confirm browser developer tools show no bot token, OAuth client secret, session secret or CSRF secret in frontend assets or responses.
+
+Do not enable public production use until OAuth, session cookies, CSRF-protected settings updates, server permission checks, and backend availability have been verified on the actual hosting provider. Cloudflare Pages hosts the frontend and proxy functions; it does not host or keep the Discord gateway bot online.
