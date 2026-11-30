@@ -231,6 +231,8 @@ async def agent_socket(websocket: WebSocket, installation_id: str):
             except (KeyError, TypeError, ValueError, json.JSONDecodeError, AgentAuthenticationError):
                 await websocket.send_json({"type": "error", "detail": "Agent message rejected."})
                 continue
+            if body["type"] == "response":
+                continue
             websocket.app.state.agent_last_seen[installation_id] = int(time.time())
             await websocket.send_json({
                 "type": "ack",
@@ -240,5 +242,5 @@ async def agent_socket(websocket: WebSocket, installation_id: str):
     except WebSocketDisconnect:
         pass
     finally:
-        if websocket.app.state.agent_connections.get(installation_id) is websocket:
+        if websocket.app.state.agent_connections.get(installation_id) is connection:
             websocket.app.state.agent_connections.pop(installation_id, None)
