@@ -304,6 +304,7 @@ Set these values in the host's private environment configuration (not in Git):
 
 ```dotenv
 DASHBOARD_ENABLED=true
+DASHBOARD_MODE=integrated
 DASHBOARD_ENV=production
 DASHBOARD_HOST=127.0.0.1
 DASHBOARD_PORT=8081
@@ -318,14 +319,21 @@ OWNER_ID=YOUR_DISCORD_USER_ID
 
 Generate independent random values for `SESSION_SECRET` and `CSRF_SECRET`. Keep the service behind HTTPS and a trusted reverse proxy. The current Phase 1 session and OAuth state stores are process-local; run one API process only. Multiple API replicas and persistent session storage are deferred to the later distributed-services phase.
 
-Install the backend dependencies and start the API from the repository root:
+Install the backend dependencies:
 
 ```bash
 python -m pip install -r dashboard/backend/requirements.txt
+```
+
+With `DASHBOARD_MODE=integrated` (the default), start the bot normally using `python main.py`. The FastAPI dashboard starts inside the bot's asyncio process and reads the real `PyBot.health_snapshot()` data. Only the configured global Bot Owner can see global bot diagnostics; server-level access remains separately permission-checked.
+
+For a separately hosted API, set `DASHBOARD_MODE=standalone` on the API host and run:
+
+```bash
 python -m dashboard.backend.run
 ```
 
-The dashboard API binds to `DASHBOARD_HOST:DASHBOARD_PORT`. Do not expose the API directly to the public internet without TLS termination, trusted proxy configuration and a deployment-specific security review.
+Standalone mode does not share the bot process and therefore reports bot runtime metrics as not connected. Do not run both modes on the same host and port. The dashboard API binds to `DASHBOARD_HOST:DASHBOARD_PORT`. Keep it behind HTTPS and a trusted reverse proxy; do not expose the API directly to the public internet without a deployment-specific security review.
 
 ### Frontend development and build
 
@@ -342,7 +350,7 @@ The production frontend build is written to `dashboard/frontend/dist`. Configure
 ### Current Phase 1 limits
 
 - The dashboard supports Discord OAuth2 sign-in, profile retrieval, and discovery of servers where the user is owner or has Manage Server/Administrator permission.
-- The detailed server configuration and bot-runtime integration are not complete yet.
+- Server selection, live Discord permission rechecks, bot-installation detection and the integrated runtime overview are available. Detailed configuration writes and management controls are still being developed.
 - OAuth access tokens and sessions are held in process memory. Restarting the API signs users out.
 - The dashboard's public Rules, Terms and Privacy routes are project-page placeholders and must be reviewed and completed before production publication. If `DISCORD_TOKEN` is already configured in the bot/API host's private environment, the dashboard can verify whether the bot is installed in a server. This credential is used only by the backend for a Discord API membership check; it is never returned to the browser. If it is not configured, the dashboard reports the installation state as `not_configured` rather than guessing.
-- Do not treat OAuth access as proof that the bot is installed in a server; bot-installation checks and protected server actions are part of the next implementation work.
+- OAuth access is not proof that the bot is installed. The dashboard checks bot membership separately using the private `DISCORD_TOKEN` when available.
