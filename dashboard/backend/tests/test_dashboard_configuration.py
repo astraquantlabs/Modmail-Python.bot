@@ -232,3 +232,30 @@ def test_dashboard_settings_read_requires_the_derived_server_role(monkeypatch, t
 
     assert response.status_code == 403
     assert response.json()["detail"] == "Server role does not permit reading settings."
+
+def test_storage_rejects_malformed_dashboard_configuration_history():
+    from bot.store import Store
+
+    valid = {
+        "settings": {},
+        "dashboard_config_history": [{
+            "guild_id": 42,
+            "actor_id": "123456789012345678",
+            "changed_fields": ["automod.spam"],
+            "timestamp": "2026-11-30T12:00:00+00:00",
+        }],
+    }
+    Store._validate_loaded_data(valid)
+
+    malformed = {
+        "settings": {},
+        "dashboard_config_history": [{
+            "guild_id": "42",
+            "actor_id": "not-a-discord-id",
+            "changed_fields": ["security.secret"],
+            "timestamp": "not-a-timestamp",
+        }],
+    }
+    with pytest.raises(ValueError):
+        Store._validate_loaded_data(malformed)
+
