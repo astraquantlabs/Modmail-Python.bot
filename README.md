@@ -120,3 +120,8 @@ For very large deployments, shard planning, persistent storage strategy, Discord
 ## License
 
 Programming Bot is released under the [MIT License](LICENSE).
+
+
+## Optional dashboard
+
+An opt-in React + FastAPI dashboard is under active phased development in `dashboard/`. It uses each installation's own Discord OAuth2 application and keeps the bot token separate from dashboard authentication. The dashboard is disabled by default; see [Dashboard setup](docs/SETUP.md#optional-dashboard-phase-1-foundation) for the current development and deployment instructions. Do not deploy it as a production admin panel until the remaining Phase 1 checks and approval gates are complete.
