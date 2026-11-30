@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+import os
+from pathlib import Path
 from time import monotonic
 from urllib.parse import urlencode
 
@@ -15,6 +17,9 @@ from .security.csrf import verify_csrf_token
 from .security.oauth import OAuthStateStore
 from .security.rbac import is_global_owner, role_allows
 from .security.sessions import SessionStore
+from .agent_gateway import router as agent_gateway_router
+from .installations import SQLiteInstallationRegistry
+from .replay_store import SQLiteNonceStore
 
 DISCORD_AUTHORIZE_URL = "https://discord.com/oauth2/authorize"
 DISCORD_TOKEN_URL = "https://discord.com/api/oauth2/token"
@@ -68,6 +73,13 @@ def create_app(
     app.state.settings = configured
     app.state.started_at = monotonic()
     app.state.bot_runtime = bot_runtime
+    data_dir = Path(os.environ.get("DASHBOARD_DATA_DIR", "data/dashboard"))
+    data_dir.mkdir(parents=True, exist_ok=True)
+    app.state.installations = SQLiteInstallationRegistry(data_dir / "installations.sqlite3")
+    app.state.agent_nonces = SQLiteNonceStore(data_dir / "agent-nonces.sqlite3")
+    app.state.agent_connections = {}
+    app.state.agent_last_seen = {}
+    app.include_router(agent_gateway_router)
     app.state.oauth_states = OAuthStateStore()
     app.state.sessions = SessionStore(
         session_secret=configured.session_secret,
