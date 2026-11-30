@@ -53,3 +53,20 @@ def test_invalid_nonce_claims_are_rejected(tmp_path, installation_id, nonce, exp
 
     with pytest.raises(ValueError):
         store.consume_nonce(installation_id, nonce, expires_at=expires_at, now=100)
+
+
+def test_concurrent_duplicate_claims_are_accepted_exactly_once(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+
+    store = SQLiteNonceStore(tmp_path / "replay.sqlite3")
+
+    def consume(_):
+        return store.consume_nonce(
+            "installation-a", NONCE, expires_at=200, now=100,
+        )
+
+    with ThreadPoolExecutor(max_workers=8) as executor:
+        results = list(executor.map(consume, range(16)))
+
+    assert results.count(True) == 1
+    assert results.count(False) == 15
