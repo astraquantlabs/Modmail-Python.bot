@@ -93,3 +93,56 @@ async def test_agent_runner_keeps_one_websocket_open_until_stopped(monkeypatch):
 
     assert len(connections) == 1
     assert len(sent) == 1
+
+
+@pytest.mark.asyncio
+async def test_agent_client_verifies_and_answers_signed_dashboard_command():
+    import dashboard.backend.app.agent_client as agent_client
+    from dashboard.backend.app.agent_protocol import sign_agent_message, verify_agent_message
+
+    token = "c" * 48
+    timestamp = int(__import__("time").time())
+    nonce = "abcdef0123456789abcdef0123456789"
+    payload = json.dumps({
+        "type": "command",
+        "installation_id": "installation-123",
+        "request_id": "request-123",
+        "command": {"type": "health_snapshot"},
+    }, separators=(",", ":"), sort_keys=True).encode()
+    envelope = json.dumps({
+        "timestamp": timestamp,
+        "nonce": nonce,
+        "signature": sign_agent_message(token.encode(), timestamp, nonce, payload),
+        "payload": payload.decode(),
+    })
+
+    class FakeSocket:
+        def __init__(self):
+            self.sent = []
+
+        async def recv(self):
+            return envelope
+
+        async def send(self, message):
+            self.sent.append(json.loads(message))
+
+    async def handler(command):
+        assert command == {"type": "health_snapshot"}
+        return {"status": "ready"}
+
+    socket = FakeSocket()
+    await agent_client._receive_and_handle_command(
+        socket, "installation-123", token, handler, timeout_seconds=1,
+        seen_nonces=set(),
+    )
+
+    response = socket.sent[0]
+    response_payload = response["payload"].encode()
+    verify_agent_message(
+        token.encode(), response["timestamp"], response["nonce"],
+        response_payload, response["signature"],
+    )
+    body = json.loads(response_payload)
+    assert body["type"] == "response"
+    assert body["request_id"] == "request-123"
+    assert body["result"] == {"status": "ready"}
