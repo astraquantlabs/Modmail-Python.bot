@@ -144,6 +144,10 @@ async def agent_socket(websocket: WebSocket, installation_id: str):
                     nonce_store=websocket.app.state.agent_nonces,
                     max_clock_skew_seconds=30,
                 )
+                guild_ids = body.get("guild_ids", [])
+                websocket.app.state.installations.replace_agent_guilds(
+                    installation_id, guild_ids=guild_ids
+                )
             except (KeyError, TypeError, ValueError, json.JSONDecodeError, AgentAuthenticationError):
                 await websocket.send_json({"type": "error", "detail": "Agent message rejected."})
                 continue
