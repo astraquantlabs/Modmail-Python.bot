@@ -36,6 +36,8 @@ describe("Cloudflare Pages API proxy", () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get("x-upstream")).toBe("api");
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(response.headers.get("x-content-type-options")).toBe("nosniff");
     expect(await response.json()).toEqual({ saved: true });
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
