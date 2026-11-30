@@ -251,7 +251,7 @@ class SQLiteSessionStore(SessionStore):
     def get(self, session_id: str | None) -> SessionRecord | None:
         if not isinstance(session_id, str) or not self._valid_session_id(session_id):
             return None
-        with self._connect() as connection:
+        with self._connection() as connection:
             row = connection.execute(
                 """
                 SELECT user_id, csrf_token, expires_at,
@@ -293,7 +293,7 @@ class SQLiteSessionStore(SessionStore):
     def revoke(self, session_id: str | None) -> bool:
         if not isinstance(session_id, str) or not self._valid_session_id(session_id):
             return False
-        with self._connect() as connection:
+        with self._connection() as connection:
             cursor = connection.execute(
                 "DELETE FROM dashboard_sessions WHERE session_id = ?",
                 (session_id,),
@@ -303,7 +303,7 @@ class SQLiteSessionStore(SessionStore):
     def revoke_user_sessions(self, user_id: str) -> int:
         if not isinstance(user_id, str) or not user_id.isdecimal():
             raise ValueError("user_id must be a Discord snowflake string")
-        with self._connect() as connection:
+        with self._connection() as connection:
             cursor = connection.execute(
                 "DELETE FROM dashboard_sessions WHERE user_id = ?",
                 (user_id,),
