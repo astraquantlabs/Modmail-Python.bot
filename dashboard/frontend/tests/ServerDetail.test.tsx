@@ -50,6 +50,7 @@ describe("server detail", () => {
     );
 
     expect(await screen.findByRole("heading", { name: "Python Community" })).toBeInTheDocument();
+    expect(screen.getByText("AI helpers: ChatGPT (OpenAI) · Claude (Anthropic)")).toBeInTheDocument();
     await waitFor(() => expect(screen.getByText("installed")).toBeInTheDocument());
     expect(screen.getByText("Server owner")).toBeInTheDocument();
     expect(screen.getByText("2 enabled")).toBeInTheDocument();
