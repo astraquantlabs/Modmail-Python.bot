@@ -1,0 +1,77 @@
+import pytest
+
+from dashboard.backend.app.config import DashboardConfigurationError, DashboardSettings
+
+
+def valid_environment(**overrides):
+    values = {
+        "DASHBOARD_ENABLED": "true",
+        "DASHBOARD_ENV": "development",
+        "DASHBOARD_PUBLIC_URL": "http://localhost:5173",
+        "DISCORD_CLIENT_ID": "123456789012345678",
+        "DISCORD_CLIENT_SECRET": "discord-oauth-client-secret",
+        "DISCORD_REDIRECT_URI": "http://localhost:5173/auth/discord/callback",
+        "SESSION_SECRET": "s" * 48,
+        "CSRF_SECRET": "c" * 48,
+        "OWNER_ID": "123456789012345678",
+    }
+    values.update(overrides)
+    return values
+
+
+def test_dashboard_is_disabled_by_default_without_changing_bot_installations():
+    settings = DashboardSettings.from_env({})
+
+    assert settings.enabled is False
+    assert settings.discord_client_id == ""
+    assert settings.discord_client_secret == ""
+
+
+def test_enabled_dashboard_loads_per_installation_oauth_and_session_secrets():
+    settings = DashboardSettings.from_env(valid_environment())
+
+    assert settings.enabled is True
+    assert settings.discord_client_id == "123456789012345678"
+    assert settings.discord_redirect_uri.endswith("/auth/discord/callback")
+    assert settings.owner_id == 123456789012345678
+
+
+def test_enabled_dashboard_rejects_missing_oauth_or_session_secrets():
+    values = valid_environment(DISCORD_CLIENT_SECRET="", SESSION_SECRET="")
+
+    with pytest.raises(DashboardConfigurationError) as error:
+        DashboardSettings.from_env(values)
+
+    assert "DISCORD_CLIENT_SECRET" in str(error.value)
+    assert "SESSION_SECRET" in str(error.value)
+    assert "discord-oauth-client-secret" not in str(error.value)
+
+
+def test_dashboard_rejects_redirect_uri_on_a_different_origin():
+    values = valid_environment(
+        DISCORD_REDIRECT_URI="https://attacker.example/auth/discord/callback"
+    )
+
+    with pytest.raises(DashboardConfigurationError, match="same origin"):
+        DashboardSettings.from_env(values)
+
+
+def test_production_dashboard_requires_https_urls():
+    values = valid_environment(
+        DASHBOARD_ENV="production",
+        DASHBOARD_PUBLIC_URL="http://dashboard.example.test",
+        DISCORD_REDIRECT_URI="http://dashboard.example.test/auth/discord/callback",
+    )
+
+    with pytest.raises(DashboardConfigurationError, match="HTTPS"):
+        DashboardSettings.from_env(values)
+
+
+def test_dashboard_rejects_short_session_and_csrf_secrets():
+    values = valid_environment(SESSION_SECRET="short", CSRF_SECRET="also-short")
+
+    with pytest.raises(DashboardConfigurationError) as error:
+        DashboardSettings.from_env(values)
+
+    assert "SESSION_SECRET" in str(error.value)
+    assert "CSRF_SECRET" in str(error.value)
