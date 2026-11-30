@@ -632,3 +632,44 @@ This specification records the user's approval of the complete dashboard design 
 **Not authorized by this document:** implementation, dependency additions, bot behavior changes, dashboard deployment, database migrations or changes to existing bot functionality.
 
 The next required activity is user review of this written specification. After the specification is accepted, a separate implementation plan must be prepared and approved. Only then may implementation begin.
+
+## 27. Project usage, attribution and anti-misrepresentation policy
+
+This section records the project maintainer's intended-use guidance. It is not a replacement for, amendment to, or additional restriction on the repository's MIT License.
+
+### 27.1 Intended uses
+
+Programming Bot is provided as an open-source project for purposes including:
+- Learning how a Discord bot is structured and how its features work.
+- Programming assistance and developer-community support.
+- Community management, moderation and member support.
+- Self-hosting and operating the bot in a community.
+- Contributing meaningful improvements to the upstream project.
+
+Users are encouraged to retain project attribution and to contribute substantial improvements back where practical.
+
+### 27.2 Attribution and honest representation
+
+Users and redistributors must comply with the existing MIT License, including retaining the required copyright and permission notice in copies or substantial portions of the software.
+
+Do not falsely claim to be the original creator or maintainer of Programming Bot. Do not imply that a fork, rebrand, derivative project or commercial offering is officially maintained, approved, sponsored or supported by AstraQuant Labs unless written authorization has been given.
+
+When publishing a fork or derivative, clearly identify it as a fork or derivative, preserve applicable notices, and describe material changes honestly. Merely renaming the project, changing its appearance, or making superficial edits does not make someone the original author of the upstream project.
+
+### 27.3 Commercial use and modification — MIT License clarification
+
+The repository currently uses the MIT License. The MIT License expressly permits use, copying, modification, publication, distribution, sublicensing and sale, subject to its conditions. Therefore, this project guidance cannot prohibit commercial use, resale, modification or redistribution of MIT-licensed copies, and it must not be presented as doing so.
+
+The maintainer does not endorse misleading repackaging, false authorship claims, removal of required notices, or claims of official affiliation without permission. Those concerns must be distinguished from activities that the MIT License permits.
+
+If the project owner wants future releases to prohibit commercial use, prohibit modification, or impose other restrictions, that requires a deliberate licensing change for future contributions and releases, confirmation of rights in all included contributions and dependencies, and appropriate legal review. A new policy document cannot retroactively remove permissions already granted under the MIT License.
+
+### 27.4 Scope
+
+This guidance does not override:
+- The root `LICENSE` file.
+- Third-party licenses and notices.
+- Rights already granted to recipients under applicable licenses.
+- Any separate written agreement that is validly entered into by the relevant rights holders.
+
+Do not describe this section as a new software license or as a legally enforceable non-commercial/no-modification clause. Its purpose is to communicate intended use, attribution expectations and the prohibition on misleading claims of authorship or official affiliation.
