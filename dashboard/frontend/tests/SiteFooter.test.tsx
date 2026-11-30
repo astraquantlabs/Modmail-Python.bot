@@ -19,6 +19,8 @@ describe("SiteFooter", () => {
     );
     expect(screen.getByRole("link", { name: /rules/i })).toHaveAttribute("href", "/rules");
     expect(screen.getByRole("link", { name: /terms/i })).toHaveAttribute("href", "/terms");
+    expect(screen.getByRole("link", { name: /legal/i })).toHaveAttribute("href", "/legal");
+    expect(screen.getByText("AI helpers: ChatGPT (OpenAI) · Claude (Anthropic)")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /privacy/i })).toHaveAttribute("href", "/legal/privacy");
   });
 
@@ -27,7 +29,9 @@ describe("SiteFooter", () => {
     expect(screen.queryByText("Powered by Cloudflare")).not.toBeInTheDocument();
 
     rerender(<SiteFooter cloudflareHosted />);
+    const attribution = screen.getByText("AI helpers: ChatGPT (OpenAI) · Claude (Anthropic)");
     const credit = screen.getByText("Powered by Cloudflare");
+    expect(attribution.compareDocumentPosition(credit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(credit).toBeInTheDocument();
     expect(credit).toHaveAttribute("data-footer-credit", "cloudflare");
     expect(credit.parentElement?.parentElement?.lastElementChild).toBe(credit.parentElement);
