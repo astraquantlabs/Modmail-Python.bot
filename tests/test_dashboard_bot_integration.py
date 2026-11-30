@@ -68,3 +68,22 @@ def test_standalone_mode_does_not_start_a_second_api_inside_the_bot(monkeypatch)
 
     assert bot.dashboard_server is None
     assert bot.dashboard_task is None
+
+def test_standalone_bot_does_not_require_dashboard_oauth_credentials(monkeypatch):
+    monkeypatch.setenv("DASHBOARD_ENABLED", "true")
+    monkeypatch.setenv("DASHBOARD_MODE", "standalone")
+    for key in (
+        "DASHBOARD_PUBLIC_URL",
+        "DISCORD_CLIENT_ID",
+        "DISCORD_CLIENT_SECRET",
+        "DISCORD_REDIRECT_URI",
+        "SESSION_SECRET",
+        "CSRF_SECRET",
+    ):
+        monkeypatch.delenv(key, raising=False)
+    bot = SimpleNamespace(dashboard_server=None, dashboard_task=None)
+
+    asyncio.run(PyBot._start_integrated_dashboard(bot))
+
+    assert bot.dashboard_server is None
+    assert bot.dashboard_task is None
