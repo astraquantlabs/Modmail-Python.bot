@@ -570,7 +570,7 @@ def test_overview_hides_global_bot_metrics_from_non_owner_users():
         "metrics_available": False,
     }
 
-def test_guild_settings_are_returned_only_for_authorized_servers_and_safe_fields():
+def test_guild_settings_are_returned_only_for_authorized_servers_and_safe_fields(monkeypatch):
     class FakeGuild:
         id = 42
 
@@ -615,7 +615,7 @@ def test_guild_settings_are_returned_only_for_authorized_servers_and_safe_fields
             assert url == dashboard_main.DISCORD_GUILDS_URL
             return FakeResponse()
 
-    dashboard_main.httpx.AsyncClient = FakeDiscordClient
+    monkeypatch.setattr(dashboard_main.httpx, "AsyncClient", FakeDiscordClient)
     client = TestClient(create_app(settings(), bot_runtime=FakeBotRuntime()))
     session_id, _ = client.app.state.sessions.create(
         "123456789012345678", access_token="oauth-token"
