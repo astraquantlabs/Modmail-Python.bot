@@ -33,6 +33,12 @@ describe("server detail", () => {
           security: { anti_nuke: { enabled: true } }
         }), { status: 200, headers: { "Content-Type": "application/json" } });
       }
+      if (url === "/api/v1/me") {
+        return new Response(JSON.stringify({ csrf_token: "csrf-test-token" }), { status: 200 });
+      }
+      if (url === "/api/v1/guilds/42/settings/history") {
+        return new Response(JSON.stringify([]), { status: 200 });
+      }
       throw new Error("Unexpected request: " + url);
     });
     vi.stubGlobal("fetch", fetchMock);
@@ -47,7 +53,9 @@ describe("server detail", () => {
     await waitFor(() => expect(screen.getByText("installed")).toBeInTheDocument());
     expect(screen.getByText("Server owner")).toBeInTheDocument();
     expect(screen.getByText("2 enabled")).toBeInTheDocument();
-    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(screen.getByRole("heading", { name: "AutoMod controls" })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Enable spam" })).toBeChecked();
+    expect(fetchMock).toHaveBeenCalledTimes(5);
   });
 
   it("shows a clear message when Discord permissions have been revoked", async () => {
