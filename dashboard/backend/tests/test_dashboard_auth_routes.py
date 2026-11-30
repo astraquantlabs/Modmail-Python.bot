@@ -513,3 +513,59 @@ def test_overview_endpoint_reports_api_uptime_without_fabricating_bot_metrics():
     assert payload["api"]["uptime_seconds"] >= 0
     assert payload["bot"]["status"] == "not_connected"
     assert payload["bot"]["metrics_available"] is False
+
+def test_overview_exposes_real_bot_health_only_to_configured_global_owner():
+    class FakeBotRuntime:
+        def health_snapshot(self):
+            return {
+                "status": "ready",
+                "gateway_ready": True,
+                "storage_status": "ok",
+                "shard_count": 2,
+                "active_shards": 2,
+                "guild_count": 42,
+                "latency_ms": 35.2,
+                "uptime_seconds": 3600,
+                "storage": {"backend": "sqlite", "size_bytes": 1234},
+                "token": "must-never-be-returned",
+            }
+
+    client = TestClient(create_app(settings(), bot_runtime=FakeBotRuntime()))
+    session_id, _ = client.app.state.sessions.create("123456789012345678")
+    client.cookies.set("dashboard_session", session_id)
+
+    response = client.get("/api/v1/overview")
+
+    assert response.status_code == 200
+    assert response.json()["bot"] == {
+        "status": "ready",
+        "gateway_ready": True,
+        "storage_status": "ok",
+        "shard_count": 2,
+        "active_shards": 2,
+        "guild_count": 42,
+        "latency_ms": 35.2,
+        "uptime_seconds": 3600,
+        "storage_backend": "sqlite",
+        "metrics_available": True,
+    }
+    assert "must-never-be-returned" not in response.text
+
+
+def test_overview_hides_global_bot_metrics_from_non_owner_users():
+    class FakeBotRuntime:
+        def health_snapshot(self):
+            return {"status": "ready", "guild_count": 999}
+
+    configured = DashboardSettings(**{**settings().__dict__, "owner_id": 999999999999999999})
+    client = TestClient(create_app(configured, bot_runtime=FakeBotRuntime()))
+    session_id, _ = client.app.state.sessions.create("123456789012345678")
+    client.cookies.set("dashboard_session", session_id)
+
+    response = client.get("/api/v1/overview")
+
+    assert response.status_code == 200
+    assert response.json()["bot"] == {
+        "status": "restricted",
+        "metrics_available": False,
+    }
