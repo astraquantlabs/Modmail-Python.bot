@@ -60,7 +60,7 @@ the draft branch as a public production dashboard before reviewing the PR and le
 
 In the Pages project, open **Settings → Variables and Secrets → Production** and add:
 
-- Variable name: `DASHBOARD_API_ORIGIN`
+- Variable name: `API_ORIGIN`
 - Value: the API origin only, such as `https://dashboard-api.example.com` (no path or trailing route)
 
 Add the same variable to Preview only if you intentionally want preview deployments to
