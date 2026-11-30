@@ -243,7 +243,7 @@ class PyBot(commands.AutoShardedBot):
         except ImportError:
             log.warning(
                 "dashboard agent dependency is unavailable; install "
-                "dashboard/backend/requirements.txt to enable remote dashboard connectivity"
+                "dashboard/agent-requirements.txt to enable remote dashboard connectivity"
             )
             return
         self.dashboard_agent_task = asyncio.create_task(
