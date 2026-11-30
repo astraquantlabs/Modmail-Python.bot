@@ -284,3 +284,65 @@ Equivalent slash commands are available where Discord has synced the hybrid comm
 Each server can enable a subset of Python, JavaScript, C, C++ and Java. Hard runner ceilings cannot be raised by server settings: 10 seconds, one CPU core, 64 processes, 16 KB combined output, 32 KB source, 16 KB stdin, 256 MiB memory for Python/JavaScript/C/C++, and 512 MiB for Java. The runner API also limits concurrent jobs. Per-user cooldown and per-guild hourly quota counters are in memory and reset when the bot restarts; they are not distributed quotas.
 
 If the runner is unavailable or not configured, normal bot features continue to work. Do not enable execution until you have reviewed the trust boundary and host requirements in the runner guide.
+
+
+## Optional dashboard (Phase 1 foundation)
+
+The dashboard is a separate, opt-in service. Existing bot-only installations remain unchanged when `DASHBOARD_ENABLED=false` (the default). The dashboard frontend is in `dashboard/frontend`; the FastAPI service is in `dashboard/backend`. Keep the bot process running on a Python-compatible host. Cloudflare Pages/Workers can serve the built frontend and route API traffic, but they do not run the Discord gateway bot.
+
+### Discord OAuth2 application
+
+Each self-hosted installation must create or select its own Discord application in the [Discord Developer Portal](https://discord.com/developers/applications). Under OAuth2, add the exact callback URL:
+
+`https://YOUR-DASHBOARD-HOST/auth/discord/callback`
+
+Use the application's OAuth2 Client ID and Client Secret for the dashboard. These are separate from the bot token. Never publish or send the client secret, bot token, session secret or CSRF secret.
+
+### Backend configuration
+
+Set these values in the host's private environment configuration (not in Git):
+
+```dotenv
+DASHBOARD_ENABLED=true
+DASHBOARD_ENV=production
+DASHBOARD_HOST=127.0.0.1
+DASHBOARD_PORT=8081
+DASHBOARD_PUBLIC_URL=https://YOUR-DASHBOARD-HOST
+DISCORD_CLIENT_ID=YOUR_APPLICATION_CLIENT_ID
+DISCORD_CLIENT_SECRET=YOUR_APPLICATION_CLIENT_SECRET
+DISCORD_REDIRECT_URI=https://YOUR-DASHBOARD-HOST/auth/discord/callback
+SESSION_SECRET=GENERATE_AT_LEAST_32_RANDOM_BYTES
+CSRF_SECRET=GENERATE_AT_LEAST_32_RANDOM_BYTES
+OWNER_ID=YOUR_DISCORD_USER_ID
+```
+
+Generate independent random values for `SESSION_SECRET` and `CSRF_SECRET`. Keep the service behind HTTPS and a trusted reverse proxy. The current Phase 1 session and OAuth state stores are process-local; run one API process only. Multiple API replicas and persistent session storage are deferred to the later distributed-services phase.
+
+Install the backend dependencies and start the API from the repository root:
+
+```bash
+python -m pip install -r dashboard/backend/requirements.txt
+python -m dashboard.backend.run
+```
+
+The dashboard API binds to `DASHBOARD_HOST:DASHBOARD_PORT`. Do not expose the API directly to the public internet without TLS termination, trusted proxy configuration and a deployment-specific security review.
+
+### Frontend development and build
+
+```bash
+cd dashboard/frontend
+npm install
+npm run test
+npm run build
+npm run dev
+```
+
+The production frontend build is written to `dashboard/frontend/dist`. Configure your edge/reverse proxy to serve the frontend and route `/api/v1/*` and `/auth/*` to the Python API. Set `VITE_CLOUDFLARE_HOSTED=true` at frontend build time only when the public frontend is actually deployed through Cloudflare. This controls the final text-only footer credit; self-hosted deployments should leave it unset or false.
+
+### Current Phase 1 limits
+
+- The dashboard supports Discord OAuth2 sign-in, profile retrieval, and discovery of servers where the user is owner or has Manage Server/Administrator permission.
+- The detailed server configuration and bot-runtime integration are not complete yet.
+- OAuth access tokens and sessions are held in process memory. Restarting the API signs users out.
+- The dashboard's public Rules, Terms and Privacy routes are project-page placeholders and must be reviewed and completed before production publication.
+- Do not treat OAuth access as proof that the bot is installed in a server; bot-installation checks and protected server actions are part of the next implementation work.
