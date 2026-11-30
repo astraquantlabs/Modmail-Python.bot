@@ -46,7 +46,7 @@ Start the central API:
 python -m dashboard.backend.run
 ```
 
-Keep one API instance running and preserve `DASHBOARD_DATA_DIR` across restarts. The current session and OAuth-state stores are process-local, so restarting the API signs users out. SQLite registry and nonce persistence survive restarts, but are not configured for multi-node concurrent deployment.
+Keep one API instance running and preserve `DASHBOARD_DATA_DIR` across restarts. Dashboard sessions are persisted in SQLite, with OAuth access tokens encrypted using AES-GCM and a key derived from the server-side session secret. OAuth state remains process-local, so an in-progress login is invalidated by an API restart. The registry, replay nonces and sessions survive restarts, but are not configured for multi-node concurrent deployment.
 
 ## 2. Create the Cloudflare Pages project
 
@@ -92,7 +92,7 @@ It must exactly match the API host's `DISCORD_REDIRECT_URI`. The dashboard uses 
 5. Install the optional agent dependency on that bot host:
    
    ```bash
-   python -m pip install -r dashboard/backend/requirements.txt
+   python -m pip install -r dashboard/agent-requirements.txt
    ```
 6. Start the bot normally with `python main.py`.
 
