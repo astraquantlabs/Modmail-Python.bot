@@ -129,3 +129,76 @@ def test_discord_callback_rejects_replayed_oauth_state():
     assert first.status_code == 400  # Missing code is rejected after state consumption.
     assert replay.status_code == 400
     assert "state" in replay.text.lower()
+
+
+def test_current_user_endpoint_requires_a_valid_dashboard_session():
+    client = TestClient(create_app(settings))
+
+    response = client.get("/api/v1/me")
+
+    assert response.status_code == 401
+
+
+def test_current_user_endpoint_returns_only_safe_profile_fields():
+    client = TestClient(create_app(settings))
+    session_id, _ = client.app.state.sessions.create("123456789012345678")
+    client.cookies.set("dashboard_session", session_id)
+
+    response = client.get("/api/v1/me")
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "id": "123456789012345678",
+        "username": None,
+        "avatar": None,
+    }
+    assert "access_token" not in response.text
+
+
+def test_guild_endpoint_filters_to_guilds_user_can_manage(monkeypatch):
+    import dashboard.backend.app.main as dashboard_main
+
+    class FakeResponse:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return [
+                {"id": "1", "name": "Owned", "icon": None, "owner": True, "permissions": "0"},
+                {"id": "2", "name": "Manageable", "icon": "abc", "owner": False, "permissions": "32"},
+                {"id": "3", "name": "Viewer only", "icon": None, "owner": False, "permissions": "0"},
+            ]
+
+    class FakeDiscordClient:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return None
+
+        async def get(self, url, **kwargs):
+            assert url == dashboard_main.DISCORD_GUILDS_URL
+            assert kwargs["headers"]["Authorization"] == "Bearer oauth-token"
+            return FakeResponse()
+
+    monkeypatch.setattr(dashboard_main.httpx, "AsyncClient", FakeDiscordClient)
+    client = TestClient(create_app(settings))
+    session_id, _ = client.app.state.sessions.create(
+        "123456789012345678", access_token="oauth-token"
+    )
+    client.cookies.set("dashboard_session", session_id)
+
+    response = client.get("/api/v1/guilds")
+
+    assert response.status_code == 200
+    assert [guild["id"] for guild in response.json()] == ["1", "2"]
+    assert "permissions" not in response.text
+    assert "oauth-token" not in response.text
+
+
+def test_guild_endpoint_rejects_unauthenticated_requests():
+    client = TestClient(create_app(settings))
+
+    response = client.get("/api/v1/guilds")
+
+    assert response.status_code == 401
