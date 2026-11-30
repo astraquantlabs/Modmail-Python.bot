@@ -29,7 +29,7 @@ describe("SiteFooter", () => {
     rerender(<SiteFooter cloudflareHosted />);
     const credit = screen.getByText("Powered by Cloudflare");
     expect(credit).toBeInTheDocument();
-    expect(credit.parentElement).toHaveAttribute("data-footer-credit", "cloudflare");
+    expect(credit).toHaveAttribute("data-footer-credit", "cloudflare");
     expect(credit.parentElement?.parentElement?.lastElementChild).toBe(credit.parentElement);
   });
 });
