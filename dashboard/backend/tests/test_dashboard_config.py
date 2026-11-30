@@ -97,3 +97,9 @@ def test_dashboard_rejects_invalid_url_ports(url):
 
     with pytest.raises(DashboardConfigurationError, match="valid"):
         DashboardSettings.from_env(values)
+
+def test_dashboard_reads_existing_bot_token_only_from_private_environment():
+    settings = DashboardSettings.from_env(valid_environment(DISCORD_TOKEN="private-bot-token"))
+
+    assert settings.bot_token == "private-bot-token"
+    assert "private-bot-token" not in repr(settings)
