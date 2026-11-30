@@ -20,6 +20,12 @@ DISCORD_TOKEN_URL = "https://discord.com/api/oauth2/token"
 DISCORD_USER_URL = "https://discord.com/api/users/@me"
 DISCORD_GUILDS_URL = "https://discord.com/api/users/@me/guilds"
 DISCORD_GUILD_URL = "https://discord.com/api/v10/guilds"
+GUILD_SETTINGS_PUBLIC_FIELDS = (
+    "staff_role", "trusted_role", "mod_log", "msg_log", "mm_category", "mm_log",
+    "welcome_channel", "welcome_text", "automod", "link_allow", "words",
+    "starboard_channel", "starboard_emoji", "starboard_threshold",
+    "suggestion_channel", "self_roles", "staff_permissions", "security", "programming",
+)
 MANAGE_GUILD_PERMISSION = 1 << 5
 ADMINISTRATOR_PERMISSION = 1 << 3
 
@@ -224,6 +230,34 @@ def create_app(
             ) from None
         return {"status": "installed"}
 
+    @app.get("/api/v1/guilds/{guild_id}/settings")
+    async def guild_settings(guild_id: str, request: Request) -> dict[str, object]:
+        """Return a whitelist of settings for a server the caller can manage."""
+        await guild_detail(guild_id, request)
+        runtime = app.state.bot_runtime
+        if runtime is None:
+            raise HTTPException(status_code=503, detail="Bot runtime is not connected.")
+        if not guild_id.isdecimal():
+            raise HTTPException(status_code=404, detail="Server not found or access denied.")
+        try:
+            guild = runtime.get_guild(int(guild_id))
+            if guild is None:
+                raise HTTPException(status_code=404, detail="Bot is not installed in this server.")
+            settings_snapshot = runtime.settings(int(guild_id))
+            if not isinstance(settings_snapshot, dict):
+                raise ValueError("Invalid server settings snapshot.")
+            return {
+                key: settings_snapshot[key]
+                for key in GUILD_SETTINGS_PUBLIC_FIELDS
+                if key in settings_snapshot
+            }
+        except HTTPException:
+            raise
+        except Exception:
+            raise HTTPException(
+                status_code=503,
+                detail="Server settings are temporarily unavailable.",
+            ) from None
     @app.get("/auth/discord")
     async def discord_login() -> RedirectResponse:
         state = app.state.oauth_states.issue()
