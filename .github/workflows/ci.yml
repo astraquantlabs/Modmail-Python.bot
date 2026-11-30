@@ -30,6 +30,19 @@ jobs:
         run: python -m pyflakes bot runner main.py
       - name: Run tests
         run: python -m pytest -q
+      - name: Set up Node.js for dashboard frontend
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dashboard frontend dependencies
+        working-directory: dashboard/frontend
+        run: npm install --no-audit --no-fund
+      - name: Test dashboard frontend
+        working-directory: dashboard/frontend
+        run: npm test
+      - name: Build dashboard frontend
+        working-directory: dashboard/frontend
+        run: npm run build
 
   runner-images:
     runs-on: ubuntu-latest
