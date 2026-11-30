@@ -19,7 +19,7 @@ Use one Python-capable host for the central control plane. It must provide a per
 Install dependencies:
 
 ```bash
-python -m pip install -r dashboard/backend/requirements.txt
+python -m pip install -r dashboard/agent-requirements.txt
 ```
 
 Configure the API host's private environment:
@@ -46,7 +46,7 @@ Start the central API:
 python -m dashboard.backend.run
 ```
 
-Keep one API instance running and preserve `DASHBOARD_DATA_DIR across restarts. The current session and OAuth-state stores are process-local, so restarting the API signs users out. SQLite registry and nonce persistence survive restarts, but are not configured for multi-node concurrent deployment.
+Keep one API instance running and preserve `DASHBOARD_DATA_DIR` across restarts. The current session and OAuth-state stores are process-local, so restarting the API signs users out. SQLite registry and nonce persistence survive restarts, but are not configured for multi-node concurrent deployment.
 
 ## 2. Create the Cloudflare Pages project
 
