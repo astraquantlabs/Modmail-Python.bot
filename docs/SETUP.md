@@ -372,7 +372,8 @@ Create a Pages project connected to this repository and use these exact build se
 | Root directory | `dashboard/frontend` |
 | Build command | `npm run build` |
 | Build output directory | `dist` |
-| Node.js version | 20 |\n| Build variable | `VITE_CLOUDFLARE_HOSTED=true` |
+| Node.js version | 20 |
+| Build variable | `VITE_CLOUDFLARE_HOSTED=true` |
 
 In **Settings → Environment variables**, add the non-secret runtime variable `API_ORIGIN` for both Preview and Production environments. Also set the build-time variable `VITE_CLOUDFLARE_HOSTED=true` so the site displays its Cloudflare hosting credit. Its value must be the HTTPS origin of the publicly reachable FastAPI service, for example `https://dashboard-api.example.com`. Do not include a path, credentials, query string or trailing route. The Pages proxy rejects non-HTTPS public origins. HTTP localhost is accepted only for local development.
 
