@@ -39,6 +39,7 @@ class DashboardSettings:
 
     enabled: bool = False
     environment: str = "development"
+    mode: str = "integrated"
     host: str = "127.0.0.1"
     port: int = 8081
     public_url: str = ""
@@ -67,6 +68,9 @@ class DashboardSettings:
         environment = str(values.get("DASHBOARD_ENV", "development")).strip().lower()
         if environment not in {"development", "production", "test"}:
             raise DashboardConfigurationError("DASHBOARD_ENV must be development, test, or production.")
+        mode = str(values.get("DASHBOARD_MODE", "integrated")).strip().lower()
+        if enabled and mode not in {"integrated", "standalone"}:
+            raise DashboardConfigurationError("DASHBOARD_MODE must be integrated or standalone.")
 
         def value(name: str) -> str:
             return str(values.get(name, "")).strip()
@@ -84,6 +88,7 @@ class DashboardSettings:
         settings = cls(
             enabled=enabled,
             environment=environment,
+            mode=mode,
             host=value("DASHBOARD_HOST") or "127.0.0.1",
             port=port,
             public_url=value("DASHBOARD_PUBLIC_URL").rstrip("/"),
