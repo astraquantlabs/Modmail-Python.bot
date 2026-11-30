@@ -23,9 +23,9 @@ jobs:
           cache: pip
           cache-dependency-path: requirements-dev.txt
       - name: Install dependencies
-        run: python -m pip install -r requirements-dev.txt
+        run: python -m pip install -r requirements-dev.txt -r dashboard/backend/requirements-dev.txt
       - name: Compile Python sources
-        run: python -m compileall -q bot runner main.py
+        run: python -m compileall -q bot runner dashboard/backend main.py
       - name: Lint
         run: python -m pyflakes bot runner main.py
       - name: Run tests
