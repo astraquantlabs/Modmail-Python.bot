@@ -196,6 +196,13 @@ class SQLiteSessionStore(SessionStore):
         finally:
             connection.close()
 
+    def _purge_expired(self, now: float) -> None:
+        with self._connection() as connection:
+            connection.execute(
+                "DELETE FROM dashboard_sessions WHERE expires_at <= ?",
+                (now,),
+            )
+
     def create(
         self,
         user_id: str,
