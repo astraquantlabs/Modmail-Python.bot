@@ -139,3 +139,50 @@ def test_agent_websocket_rejects_unknown_installation_or_bad_token(
         headers={"Authorization": "Bearer " + "x" * 48},
     ) as websocket:
         assert websocket.receive_json()["type"] == "error"
+
+
+def test_agent_connection_signs_commands_and_resolves_correlated_responses():
+    import asyncio
+
+    from dashboard.backend.app.agent_gateway import AgentConnection
+    from dashboard.backend.app.agent_protocol import verify_agent_message
+
+    class FakeSocket:
+        def __init__(self):
+            self.sent = []
+            self.sent_event = asyncio.Event()
+
+        async def send_json(self, message):
+            self.sent.append(message)
+            self.sent_event.set()
+
+    async def scenario():
+        token = "z" * 48
+        socket = FakeSocket()
+        connection = AgentConnection(socket, "installation-123", token)
+        request_task = asyncio.create_task(connection.request({
+            "type": "get_guild_settings",
+            "guild_id": "111111111111111111",
+        }))
+        await socket.sent_event.wait()
+        envelope = socket.sent[0]
+        payload = envelope["payload"].encode()
+        verify_agent_message(
+            token.encode(),
+            envelope["timestamp"],
+            envelope["nonce"],
+            payload,
+            envelope["signature"],
+        )
+        body = json.loads(payload)
+        assert body["type"] == "command"
+        assert body["command"]["type"] == "get_guild_settings"
+        connection.deliver_response({
+            "type": "response",
+            "request_id": body["request_id"],
+            "result": {"automod": {"spam": True}},
+        })
+        assert await request_task == {"automod": {"spam": True}}
+
+    import asyncio
+    asyncio.run(scenario())
