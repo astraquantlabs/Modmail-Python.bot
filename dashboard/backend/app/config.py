@@ -68,11 +68,16 @@ class DashboardSettings:
             raise DashboardConfigurationError("OWNER_ID must be a positive Discord user ID.")
         owner_id = int(owner_raw) if owner_raw else None
 
+        try:
+            port = int(value("DASHBOARD_PORT") or "8081")
+        except ValueError:
+            raise DashboardConfigurationError("DASHBOARD_PORT must be an integer.") from None
+
         settings = cls(
             enabled=enabled,
             environment=environment,
             host=value("DASHBOARD_HOST") or "127.0.0.1",
-            port=int(value("DASHBOARD_PORT") or "8081"),
+            port=port,
             public_url=value("DASHBOARD_PUBLIC_URL").rstrip("/"),
             discord_client_id=value("DISCORD_CLIENT_ID"),
             discord_client_secret=value("DISCORD_CLIENT_SECRET"),
