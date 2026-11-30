@@ -103,7 +103,7 @@ def test_agent_websocket_accepts_authenticated_heartbeat_and_rejects_replay(
         headers={"X-CSRF-Token": session.csrf_token},
     ).json()
     payload = json.dumps(
-        {"type": "heartbeat", "installation_id": created["installation_id"], "guild_ids": ["111111111111111111"]},
+        {"type": "heartbeat", "protocol_version": 1, "installation_id": created["installation_id"], "guild_ids": ["111111111111111111"]},
         separators=(",", ":"),
     ).encode()
     timestamp = int(__import__("time").time())
@@ -177,6 +177,7 @@ def test_agent_connection_signs_commands_and_resolves_correlated_responses():
         )
         body = json.loads(payload)
         assert body["type"] == "command"
+        assert body["protocol_version"] == 1
         assert body["command"]["type"] == "get_guild_settings"
         connection.deliver_response({
             "type": "response",
