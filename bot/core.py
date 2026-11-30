@@ -176,6 +176,54 @@ class PyBot(commands.AutoShardedBot):
 
         self.dashboard_task.add_done_callback(report_dashboard_failure)
 
+    async def _handle_dashboard_command(self, command: dict) -> dict:
+        """Execute the dashboard's narrow allowlisted RPC contract inside this bot."""
+        if not isinstance(command, dict):
+            raise ValueError("Dashboard command must be an object.")
+        action = command.get("type")
+        if action == "health_snapshot":
+            return self.health_snapshot()
+
+        guild_id = command.get("guild_id")
+        if not isinstance(guild_id, str) or not guild_id.isdecimal():
+            raise ValueError("Dashboard command has an invalid server ID.")
+        guild = self.get_guild(int(guild_id))
+        if guild is None:
+            raise ValueError("The bot is not currently in this server.")
+
+        if action == "get_guild_settings":
+            settings = self.settings(int(guild_id))
+            allowed = {
+                "staff_role", "trusted_role", "mod_log", "msg_log", "mm_category",
+                "mm_log", "welcome_channel", "welcome_text", "automod", "link_allow",
+                "words", "starboard_channel", "starboard_emoji", "starboard_threshold",
+                "suggestion_channel", "self_roles", "staff_permissions", "security",
+                "programming",
+            }
+            return {key: settings[key] for key in allowed if key in settings}
+
+        if action == "update_automod":
+            from dashboard.backend.app.configuration import (
+                apply_automod_update,
+                validate_automod_update,
+            )
+            changes = validate_automod_update({"automod": command.get("changes")})
+            actor_id = command.get("actor_id")
+            if not isinstance(actor_id, str) or not actor_id.isdecimal():
+                raise ValueError("Dashboard audit actor is invalid.")
+            updated = apply_automod_update(
+                self.store, int(guild_id), actor_id, changes
+            )
+            return {"automod": updated}
+
+        if action == "get_configuration_history":
+            from dashboard.backend.app.configuration import get_configuration_history
+            return {
+                "events": get_configuration_history(self.store, int(guild_id))
+            }
+
+        raise ValueError("Unsupported dashboard command.")
+
     async def _start_dashboard_agent(self) -> None:
         """Connect this bot process to a separately hosted dashboard when configured."""
         dashboard_url = os.getenv("DASHBOARD_AGENT_URL", "").strip()
@@ -204,6 +252,7 @@ class PyBot(commands.AutoShardedBot):
                 installation_id,
                 agent_token,
                 guild_ids_provider=lambda: [str(guild.id) for guild in self.guilds],
+                command_handler=self._handle_dashboard_command,
             ),
             name="programming-bot-dashboard-agent",
         )
