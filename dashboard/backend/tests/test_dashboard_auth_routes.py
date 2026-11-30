@@ -233,3 +233,27 @@ def test_current_user_response_includes_session_csrf_token():
 
     assert response.status_code == 200
     assert response.json()["csrf_token"] == session.csrf_token
+
+
+def test_current_user_endpoint_identifies_global_owner_only_from_configured_owner_id():
+    client = TestClient(create_app(settings))
+    session_id, _ = client.app.state.sessions.create("123456789012345678")
+    client.cookies.set("dashboard_session", session_id)
+
+    response = client.get("/api/v1/me")
+
+    assert response.status_code == 200
+    assert response.json()["is_bot_owner"] is True
+
+
+def test_current_user_endpoint_does_not_grant_global_owner_to_other_users():
+    configured = settings()
+    configured = DashboardSettings(**{**configured.__dict__, "owner_id": 999999999999999999})
+    client = TestClient(create_app(configured))
+    session_id, _ = client.app.state.sessions.create("123456789012345678")
+    client.cookies.set("dashboard_session", session_id)
+
+    response = client.get("/api/v1/me")
+
+    assert response.status_code == 200
+    assert response.json()["is_bot_owner"] is False
