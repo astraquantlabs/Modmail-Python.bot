@@ -51,11 +51,10 @@ def test_installation_registration_returns_token_once_and_lists_owned_installati
     )
     listed = client.get("/api/v1/installations")
     assert listed.status_code == 200
-    assert listed.json() == [{
-        "installation_id": created["installation_id"],
-        "status": "active",
-        "created_at": listed.json()[0]["created_at"],
-    }]
+    assert listed.json()[0]["installation_id"] == created["installation_id"]
+    assert listed.json()[0]["status"] == "active"
+    assert listed.json()[0]["connected"] is False
+    assert listed.json()[0]["last_seen"] is None
     assert created["agent_token"] not in listed.text
 
 
