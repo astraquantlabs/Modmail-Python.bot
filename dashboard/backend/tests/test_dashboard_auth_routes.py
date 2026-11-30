@@ -374,6 +374,11 @@ def test_bot_installation_status_confirms_installed_guild_without_exposing_bot_t
             return None
 
         async def get(self, url, **kwargs):
+            if url == dashboard_main.DISCORD_GUILDS_URL:
+                return FakeResponse([{
+                    "id": "42", "name": "Allowed", "icon": None,
+                    "owner": True, "permissions": "0",
+                }])
             assert url == f"{dashboard_main.DISCORD_GUILD_URL}/42"
             assert kwargs["headers"]["Authorization"] == "Bot private-bot-token"
             return FakeResponse()
@@ -418,6 +423,11 @@ def test_bot_installation_status_reports_not_installed_for_discord_404(monkeypat
             return None
 
         async def get(self, url, **kwargs):
+            if url == dashboard_main.DISCORD_GUILDS_URL:
+                return FakeResponse([{
+                    "id": "42", "name": "Allowed", "icon": None,
+                    "owner": True, "permissions": "0",
+                }])
             return FakeResponse()
 
     monkeypatch.setattr(dashboard_main.httpx, "AsyncClient", FakeDiscordClient)
