@@ -443,3 +443,23 @@ These decisions change externally observable behavior and must be settled before
 - After approval, implement Task 1 and present its tests, diff and deployment/security implications for review.
 - Obtain explicit user approval at the end of each approved phase before proceeding to the next phase.
 - Existing bot behavior, data and pull request #4 remain protected throughout.
+
+## Additional approved requirement — AI helper footer and legal notice
+
+The public dashboard shell must render a low-emphasis footer at the bottom of every public dashboard page, after the page content and public navigation links. Use small, readable text (do not make it hidden or inaccessible):
+
+`AI helpers: ChatGPT (OpenAI) · Claude (Anthropic)`
+
+Implementation constraints:
+- Use text-only attribution; do not use OpenAI or Anthropic logos or copy their brand styling.
+- Do not imply sponsorship, endorsement, certification, partnership, or official affiliation.
+- The Legal page must contain the non-affiliation, trademark ownership, and no-guarantee-against-claims notice in Section 28.6 of the dashboard design specification.
+- Clearly distinguish a product-name mention from a live integration. Do not claim either provider is integrated unless the code actually implements and documents it.
+- The notice must not promise immunity from fines, takedowns, legal notices, or lawsuits. Final legal text requires review before public launch.
+
+Acceptance checks:
+- Footer appears at the bottom of public pages on desktop and mobile, in both light and dark themes.
+- Text remains readable and keyboard/screen-reader accessible.
+- Footer attribution is present once (no duplicate footer components).
+- Legal page contains both the non-affiliation notice and the explicit no-guarantee clause.
+- No third-party logos, misleading affiliation language, or unsupported integration claims appear.
