@@ -16,7 +16,7 @@ from .configuration import (ConfigurationUpdateError, apply_automod_update, get_
 from .security.csrf import verify_csrf_token
 from .security.oauth import OAuthStateStore
 from .security.rbac import is_global_owner, role_allows
-from .security.sessions import SessionStore
+from .security.sessions import SQLiteSessionStore
 from .agent_gateway import request_agent, router as agent_gateway_router
 from .installations import SQLiteInstallationRegistry
 from .replay_store import SQLiteNonceStore
@@ -81,7 +81,8 @@ def create_app(
     app.state.agent_last_seen = {}
     app.include_router(agent_gateway_router)
     app.state.oauth_states = OAuthStateStore()
-    app.state.sessions = SessionStore(
+    app.state.sessions = SQLiteSessionStore(
+        data_dir / "sessions.sqlite3",
         session_secret=configured.session_secret,
         csrf_secret=configured.csrf_secret,
     )
