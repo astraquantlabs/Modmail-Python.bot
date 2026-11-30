@@ -116,3 +116,176 @@ class SessionStore:
             for session_id, record in self._sessions.items()
             if record.expires_at > now
         }
+
+
+class SQLiteSessionStore(SessionStore):
+    """Persistent SQLite sessions with authenticated encryption for OAuth tokens.
+
+    Session identifiers and CSRF tokens remain signed. OAuth access tokens are
+    encrypted with AES-GCM using a key derived from the server-side session secret.
+    Use a stable secret and a persistent database path across API restarts.
+    """
+
+    def __init__(
+        self,
+        database_path,
+        ttl_seconds: int = 3600,
+        clock=time.time,
+        *,
+        session_secret: str | bytes | None = None,
+        csrf_secret: str | bytes | None = None,
+    ):
+        from pathlib import Path
+        import sqlite3
+
+        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+        super().__init__(
+            ttl_seconds,
+            clock,
+            session_secret=session_secret,
+            csrf_secret=csrf_secret,
+        )
+        self._sqlite3 = sqlite3
+        self._database_path = Path(database_path)
+        if str(self._database_path) == ":memory:":
+            raise ValueError("Persistent sessions require a file-backed SQLite database.")
+        self._database_path.parent.mkdir(parents=True, exist_ok=True)
+        encryption_key = hashlib.sha256(
+            b"programming-bot-dashboard-session-encryption\x00"
+            + self._session_secret
+        ).digest()
+        self._cipher = AESGCM(encryption_key)
+        with self._connect() as connection:
+            connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS dashboard_sessions (
+                    session_id TEXT PRIMARY KEY,
+                    user_id TEXT NOT NULL,
+                    csrf_token TEXT NOT NULL,
+                    expires_at REAL NOT NULL,
+                    access_token_ciphertext BLOB NOT NULL,
+                    username TEXT,
+                    avatar TEXT
+                )
+                """
+            )
+            connection.execute(
+                "CREATE INDEX IF NOT EXISTS idx_dashboard_sessions_expiry "
+                "ON dashboard_sessions(expires_at)"
+            )
+
+    def _connect(self):
+        connection = self._sqlite3.connect(
+            str(self._database_path), timeout=10.0
+        )
+        connection.execute("PRAGMA journal_mode=WAL")
+        connection.execute("PRAGMA foreign_keys=ON")
+        return connection
+
+    def create(
+        self,
+        user_id: str,
+        *,
+        access_token: str = "",
+        username: str | None = None,
+        avatar: str | None = None,
+    ) -> tuple[str, SessionRecord]:
+        if not isinstance(access_token, str):
+            raise ValueError("access_token must be a string")
+        session_id, record = super().create(
+            user_id,
+            access_token=access_token,
+            username=username,
+            avatar=avatar,
+        )
+        self._sessions.pop(session_id, None)
+        nonce = secrets.token_bytes(12)
+        ciphertext = nonce + self._cipher.encrypt(
+            nonce, access_token.encode("utf-8"), session_id.encode("utf-8")
+        )
+        try:
+            with self._connect() as connection:
+                connection.execute(
+                    """
+                    INSERT INTO dashboard_sessions
+                        (session_id, user_id, csrf_token, expires_at,
+                         access_token_ciphertext, username, avatar)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        session_id,
+                        record.user_id,
+                        record.csrf_token,
+                        record.expires_at,
+                        ciphertext,
+                        record.username,
+                        record.avatar,
+                    ),
+                )
+        except Exception:
+            self.revoke(session_id)
+            raise
+        return session_id, record
+
+    def get(self, session_id: str | None) -> SessionRecord | None:
+        if not isinstance(session_id, str) or not self._valid_session_id(session_id):
+            return None
+        with self._connect() as connection:
+            row = connection.execute(
+                """
+                SELECT user_id, csrf_token, expires_at,
+                       access_token_ciphertext, username, avatar
+                FROM dashboard_sessions WHERE session_id = ?
+                """,
+                (session_id,),
+            ).fetchone()
+            if row is None:
+                return None
+            if row[2] <= self._clock():
+                connection.execute(
+                    "DELETE FROM dashboard_sessions WHERE session_id = ?",
+                    (session_id,),
+                )
+                return None
+            try:
+                ciphertext = bytes(row[3])
+                access_token = self._cipher.decrypt(
+                    ciphertext[:12],
+                    ciphertext[12:],
+                    session_id.encode("utf-8"),
+                ).decode("utf-8")
+            except Exception:
+                connection.execute(
+                    "DELETE FROM dashboard_sessions WHERE session_id = ?",
+                    (session_id,),
+                )
+                return None
+            return SessionRecord(
+                user_id=row[0],
+                csrf_token=row[1],
+                expires_at=row[2],
+                access_token=access_token,
+                username=row[4],
+                avatar=row[5],
+            )
+
+    def revoke(self, session_id: str | None) -> bool:
+        if not isinstance(session_id, str) or not self._valid_session_id(session_id):
+            return False
+        with self._connect() as connection:
+            cursor = connection.execute(
+                "DELETE FROM dashboard_sessions WHERE session_id = ?",
+                (session_id,),
+            )
+            return cursor.rowcount > 0
+
+    def revoke_user_sessions(self, user_id: str) -> int:
+        if not isinstance(user_id, str) or not user_id.isdecimal():
+            raise ValueError("user_id must be a Discord snowflake string")
+        with self._connect() as connection:
+            cursor = connection.execute(
+                "DELETE FROM dashboard_sessions WHERE user_id = ?",
+                (user_id,),
+            )
+            return cursor.rowcount
