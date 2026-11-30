@@ -1,7 +1,7 @@
 """Dashboard-only configuration; importing it never starts the bot or a server."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from urllib.parse import urlsplit
 
 
@@ -45,7 +45,7 @@ class DashboardSettings:
     discord_client_id: str = ""
     discord_client_secret: str = ""
     discord_redirect_uri: str = ""
-    bot_token: str = ""
+    bot_token: str = field(default="", repr=False)
     session_secret: str = ""
     csrf_secret: str = ""
     owner_id: int | None = None
