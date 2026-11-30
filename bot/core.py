@@ -1,6 +1,7 @@
 """The bot class: loads every file in bot/cogs automatically."""
 from __future__ import annotations
 
+import asyncio
 import logging
 import math
 import time
@@ -52,6 +53,8 @@ class PyBot(commands.AutoShardedBot):
             raise ValueError("STORAGE_BACKEND must be either 'json' or 'sqlite'")
         self.session: Optional[aiohttp.ClientSession] = None
         self.started_at = time.time()
+        self.dashboard_server = None
+        self.dashboard_task = None
         self.suppressed_deletes: set[int] = set()   # message ids automod removed (so the message log skips them)
         self.add_check(self._prefix_gate)
 
@@ -121,8 +124,46 @@ class PyBot(commands.AutoShardedBot):
             await dm(u, text)
 
     # ---- lifecycle -------------------------------------------------------------------------
+    async def _start_integrated_dashboard(self) -> None:
+        """Start the optional dashboard API in this bot process when configured."""
+        from dashboard.backend.app.config import DashboardSettings
+
+        settings = DashboardSettings.from_env()
+        if not settings.enabled or settings.mode != "integrated":
+            return
+
+        try:
+            import uvicorn
+            from dashboard.backend.app.main import create_app
+        except ImportError as exc:
+            raise RuntimeError(
+                "Integrated dashboard dependencies are missing. Install dashboard/backend/requirements.txt before enabling the dashboard."
+            ) from exc
+
+        application = create_app(settings, bot_runtime=self)
+        configuration = uvicorn.Config(
+            application,
+            host=settings.host,
+            port=settings.port,
+            log_level="warning",
+            access_log=False,
+        )
+        self.dashboard_server = uvicorn.Server(configuration)
+        self.dashboard_task = asyncio.create_task(
+            self.dashboard_server.serve(), name="programming-bot-dashboard"
+        )
+
+        def report_dashboard_failure(task: asyncio.Task) -> None:
+            if task.cancelled():
+                return
+            error = task.exception()
+            if error is not None:
+                log.error("Dashboard API stopped unexpectedly: %s", error)
+
+        self.dashboard_task.add_done_callback(report_dashboard_failure)
     async def setup_hook(self):
         self.session = aiohttp.ClientSession()
+        await self._start_integrated_dashboard()
         self.execution_provider, self.execution_provider_status = build_execution_provider(self.session)
         if self.execution_provider_status not in {"disabled", "ready"}:
             log.warning("code execution provider is not ready (status=%s)", self.execution_provider_status)
@@ -145,6 +186,14 @@ class PyBot(commands.AutoShardedBot):
             log.exception("slash command sync failed")
 
     async def close(self):
+        if self.dashboard_server is not None:
+            self.dashboard_server.should_exit = True
+            if self.dashboard_task is not None and not self.dashboard_task.done():
+                try:
+                    await asyncio.wait_for(self.dashboard_task, timeout=10)
+                except asyncio.TimeoutError:
+                    self.dashboard_task.cancel()
+                    await asyncio.gather(self.dashboard_task, return_exceptions=True)
         try:
             # Stop the gateway client and unload cogs before closing shared HTTP/storage resources.
             await super().close()
