@@ -10,7 +10,7 @@ from urllib.parse import urlsplit, urlunsplit
 
 import websockets
 
-from .agent_protocol import sign_agent_message
+from .agent_protocol import sign_agent_message, verify_agent_message
 
 
 def build_agent_url(dashboard_url: str, installation_id: str) -> str:
@@ -78,6 +78,75 @@ async def _send_signed_heartbeat(
         raise ConnectionError("Dashboard did not acknowledge the agent heartbeat.")
 
 
+async def _receive_and_handle_command(
+    socket,
+    installation_id: str,
+    agent_token: str,
+    command_handler: Callable[[dict], object] | None,
+    *,
+    timeout_seconds: float,
+    seen_nonces: set[str],
+) -> None:
+    """Verify one signed control-plane command and return a signed result."""
+    envelope = json.loads(await asyncio.wait_for(socket.recv(), timeout_seconds))
+    timestamp = envelope["timestamp"]
+    nonce = envelope["nonce"]
+    signature = envelope["signature"]
+    payload_text = envelope["payload"]
+    if not isinstance(payload_text, str) or nonce in seen_nonces:
+        raise ValueError("Dashboard command envelope is invalid or replayed.")
+    payload = payload_text.encode("utf-8")
+    verify_agent_message(
+        agent_token.encode("utf-8"), timestamp, nonce, payload, signature,
+        max_clock_skew_seconds=30,
+    )
+    seen_nonces.add(nonce)
+    if len(seen_nonces) > 1024:
+        seen_nonces.clear()
+        seen_nonces.add(nonce)
+    body = json.loads(payload_text)
+    if (
+        not isinstance(body, dict)
+        or body.get("type") != "command"
+        or body.get("installation_id") != installation_id
+        or not isinstance(body.get("request_id"), str)
+        or not isinstance(body.get("command"), dict)
+    ):
+        raise ValueError("Dashboard command payload is invalid.")
+
+    response_body = {
+        "type": "response",
+        "installation_id": installation_id,
+        "request_id": body["request_id"],
+    }
+    try:
+        if command_handler is None:
+            raise RuntimeError("No bot runtime command handler is configured.")
+        result = await command_handler(body["command"])
+        json.dumps(result)
+        response_body["result"] = result
+    except Exception:
+        response_body["error"] = "The bot could not complete the requested operation."
+
+    response_payload = json.dumps(
+        response_body, separators=(",", ":"), sort_keys=True
+    ).encode("utf-8")
+    response_timestamp = int(time.time())
+    response_nonce = secrets.token_hex(16)
+    response_signature = sign_agent_message(
+        agent_token.encode("utf-8"),
+        response_timestamp,
+        response_nonce,
+        response_payload,
+    )
+    await socket.send(json.dumps({
+        "timestamp": response_timestamp,
+        "nonce": response_nonce,
+        "signature": response_signature,
+        "payload": response_payload.decode("utf-8"),
+    }, separators=(",", ":")))
+
+
 async def send_heartbeat(
     dashboard_url: str,
     installation_id: str,
@@ -115,8 +184,9 @@ async def run_agent_forever(
     heartbeat_interval: float = 20.0,
     maximum_backoff: float = 60.0,
     guild_ids_provider: Callable[[], list[str]] | None = None,
+    command_handler: Callable[[dict], object] | None = None,
 ) -> None:
-    """Maintain one outbound connection and reconnect with bounded backoff."""
+    """Maintain one outbound connection and process authenticated dashboard commands."""
     if not isinstance(agent_token, str) or len(agent_token) < 32:
         raise ValueError("Agent token is malformed.")
     if heartbeat_interval < 1 or maximum_backoff < 1:
@@ -136,14 +206,24 @@ async def run_agent_forever(
                 max_size=16_384,
             ) as socket:
                 backoff = 1.0
+                seen_server_nonces: set[str] = set()
                 while not stop.is_set():
                     await _send_signed_heartbeat(
                         socket, installation_id, agent_token, guild_ids_provider
                     )
+                    if stop.is_set():
+                        break
                     try:
-                        await asyncio.wait_for(stop.wait(), timeout=heartbeat_interval)
+                        await _receive_and_handle_command(
+                            socket,
+                            installation_id,
+                            agent_token,
+                            command_handler,
+                            timeout_seconds=heartbeat_interval,
+                            seen_nonces=seen_server_nonces,
+                        )
                     except asyncio.TimeoutError:
-                        pass
+                        continue
         except asyncio.CancelledError:
             raise
         except Exception:
