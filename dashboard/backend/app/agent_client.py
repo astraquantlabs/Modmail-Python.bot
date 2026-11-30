@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Callable
 import json
 import secrets
 import time
@@ -36,11 +37,22 @@ def build_agent_url(dashboard_url: str, installation_id: str) -> str:
     return urlunsplit((scheme, parsed.netloc, f"/api/v1/agent/{installation_id}", "", ""))
 
 
-async def _send_signed_heartbeat(socket, installation_id: str, agent_token: str) -> None:
+async def _send_signed_heartbeat(
+    socket,
+    installation_id: str,
+    agent_token: str,
+    guild_ids_provider: Callable[[], list[str]] | None = None,
+) -> None:
+    guild_ids = guild_ids_provider() if guild_ids_provider is not None else []
+    if not isinstance(guild_ids, list) or any(
+        not isinstance(guild_id, str) or not guild_id.isdecimal()
+        for guild_id in guild_ids
+    ):
+        raise ValueError("Guild ID provider must return a list of Discord snowflake strings.")
     timestamp = int(time.time())
     nonce = secrets.token_hex(16)
     payload = json.dumps(
-        {"type": "heartbeat", "installation_id": installation_id},
+        {"type": "heartbeat", "installation_id": installation_id, "guild_ids": guild_ids},
         separators=(",", ":"),
         sort_keys=True,
     ).encode("utf-8")
@@ -72,6 +84,7 @@ async def send_heartbeat(
     agent_token: str,
     *,
     timeout_seconds: float = 10.0,
+    guild_ids: list[str] | None = None,
 ) -> None:
     """Connect, send one signed heartbeat, and require its matching acknowledgement."""
     if not isinstance(agent_token, str) or len(agent_token) < 32:
@@ -88,7 +101,9 @@ async def send_heartbeat(
         ping_timeout=20,
         max_size=16_384,
     ) as socket:
-        await _send_signed_heartbeat(socket, installation_id, agent_token)
+        await _send_signed_heartbeat(
+            socket, installation_id, agent_token, lambda: guild_ids or []
+        )
 
 
 async def run_agent_forever(
@@ -99,6 +114,7 @@ async def run_agent_forever(
     stop_event: asyncio.Event | None = None,
     heartbeat_interval: float = 20.0,
     maximum_backoff: float = 60.0,
+    guild_ids_provider: Callable[[], list[str]] | None = None,
 ) -> None:
     """Maintain one outbound connection and reconnect with bounded backoff."""
     if not isinstance(agent_token, str) or len(agent_token) < 32:
@@ -121,7 +137,9 @@ async def run_agent_forever(
             ) as socket:
                 backoff = 1.0
                 while not stop.is_set():
-                    await _send_signed_heartbeat(socket, installation_id, agent_token)
+                    await _send_signed_heartbeat(
+                        socket, installation_id, agent_token, guild_ids_provider
+                    )
                     try:
                         await asyncio.wait_for(stop.wait(), timeout=heartbeat_interval)
                     except asyncio.TimeoutError:
