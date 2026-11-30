@@ -116,12 +116,17 @@ class DashboardSettings:
             )
         if not settings.discord_client_id.isdecimal():
             raise DashboardConfigurationError("DISCORD_CLIENT_ID must contain digits only.")
-        for name, secret in (
-            ("SESSION_SECRET", settings.session_secret),
-            ("CSRF_SECRET", settings.csrf_secret),
-        ):
-            if len(secret.encode("utf-8")) < 32:
-                raise DashboardConfigurationError(
-                    f"{name} must contain at least 32 bytes of random secret material."
-                )
+        short_secrets = [
+            name
+            for name, secret in (
+                ("SESSION_SECRET", settings.session_secret),
+                ("CSRF_SECRET", settings.csrf_secret),
+            )
+            if len(secret.encode("utf-8")) < 32
+        ]
+        if short_secrets:
+            raise DashboardConfigurationError(
+                ", ".join(short_secrets)
+                + " must each contain at least 32 bytes of random secret material."
+            )
         return settings
