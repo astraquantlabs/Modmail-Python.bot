@@ -89,3 +89,31 @@ def test_guild_mapping_changes_require_installation_owner(tmp_path):
             installation.installation_id, owner_user_id="987654321098765432",
             guild_ids=["111111111111111111"],
         )
+
+
+def test_agent_reported_guilds_are_scoped_to_its_active_installation(tmp_path):
+    registry = SQLiteInstallationRegistry(tmp_path / "control-plane.sqlite3")
+    installation = registry.register(owner_user_id="123456789012345678")
+
+    registry.replace_agent_guilds(
+        installation.installation_id,
+        guild_ids=["111111111111111111", "222222222222222222"],
+    )
+
+    assert registry.can_access_guild(installation.installation_id, "111111111111111111")
+    assert registry.installation_for_guild("222222222222222222") == installation.installation_id
+    assert registry.installation_for_guild("333333333333333333") is None
+
+
+def test_revoked_agent_cannot_refresh_its_guild_mapping(tmp_path):
+    registry = SQLiteInstallationRegistry(tmp_path / "control-plane.sqlite3")
+    installation = registry.register(owner_user_id="123456789012345678")
+    registry.revoke(
+        installation.installation_id, owner_user_id="123456789012345678"
+    )
+
+    with pytest.raises(InstallationAccessError):
+        registry.replace_agent_guilds(
+            installation.installation_id,
+            guild_ids=["111111111111111111"],
+        )
