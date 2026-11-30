@@ -31,6 +31,7 @@ class SQLiteStore(Store):
             "afk": {},
             "giveaways": {},
             "security_events": [],
+            "dashboard_config_history": [],
         }
         self._connection = sqlite3.connect(
             self.path, timeout=30, check_same_thread=False, isolation_level=None
