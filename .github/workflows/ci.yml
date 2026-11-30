@@ -1,6 +1,7 @@
 name: CI
 
 on:
+  # Run the same quality gates on feature work before it is proposed for review.
   pull_request:
   push:
     branches:
