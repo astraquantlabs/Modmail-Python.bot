@@ -130,6 +130,8 @@ class PyBot(commands.AutoShardedBot):
         enabled = os.getenv("DASHBOARD_ENABLED", "false").strip().lower()
         if enabled not in {"1", "true", "yes", "on"}:
             return
+        if os.getenv("DASHBOARD_MODE", "integrated").strip().lower() == "standalone":
+            return
 
         from dashboard.backend.app.config import DashboardSettings
 
