@@ -1,0 +1,88 @@
+import { useEffect, useState } from "react";
+import { Link, Route, Routes, useLocation } from "react-router-dom";
+import { Activity, ArrowRight, Bot, ChevronDown, Command, LayoutDashboard, Menu, Moon, Server, Shield, SlidersHorizontal, Sparkles, Sun, Users, X } from "lucide-react";
+import { SiteFooter } from "./components/SiteFooter";
+
+type User = { id: string; username: string | null; avatar: string | null; csrf_token: string };
+type Guild = { id: string; name: string; icon: string | null; owner: boolean };
+
+function useCloudflareHosting() {
+  return import.meta.env.VITE_CLOUDFLARE_HOSTED === "true";
+}
+
+function PublicLayout({ children }: { children: React.ReactNode }) {
+  return <><header className="public-header"><Link to="/" className="wordmark"><span className="brand-mark">P</span> Programming Bot</Link><nav><a href="https://github.com/astraquantlabs/Modmail-Python.bot">GitHub</a><Link to="/rules">Rules</Link><Link to="/terms">Terms</Link><Link to="/legal/privacy">Privacy</Link><a href="https://discord.gg/P8jVhGmsnb" className="button button-quiet">Support</a><Link to="/login" className="button button-primary">Open dashboard <ArrowRight size={15}/></Link></nav></header>{children}<SiteFooter cloudflareHosted={useCloudflareHosting()} /></>;
+}
+
+function Landing() {
+  return <PublicLayout><main className="hero-wrap"><div className="hero-glow"/><div className="eyebrow"><span className="pulse-dot"/> OPEN SOURCE · SELF-HOSTED · DISCORD</div><h1>Run your community.<br/><span>Build something bigger.</span></h1><p className="hero-copy">A powerful Discord bot and control center for programming communities. Moderation, security, modmail and developer tools—together in one place.</p><div className="hero-actions"><Link to="/login" className="button button-primary button-large">Continue with Discord <ArrowRight size={17}/></Link><a href="https://github.com/astraquantlabs/Modmail-Python.bot" className="button button-outline button-large">Explore the source <Command size={16}/></a></div><div className="feature-grid"><Feature icon={<Shield/>} title="Security first" text="Layered moderation, audit trails and safer server controls."/><Feature icon={<Activity/>} title="Live operations" text="Understand your bot's health and activity at a glance."/><Feature icon={<Sparkles/>} title="Built for developers" text="Programming utilities and community workflows in one toolkit."/></div><div className="preview"><div className="preview-top"><span/><span/><span/><small>PROGRAMMING BOT / OVERVIEW</small></div><div className="preview-body"><aside><b>PB</b><i/><i/><i/><i/></aside><section><div className="preview-title">Your community, in control.</div><div className="metric-row"><div><small>BOT STATUS</small><strong><em/> Online</strong></div><div><small>MODULES</small><strong>Modular</strong></div><div><small>DEPLOYMENT</small><strong>Self-hosted</strong></div></div><div className="preview-chart"><span/><span/><span/><span/><span/><span/><span/><span/><span/><span/><span/><span/><span/><span/><span/></div></section></div></div></main></PublicLayout>;
+}
+
+function Feature({ icon, title, text }: { icon: React.ReactNode; title: string; text: string }) {
+  return <article className="feature-card"><div className="feature-icon">{icon}</div><h3>{title}</h3><p>{text}</p></article>;
+}
+
+function Login() {
+  return <PublicLayout><main className="center-page"><div className="login-card"><div className="login-icon"><Bot size={28}/></div><div className="eyebrow">SECURE AUTHENTICATION</div><h1>Welcome back.</h1><p>Sign in with Discord to view the servers you own or manage. Your bot token is never used for dashboard login.</p><a href="/auth/discord" className="button button-primary button-large full-width">Continue with Discord <ArrowRight size={17}/></a><small>Each self-hosted installation uses its own Discord application credentials.</small></div></main></PublicLayout>;
+}
+
+function LegalPage({ title, description }: { title: string; description: string }) {
+  return <PublicLayout><main className="legal-page"><div className="eyebrow">PROGRAMMING BOT / PROJECT INFORMATION</div><h1>{title}</h1><p>{description}</p><div className="legal-note"><strong>Project notice</strong><p>This page is a project information placeholder. The maintainers must review and publish installation-specific terms and privacy disclosures before enabling public production use. The software remains licensed under the repository's MIT License; these pages do not replace or restrict that license.</p></div><Link to="/" className="text-link">← Back to home</Link></main></PublicLayout>;
+}
+
+function Dashboard() {
+  const [user, setUser] = useState<User | null>(null);
+  const [guilds, setGuilds] = useState<Guild[]>([]);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [dark, setDark] = useState(true);
+  const location = useLocation();
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      fetch("/api/v1/me", { credentials: "include" }),
+      fetch("/api/v1/guilds", { credentials: "include" })
+    ]).then(async ([meResponse, guildResponse]) => {
+      if (meResponse.status === 401 || guildResponse.status === 401) {
+        window.location.assign("/login");
+        return;
+      }
+      if (!meResponse.ok || !guildResponse.ok) throw new Error("The dashboard could not load your account or server list.");
+      const me = await meResponse.json() as User;
+      const servers = await guildResponse.json() as Guild[];
+      if (active) { setUser(me); setGuilds(servers); }
+    }).catch((reason: Error) => { if (active) setError(reason.message); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
+
+  async function logout() {
+    if (!user) return;
+    await fetch("/auth/logout", { method: "POST", credentials: "include", headers: { "X-CSRF-Token": user.csrf_token } });
+    window.location.assign("/");
+  }
+
+  return <div className={dark ? "dashboard-shell" : "dashboard-shell light"}>
+    <aside className={menuOpen ? "sidebar open" : "sidebar"}><Link to="/" className="side-brand"><span className="brand-mark">P</span><span>Programming Bot<small>CONTROL CENTER</small></span></Link><div className="side-label">WORKSPACE</div><Link className="side-link active" to="/dashboard"><LayoutDashboard size={17}/> Overview</Link><button className="side-link" onClick={() => setMenuOpen(false)}><Server size={17}/> Servers</button><button className="side-link" onClick={() => setMenuOpen(false)}><Shield size={17}/> Moderation & security</button><button className="side-link" onClick={() => setMenuOpen(false)}><Users size={17}/> Staff & permissions</button><div className="side-bottom"><button className="side-link" onClick={() => setDark(!dark)}>{dark ? <Sun size={17}/> : <Moon size={17}/>} {dark ? "Light theme" : "Dark theme"}</button><button className="side-link" onClick={logout}>Sign out</button></div></aside>
+    {menuOpen && <button className="mobile-scrim" aria-label="Close menu" onClick={() => setMenuOpen(false)}/>}
+    <main className="dashboard-main"><header className="dash-top"><button className="icon-button mobile-menu" onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle navigation">{menuOpen ? <X/> : <Menu/>}</button><div><span className="breadcrumb">Workspace</span><span className="crumb-divider">/</span><strong>{location.pathname === "/dashboard" ? "Overview" : "Dashboard"}</strong></div><div className="profile">{user?.avatar && <img src={`https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png?size=64`} alt=""/>}<span>{user?.username ?? "Loading account"}</span><button className="icon-button" aria-label="Account options" onClick={logout}><ChevronDown size={16}/></button></div></header>
+      <section className="dash-content"><div className="page-heading"><div><div className="eyebrow">YOUR CONTROL CENTER</div><h1>Overview</h1><p>Monitor your bot and manage the communities you have access to.</p></div><span className="status-pill"><i/> Dashboard API</span></div>
+      {error && <div className="alert" role="alert">{error}</div>}
+      <div className="stats-grid"><Stat icon={<Activity/>} label="API status" value={loading ? "Checking…" : error ? "Attention" : "Connected"} note="Authenticated session"/><Stat icon={<Server/>} label="Manageable servers" value={loading ? "—" : String(guilds.length)} note="Based on your Discord permissions"/><Stat icon={<Bot/>} label="Bot runtime" value="Not connected" note="Runtime integration is next"/></div>
+      <div className="section-heading"><div><h2>Your servers</h2><p>Select a server to manage its bot settings.</p></div><span className="subtle-tag">{guilds.length} AVAILABLE</span></div>
+      {loading ? <div className="empty-state">Loading your Discord servers…</div> : guilds.length ? <div className="server-grid">{guilds.map(guild => <article className="server-card" key={guild.id}><div className="server-avatar">{guild.icon ? <img src={`https://cdn.discordapp.com/icons/${guild.id}/${guild.icon}.png?size=96`} alt=""/> : guild.name.slice(0,1).toUpperCase()}</div><div className="server-info"><strong>{guild.name}</strong><small>{guild.owner ? "Server owner" : "Manage server permission"}</small></div><button className="icon-button" aria-label={`Open ${guild.name}`}><ArrowRight size={17}/></button></article>)}</div> : <div className="empty-state"><Server size={25}/><strong>No manageable servers found</strong><p>Make sure you own a server or have the Manage Server permission, and that the bot is invited there.</p></div>}
+      <div className="notice"><SlidersHorizontal size={18}/><span><strong>Phase 1 foundation</strong><br/>Server selection and secure sign-in are being built first. Detailed configuration pages will arrive in later approved phases.</span></div>
+      </section>
+    </main>
+  </div>;
+}
+
+function Stat({ icon, label, value, note }: { icon: React.ReactNode; label: string; value: string; note: string }) {
+  return <article className="stat-card"><div className="stat-icon">{icon}</div><span>{label}</span><strong>{value}</strong><small>{note}</small></article>;
+}
+
+export default function App() {
+  return <Routes><Route path="/" element={<Landing/>}/><Route path="/login" element={<Login/>}/><Route path="/dashboard" element={<Dashboard/>}/><Route path="/rules" element={<LegalPage title="Community rules" description="Guidelines for participating in the Programming Bot community."/>}/><Route path="/terms" element={<LegalPage title="Terms of use" description="Terms for using the hosted project services."/>}/><Route path="/legal/privacy" element={<LegalPage title="Privacy notice" description="How a self-hosted dashboard handles authentication and account information."/>}/><Route path="*" element={<PublicLayout><main className="center-page"><div className="login-card"><h1>Page not found</h1><Link to="/" className="text-link">Return home</Link></div></main></PublicLayout>}/></Routes>;
+}
