@@ -438,10 +438,9 @@ def test_bot_installation_status_reports_not_installed_for_discord_404(monkeypat
     import dashboard.backend.app.main as dashboard_main
 
     class FakeResponse:
-        status_code = 404
-
-        def __init__(self, payload=None):
+        def __init__(self, payload=None, status_code=200):
             self.payload = payload
+            self.status_code = status_code
 
         def json(self):
             return self.payload
@@ -467,7 +466,7 @@ def test_bot_installation_status_reports_not_installed_for_discord_404(monkeypat
                     "id": "42", "name": "Allowed", "icon": None,
                     "owner": True, "permissions": "0",
                 }])
-            return FakeResponse()
+            return FakeResponse(status_code=404)
 
     monkeypatch.setattr(dashboard_main.httpx, "AsyncClient", FakeDiscordClient)
     configured = DashboardSettings(**{**settings().__dict__, "bot_token": "private-bot-token"})
