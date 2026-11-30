@@ -491,3 +491,25 @@ def test_bot_installation_status_requires_dashboard_authentication():
     response = client.get("/api/v1/guilds/42/bot-status")
 
     assert response.status_code == 401
+
+def test_overview_endpoint_requires_dashboard_authentication():
+    client = TestClient(create_app(settings()))
+
+    response = client.get("/api/v1/overview")
+
+    assert response.status_code == 401
+
+
+def test_overview_endpoint_reports_api_uptime_without_fabricating_bot_metrics():
+    client = TestClient(create_app(settings()))
+    session_id, _ = client.app.state.sessions.create("123456789012345678")
+    client.cookies.set("dashboard_session", session_id)
+
+    response = client.get("/api/v1/overview")
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["api"]["status"] == "ready"
+    assert payload["api"]["uptime_seconds"] >= 0
+    assert payload["bot"]["status"] == "not_connected"
+    assert payload["bot"]["metrics_available"] is False
