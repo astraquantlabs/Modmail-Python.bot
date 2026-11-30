@@ -7,6 +7,8 @@ from dashboard.backend.app.agent_protocol import (
     AgentAuthenticationError,
     sign_agent_message,
     verify_agent_message,
+    AgentReplayError,
+    verify_and_consume_agent_message,
 )
 
 
@@ -94,3 +96,47 @@ def test_signature_uses_newline_delimited_message_framing():
     ).hexdigest()
 
     assert sign_agent_message(secret, timestamp, nonce, payload) == expected
+
+
+def test_authenticated_message_nonce_is_consumed_once(tmp_path):
+    from dashboard.backend.app.agent_protocol import (
+        AgentReplayError,
+        verify_and_consume_agent_message,
+    )
+    from dashboard.backend.app.replay_store import SQLiteNonceStore
+
+    secret = b"g" * 32
+    timestamp = 1_700_000_000
+    nonce = "abcdef0123456789abcdef0123456789"
+    payload = b'{"type":"heartbeat"}'
+    signature = sign_agent_message(secret, timestamp, nonce, payload)
+    store = SQLiteNonceStore(tmp_path / "replay.sqlite3")
+
+    verify_and_consume_agent_message(
+        secret, "installation-a", timestamp, nonce, payload, signature,
+        nonce_store=store, now=timestamp, max_clock_skew_seconds=30,
+    )
+    with pytest.raises(AgentReplayError, match="replay"):
+        verify_and_consume_agent_message(
+            secret, "installation-a", timestamp, nonce, payload, signature,
+            nonce_store=store, now=timestamp, max_clock_skew_seconds=30,
+        )
+
+
+def test_invalid_signature_does_not_consume_nonce(tmp_path):
+    from dashboard.backend.app.agent_protocol import verify_and_consume_agent_message
+    from dashboard.backend.app.replay_store import SQLiteNonceStore
+
+    secret = b"h" * 32
+    timestamp = 1_700_000_000
+    nonce = "abcdef0123456789abcdef0123456789"
+    store = SQLiteNonceStore(tmp_path / "replay.sqlite3")
+
+    with pytest.raises(AgentAuthenticationError):
+        verify_and_consume_agent_message(
+            secret, "installation-a", timestamp, nonce, b"{}", "0" * 64,
+            nonce_store=store, now=timestamp, max_clock_skew_seconds=30,
+        )
+    assert store.consume_nonce(
+        "installation-a", nonce, expires_at=timestamp + 31, now=timestamp,
+    ) is True
