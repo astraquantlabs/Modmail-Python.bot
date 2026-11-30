@@ -91,7 +91,7 @@ def test_signature_uses_newline_delimited_message_framing():
     payload = b"{}"
     expected = hmac.new(
         secret,
-        str(timestamp).encode("ascii") + b"\\n" + nonce.encode("ascii") + b"\\n" + payload,
+        str(timestamp).encode("ascii") + b"\n" + nonce.encode("ascii") + b"\n" + payload,
         hashlib.sha256,
     ).hexdigest()
 
