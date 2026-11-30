@@ -19,7 +19,7 @@ Use one Python-capable host for the central control plane. It must provide a per
 Install dependencies:
 
 ```bash
-python -m pip install -r dashboard/agent-requirements.txt
+python -m pip install -r dashboard/backend/requirements.txt
 ```
 
 Configure the API host's private environment:
