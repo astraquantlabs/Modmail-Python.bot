@@ -350,7 +350,10 @@ The production frontend build is written to `dashboard/frontend/dist`. Configure
 ### Current Phase 1 limits
 
 - The dashboard supports Discord OAuth2 sign-in, profile retrieval, and discovery of servers where the user is owner or has Manage Server/Administrator permission.
-- Server selection, live Discord permission rechecks, bot-installation detection and the integrated runtime overview are available. Detailed configuration writes and management controls are still being developed.
+- Server selection, live Discord permission rechecks, bot-installation detection and the integrated runtime overview are available.
+- Server administrators can update the explicitly allowlisted AutoMod feature toggles. Every write requires the session CSRF token, a fresh Discord permission check, an installed bot runtime, strict boolean validation and a successful storage save.
+- Dashboard AutoMod changes are recorded in a bounded, guild-scoped configuration history. The history stores actor IDs and changed field names, not OAuth credentials, bot tokens, message contents or Modmail transcripts.
+- Other server settings remain read-only in this phase; do not assume that every setting shown in the snapshot can be edited from the dashboard.
 - OAuth access tokens and sessions are held in process memory. Restarting the API signs users out.
 - The dashboard's public Rules, Terms and Privacy routes are project-page placeholders and must be reviewed and completed before production publication. If `DISCORD_TOKEN` is already configured in the bot/API host's private environment, the dashboard can verify whether the bot is installed in a server. This credential is used only by the backend for a Discord API membership check; it is never returned to the browser. If it is not configured, the dashboard reports the installation state as `not_configured` rather than guessing.
 - OAuth access is not proof that the bot is installed. The dashboard checks bot membership separately using the private `DISCORD_TOKEN` when available.
