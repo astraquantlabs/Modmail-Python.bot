@@ -1,4 +1,4 @@
-"""Regression tests for the five-page role-based help menu."""
+"""Regression tests for the seven-page role-based help menu."""
 
 from discord.ext import commands
 
@@ -32,32 +32,34 @@ def page_text(embed):
     )
 
 
-def test_help_has_three_public_pages_one_staff_and_one_owner_page():
+def test_help_has_four_public_two_staff_and_one_owner_page():
     bot = FakeBot(
         AFK=FakeCog(command("afk")),
         **{
             "Programming Tools": FakeCog(command("snippet")),
             "Extra Public": FakeCog(command("serverinfo")),
+            "Community": FakeCog(command("poll")),
             "Moderation": FakeCog(command("warn")),
+            "Security": FakeCog(command("security")),
             "Owner": FakeCog(command("health", hidden=True)),
         },
     )
 
     pages = build_pages(bot, is_owner=True)
 
-    assert len(pages) == 5
+    assert len(pages) == 7
     assert [page.footer.text for page in pages] == [
-        "Page 1/5 • Public Commands • Community",
-        "Page 2/5 • Public Commands • Programming",
-        "Page 3/5 • Public Commands • More",
-        "Page 4/5 • Staff Commands",
-        "Page 5/5 • Owner Commands",
+        "Page 1/7 • Public Commands",
+        "Page 2/7 • Public Commands",
+        "Page 3/7 • Public Commands",
+        "Page 4/7 • Public Commands",
+        "Page 5/7 • Staff Commands",
+        "Page 6/7 • Staff Commands",
+        "Page 7/7 • Owner Commands",
     ]
-    assert "afk" in page_text(pages[0])
-    assert "snippet" in page_text(pages[1])
-    assert "serverinfo" in page_text(pages[2])
-    assert "warn" in page_text(pages[3])
-    assert "health" in page_text(pages[4])
+    assert "warn" in page_text(pages[4]) + page_text(pages[5])
+    assert "security" in page_text(pages[4]) + page_text(pages[5])
+    assert "health" in page_text(pages[6])
 
 
 def test_non_owner_sees_owner_page_placeholder_not_owner_commands():
@@ -65,25 +67,30 @@ def test_non_owner_sees_owner_page_placeholder_not_owner_commands():
 
     pages = build_pages(bot, is_owner=False)
 
-    assert len(pages) == 5
-    assert "hidden from non-owners" in page_text(pages[4]).lower()
-    assert "health" not in page_text(pages[4]).lower()
+    assert len(pages) == 7
+    assert "hidden from non-owners" in page_text(pages[6]).lower()
+    assert "health" not in page_text(pages[6]).lower()
 
 
-def test_public_commands_are_not_duplicated_across_three_pages():
+def test_public_commands_are_not_duplicated_and_are_evenly_distributed():
     bot = FakeBot(
-        AFK=FakeCog(command("afk")),
+        AFK=FakeCog(command("afk"), command("away")),
         **{
             "Programming Tools": FakeCog(command("snippet")),
-            "Extra Public": FakeCog(command("serverinfo")),
+            "Extra Public": FakeCog(command("serverinfo"), command("invite")),
+            "Community": FakeCog(command("poll")),
         },
     )
 
     pages = build_pages(bot, is_owner=True)
-    public = [page_text(page) for page in pages[:3]]
+    public = [page_text(page) for page in pages[:4]]
+    counts = [sum(text.count(name + " description") for name in (
+        "afk", "away", "snippet", "serverinfo", "invite", "poll"
+    )) for text in public]
 
-    for name in ("afk", "snippet", "serverinfo"):
+    for name in ("afk", "away", "snippet", "serverinfo", "invite", "poll"):
         assert sum(name in text for text in public) == 1
+    assert max(counts) - min(counts) <= 1
 
 
 def test_code_runner_execution_is_public_but_configuration_is_staff_only():
@@ -93,6 +100,6 @@ def test_code_runner_execution_is_public_but_configuration_is_staff_only():
 
     pages = build_pages(bot, is_owner=True)
 
-    assert "run" in page_text(pages[1])
-    assert "runner" not in page_text(pages[1])
-    assert "runner" in page_text(pages[3])
+    assert any("run" in page_text(page) for page in pages[:4])
+    assert all("runner" not in page_text(page) for page in pages[:4])
+    assert any("runner" in page_text(page) for page in pages[4:6])
