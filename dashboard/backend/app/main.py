@@ -11,6 +11,7 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from .config import DashboardSettings
 from .security.csrf import verify_csrf_token
 from .security.oauth import OAuthStateStore
+from .security.rbac import is_global_owner
 from .security.sessions import SessionStore
 
 DISCORD_AUTHORIZE_URL = "https://discord.com/oauth2/authorize"
@@ -63,13 +64,14 @@ def create_app(settings: DashboardSettings | Callable[[], DashboardSettings] | N
         return {"status": "ok"}
 
     @app.get("/api/v1/me")
-    async def current_user(request: Request) -> dict[str, str | None]:
+    async def current_user(request: Request) -> dict[str, str | bool | None]:
         session = _session_from_request(request)
         return {
             "id": session.user_id,
             "username": session.username,
             "avatar": session.avatar,
             "csrf_token": session.csrf_token,
+            "is_bot_owner": is_global_owner(session.user_id, configured.owner_id),
         }
 
     @app.get("/api/v1/guilds")
