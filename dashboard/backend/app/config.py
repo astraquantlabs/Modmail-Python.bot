@@ -10,8 +10,15 @@ class DashboardConfigurationError(ValueError):
 
 
 def _is_https_or_local_http(url: str, *, production: bool) -> bool:
-    parsed = urlsplit(url)
+    try:
+        parsed = urlsplit(url)
+        port = parsed.port
+    except ValueError:
+        # urlsplit raises for malformed ports and invalid IPv6 authorities.
+        return False
     if not parsed.hostname or parsed.username or parsed.password or parsed.query or parsed.fragment:
+        return False
+    if port is not None and not 1 <= port <= 65535:
         return False
     if production:
         return parsed.scheme == "https"
