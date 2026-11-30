@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from time import monotonic
 from urllib.parse import urlencode
 
 import httpx
@@ -54,6 +55,7 @@ def create_app(settings: DashboardSettings | Callable[[], DashboardSettings] | N
 
     app = FastAPI(title="Programming Bot Dashboard API", version="1.0.0")
     app.state.settings = configured
+    app.state.started_at = monotonic()
     app.state.oauth_states = OAuthStateStore()
     app.state.sessions = SessionStore(
         session_secret=configured.session_secret,
@@ -64,6 +66,20 @@ def create_app(settings: DashboardSettings | Callable[[], DashboardSettings] | N
     async def health() -> dict[str, str]:
         return {"status": "ok"}
 
+    @app.get("/api/v1/overview")
+    async def overview(request: Request) -> dict[str, object]:
+        """Return measured API health and explicitly unavailable bot metrics."""
+        _session_from_request(request)
+        return {
+            "api": {
+                "status": "ready",
+                "uptime_seconds": max(0, int(monotonic() - app.state.started_at)),
+            },
+            "bot": {
+                "status": "not_connected",
+                "metrics_available": False,
+            },
+        }
     @app.get("/api/v1/me")
     async def current_user(request: Request) -> dict[str, str | bool | None]:
         session = _session_from_request(request)
