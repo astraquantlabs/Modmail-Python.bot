@@ -36,19 +36,7 @@ def build_agent_url(dashboard_url: str, installation_id: str) -> str:
     return urlunsplit((scheme, parsed.netloc, f"/api/v1/agent/{installation_id}", "", ""))
 
 
-async def send_heartbeat(
-    dashboard_url: str,
-    installation_id: str,
-    agent_token: str,
-    *,
-    timeout_seconds: float = 10.0,
-) -> None:
-    """Connect, send one signed heartbeat, and require its matching acknowledgement."""
-    if not isinstance(agent_token, str) or len(agent_token) < 32:
-        raise ValueError("Agent token is malformed.")
-    if timeout_seconds <= 0:
-        raise ValueError("Timeout must be positive.")
-    url = build_agent_url(dashboard_url, installation_id)
+async def _send_signed_heartbeat(socket, installation_id: str, agent_token: str) -> None:
     timestamp = int(time.time())
     nonce = secrets.token_hex(16)
     payload = json.dumps(
@@ -68,6 +56,29 @@ async def send_heartbeat(
         },
         separators=(",", ":"),
     )
+    await socket.send(envelope)
+    response = json.loads(await asyncio.wait_for(socket.recv(), 10.0))
+    if (
+        not isinstance(response, dict)
+        or response.get("type") != "ack"
+        or response.get("installation_id") != installation_id
+    ):
+        raise ConnectionError("Dashboard did not acknowledge the agent heartbeat.")
+
+
+async def send_heartbeat(
+    dashboard_url: str,
+    installation_id: str,
+    agent_token: str,
+    *,
+    timeout_seconds: float = 10.0,
+) -> None:
+    """Connect, send one signed heartbeat, and require its matching acknowledgement."""
+    if not isinstance(agent_token, str) or len(agent_token) < 32:
+        raise ValueError("Agent token is malformed.")
+    if timeout_seconds <= 0:
+        raise ValueError("Timeout must be positive.")
+    url = build_agent_url(dashboard_url, installation_id)
     async with websockets.connect(
         url,
         additional_headers={"Authorization": f"Bearer {agent_token}"},
@@ -77,14 +88,7 @@ async def send_heartbeat(
         ping_timeout=20,
         max_size=16_384,
     ) as socket:
-        await socket.send(envelope)
-        response = json.loads(await asyncio.wait_for(socket.recv(), timeout_seconds))
-        if (
-            not isinstance(response, dict)
-            or response.get("type") != "ack"
-            or response.get("installation_id") != installation_id
-        ):
-            raise ConnectionError("Dashboard did not acknowledge the agent heartbeat.")
+        await _send_signed_heartbeat(socket, installation_id, agent_token)
 
 
 async def run_agent_forever(
@@ -96,18 +100,32 @@ async def run_agent_forever(
     heartbeat_interval: float = 20.0,
     maximum_backoff: float = 60.0,
 ) -> None:
-    """Keep an installation connected, reconnecting with bounded exponential backoff."""
+    """Maintain one outbound connection and reconnect with bounded backoff."""
+    if not isinstance(agent_token, str) or len(agent_token) < 32:
+        raise ValueError("Agent token is malformed.")
     if heartbeat_interval < 1 or maximum_backoff < 1:
         raise ValueError("Heartbeat interval and maximum backoff must be positive.")
+    url = build_agent_url(dashboard_url, installation_id)
     stop = stop_event or asyncio.Event()
     backoff = 1.0
     while not stop.is_set():
         try:
-            await send_heartbeat(dashboard_url, installation_id, agent_token)
-            backoff = 1.0
-            await asyncio.wait_for(stop.wait(), timeout=heartbeat_interval)
-        except asyncio.TimeoutError:
-            continue
+            async with websockets.connect(
+                url,
+                additional_headers={"Authorization": f"Bearer {agent_token}"},
+                open_timeout=10.0,
+                close_timeout=10.0,
+                ping_interval=20,
+                ping_timeout=20,
+                max_size=16_384,
+            ) as socket:
+                backoff = 1.0
+                while not stop.is_set():
+                    await _send_signed_heartbeat(socket, installation_id, agent_token)
+                    try:
+                        await asyncio.wait_for(stop.wait(), timeout=heartbeat_interval)
+                    except asyncio.TimeoutError:
+                        pass
         except asyncio.CancelledError:
             raise
         except Exception:
