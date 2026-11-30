@@ -44,8 +44,12 @@ def _can_manage_guild(guild: dict) -> bool:
     return bool(permissions & (MANAGE_GUILD_PERMISSION | ADMINISTRATOR_PERMISSION))
 
 
-def create_app(settings: DashboardSettings | Callable[[], DashboardSettings] | None = None) -> FastAPI:
-    """Create an isolated dashboard API without starting the Discord bot."""
+def create_app(
+    settings: DashboardSettings | Callable[[], DashboardSettings] | None = None,
+    *,
+    bot_runtime: object | None = None,
+) -> FastAPI:
+    """Create the dashboard API, optionally connected to an in-process bot runtime."""
     if settings is None:
         configured = DashboardSettings.from_env()
     else:
@@ -56,6 +60,7 @@ def create_app(settings: DashboardSettings | Callable[[], DashboardSettings] | N
     app = FastAPI(title="Programming Bot Dashboard API", version="1.0.0")
     app.state.settings = configured
     app.state.started_at = monotonic()
+    app.state.bot_runtime = bot_runtime
     app.state.oauth_states = OAuthStateStore()
     app.state.sessions = SessionStore(
         session_secret=configured.session_secret,
@@ -68,17 +73,44 @@ def create_app(settings: DashboardSettings | Callable[[], DashboardSettings] | N
 
     @app.get("/api/v1/overview")
     async def overview(request: Request) -> dict[str, object]:
-        """Return measured API health and explicitly unavailable bot metrics."""
-        _session_from_request(request)
+        """Return measured API health and owner-authorized bot diagnostics."""
+        session = _session_from_request(request)
+        bot_status: dict[str, object] = {
+            "status": "not_connected",
+            "metrics_available": False,
+        }
+        runtime = app.state.bot_runtime
+        if runtime is not None:
+            if not is_global_owner(session.user_id, configured.owner_id):
+                bot_status = {"status": "restricted", "metrics_available": False}
+            else:
+                try:
+                    snapshot = runtime.health_snapshot()
+                    if not isinstance(snapshot, dict):
+                        raise ValueError("Invalid bot health snapshot.")
+                    storage = snapshot.get("storage")
+                    if not isinstance(storage, dict):
+                        storage = {}
+                    bot_status = {
+                        "status": snapshot.get("status", "unknown"),
+                        "gateway_ready": bool(snapshot.get("gateway_ready", False)),
+                        "storage_status": snapshot.get("storage_status", "unknown"),
+                        "shard_count": snapshot.get("shard_count"),
+                        "active_shards": snapshot.get("active_shards"),
+                        "guild_count": snapshot.get("guild_count"),
+                        "latency_ms": snapshot.get("latency_ms"),
+                        "uptime_seconds": snapshot.get("uptime_seconds"),
+                        "storage_backend": storage.get("backend"),
+                        "metrics_available": True,
+                    }
+                except Exception:
+                    bot_status = {"status": "unavailable", "metrics_available": False}
         return {
             "api": {
                 "status": "ready",
                 "uptime_seconds": max(0, int(monotonic() - app.state.started_at)),
             },
-            "bot": {
-                "status": "not_connected",
-                "metrics_available": False,
-            },
+            "bot": bot_status,
         }
     @app.get("/api/v1/me")
     async def current_user(request: Request) -> dict[str, str | bool | None]:
