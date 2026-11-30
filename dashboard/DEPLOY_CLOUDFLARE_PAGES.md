@@ -1,104 +1,119 @@
-# Deploy the Programming Bot frontend to Cloudflare Pages
+# Deploy the Programming Bot dashboard with Cloudflare Pages
 
-This deployment hosts the React frontend on Cloudflare Pages and keeps the Discord bot,
-FastAPI dashboard API, bot token, OAuth client secret, and session secrets on your own
-server. A Pages Function proxies only `/api/*` and `/auth/*` to that API, so browser
-requests and the Discord OAuth callback remain on one origin.
+This is the **central dashboard** deployment profile. Cloudflare Pages hosts the React frontend. One separately hosted FastAPI control-plane API serves the dashboard and maintains the installation registry. Each Discord bot process, regardless of its hosting provider, makes an outbound WebSocket connection directly to that API.
 
-## 1. Prepare the API host
+Do not deploy one separate control plane per bot host if you want one shared dashboard. All bot installations must register with the same control-plane API and persistent data directory.
 
-Run the Discord bot on a Python-capable server you control. In integrated mode, the FastAPI
-API starts in the same process as the bot, preserving the runtime bridge required for live
-bot metrics and server settings. Make the dashboard port reachable from Cloudflare Pages
-through HTTPS (for example, a Cloudflare Tunnel or a reverse proxy). Do not expose the
-API's private environment file or bot token.
+## Architecture
 
-Configure the API environment:
+- **Cloudflare Pages:** static React frontend and same-origin HTTP proxy for `/api/*` and `/auth/*`.
+- **Central FastAPI API:** Discord OAuth callback, dashboard sessions, installation registry, server authorization, remote agent RPC and WebSocket endpoint.
+- **Bot hosts:** normal discord.py bot process plus the optional outbound dashboard agent. Bot hosts do not need public inbound ports.
+- **Database:** the current registry and replay protection use persistent SQLite files. Run one control-plane API instance with a persistent disk. Do not horizontally scale it yet.
+- **WebSocket:** agent connections go directly to the API origin using WSS. The Pages Function currently proxies HTTP API requests, not WebSocket upgrades.
+
+## 1. Prepare the central API host
+
+Use one Python-capable host for the central control plane. It must provide a persistent writable disk and a public HTTPS origin reachable by both Cloudflare Pages and the bot hosts. A Cloudflare Tunnel or a reverse proxy can provide HTTPS and WebSocket forwarding.
+
+Install dependencies:
+
+```bash
+python -m pip install -r dashboard/backend/requirements.txt
+```
+
+Configure the API host's private environment:
 
 - `DASHBOARD_ENABLED=true`
-- `DASHBOARD_MODE=integrated`
+- `DASHBOARD_MODE=standalone`
 - `DASHBOARD_ENV=production`
-- `DASHBOARD_HOST=127.0.0.1` when a local reverse proxy or tunnel runs on the same host; otherwise use `0.0.0.0` and firewall the port so only the trusted proxy can reach it
+- `DASHBOARD_HOST=127.0.0.1` when a local tunnel/reverse proxy runs on the same host; otherwise bind to `0.0.0.0` and firewall the port to the trusted proxy
 - `DASHBOARD_PORT=8081`
 - `DASHBOARD_PUBLIC_URL=https://YOUR-PAGES-DOMAIN`
 - `DISCORD_CLIENT_ID=YOUR_DISCORD_APPLICATION_ID`
 - `DISCORD_CLIENT_SECRET=YOUR_PRIVATE_DISCORD_CLIENT_SECRET`
 - `DISCORD_REDIRECT_URI=https://YOUR-PAGES-DOMAIN/auth/discord/callback`
-- `DISCORD_TOKEN=YOUR_BOT_TOKEN`
 - `OWNER_ID=YOUR_DISCORD_USER_ID`
 - `SESSION_SECRET=` a cryptographically random value of at least 32 bytes
 - `CSRF_SECRET=` a different cryptographically random value of at least 32 bytes
+- `DASHBOARD_DATA_DIR=` a persistent private directory, for example `/var/lib/programming-bot-dashboard`
 
-Keep the two secrets distinct. Store them in the host's private environment/secrets manager,
-never in Git, the Pages frontend, or a Vite `VITE_*` variable. The API host must use HTTPS
-in production. The dashboard currently uses process-local sessions; run one API process
-and understand that restarting it signs dashboard users out.
+The API's `DASHBOARD_PUBLIC_URL` is the browser-facing Pages origin. It is not the API origin. Store OAuth secrets, session secrets and database files only on the API host. Never put them in Git, Pages variables prefixed with `VITE_`, or browser code.
 
-Start the bot normally so the integrated dashboard API starts with it:
+Start the central API:
 
 ```bash
-python main.py
+python -m dashboard.backend.run
 ```
 
-The API origin must be reachable from Cloudflare's edge. It must not be the Pages domain
-itself, or the proxy would loop back to itself. Keep the bot process running; Pages does not
-run the Discord gateway bot.
+Keep one API instance running and preserve `DASHBOARD_DATA_DIR across restarts. The current session and OAuth-state stores are process-local, so restarting the API signs users out. SQLite registry and nonce persistence survive restarts, but are not configured for multi-node concurrent deployment.
 
 ## 2. Create the Cloudflare Pages project
 
-In the Cloudflare dashboard:
+In Cloudflare:
 
-1. Open **Workers & Pages** and choose **Create application → Pages → Connect to Git**.
+1. Open **Workers & Pages → Create application → Pages → Connect to Git**.
 2. Select `astraquantlabs/Modmail-Python.bot`.
-3. For a temporary test deployment, use the `feature/dashboard-phase-1` branch and protect the Pages site with Cloudflare Access or equivalent access controls. After the dashboard PR is approved and merged, use `main` as the production branch.
+3. Select the development branch `feature/universal-dashboard-control-plane` for a protected preview deployment. Do not point production traffic at this branch without review and explicit release approval.
 4. Set **Root directory (path)** to `dashboard/frontend`.
 5. Set **Build command** to `npm run build`.
 6. Set **Build output directory** to `dist`.
-7. Save and deploy.
+7. Leave the deploy command blank; this is a Pages static build, not a Wrangler Worker deploy command.
+8. Use Node.js 20 or a newer supported LTS version.
 
-After the PR is approved and merged, change the production branch to `main`. Do not deploy
-the draft branch as a public production dashboard before reviewing the PR and legal text.
-
-## 3. Configure the Pages Function
+## 3. Configure the Pages HTTP proxy
 
 In the Pages project, open **Settings → Variables and Secrets → Production** and add:
 
 - Variable name: `API_ORIGIN`
-- Value: the API origin only, such as `https://dashboard-api.example.com` (no path or trailing route)
+- Value: the central API origin only, for example `https://dashboard-api.example.com` (no path, query or trailing route)
 
-Add the same variable to Preview only if you intentionally want preview deployments to
-connect to a test API. Prefer a separate test bot and Discord application for previews.
+Add it to Preview only if preview deployments should use a separate test API. The Pages Function forwards browser HTTP requests under `/api/*` and `/auth/*` to this origin.
 
-The function forwards only `/api/*` and `/auth/*`. It does not proxy frontend assets or
-ordinary React routes. Cookies and redirect responses are passed through, allowing the API
-to set the dashboard session cookie on the Pages hostname.
+The Pages Function does not currently proxy agent WebSocket upgrades. This is intentional: configure bot hosts to connect directly to the central API origin using WSS.
 
-## 4. Configure the Discord application
+## 4. Configure Discord OAuth2
 
-In the Discord Developer Portal, add this exact OAuth2 redirect URL:
+In the Discord Developer Portal, add this exact redirect URL:
 
 `https://YOUR-PAGES-DOMAIN/auth/discord/callback`
 
-The redirect URL must exactly match `DISCORD_REDIRECT_URI` on the API host. OAuth scopes used
-by the dashboard are `identify` and `guilds`.
+It must exactly match the API host's `DISCORD_REDIRECT_URI`. The dashboard uses the Discord OAuth2 scopes `identify` and `guilds`.
 
-## 5. Verify before inviting users
+## 5. Register each bot installation
+
+1. Open the Pages dashboard and sign in with Discord.
+2. Open **Installations** and register one installation for each bot process.
+3. Save the installation ID and one-time agent token.
+4. On that bot's own hosting provider, set the following private environment variables:
+   - `DASHBOARD_AGENT_URL=https://dashboard-api.example.com` — the **API origin**, not the Pages domain
+   - `DASHBOARD_INSTALLATION_ID=` the registered installation ID
+   - `DASHBOARD_AGENT_TOKEN=` the one-time token
+5. Install the optional agent dependency on that bot host:
+   
+   ```bash
+   python -m pip install -r dashboard/backend/requirements.txt
+   ```
+6. Start the bot normally with `python main.py`.
+
+When the three agent variables are present, the bot opens an outbound WSS connection, reports its guild IDs and supports the allowlisted dashboard operations. No inbound port is required on the bot host.
+
+## 6. Verify before inviting users
 
 - Open the Pages URL and confirm the landing page and nested routes load.
 - Confirm `/api/v1/health` returns `{"status":"ok"}` through the Pages hostname.
 - Sign in with a test Discord account.
-- Confirm only servers where that account has Manage Server, Administrator, or ownership
-  permission appear.
-- Confirm the bot is installed in the test server before testing settings.
-- Change one AutoMod toggle and confirm it persists after reloading.
+- Register a test bot installation and confirm its agent status changes to connected.
+- Confirm only servers where the signed-in account currently has Manage Server, Administrator or ownership permission are accessible.
+- Confirm the agent reports the bot's current guild list.
+- Read settings, update one AutoMod toggle and confirm it persists after reloading.
 - Confirm configuration history records the actor and changed field.
 - Confirm logout revokes the session.
-- Inspect browser and API logs for errors; never publish tokens or secret values.
+- Check API and bot logs for errors; never publish tokens or secret values.
 
-## Architecture and limitations
+## Current release limitations
 
-Cloudflare Pages hosts the static frontend and runs the small same-origin proxy function.
-The Python bot and FastAPI API remain self-hosted. Pages does not run the Python bot.
-The API currently keeps OAuth sessions in process memory, so use one API instance and
-expect sessions to expire on restart. Multi-instance/shared sessions, durable OAuth state,
-and broader dashboard modules remain separate hardening work.
+- The API currently requires one control-plane instance and persistent SQLite storage. A PostgreSQL adapter and shared multi-node session backend are not yet implemented.
+- The agent supports authenticated heartbeats and allowlisted operations for health snapshots, server settings reads, AutoMod updates and configuration history. Broader moderation, security, staff, modmail and programming dashboard modules are not yet exposed through remote RPC.
+- The browser currently supports overview, server selection, foundational AutoMod controls, configuration history and installation management.
+- Do not claim production readiness until the remaining modules, database scaling, session hardening, deployment checks and security review are complete.
