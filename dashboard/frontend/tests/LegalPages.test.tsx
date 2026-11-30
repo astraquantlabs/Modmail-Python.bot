@@ -20,7 +20,7 @@ describe("public legal pages", () => {
     render(<MemoryRouter initialEntries={["/terms"]}><App /></MemoryRouter>);
 
     expect(screen.getByText("Software license")).toBeInTheDocument();
-    expect(screen.getByText(/MIT License/)).toBeInTheDocument();
+    expect(screen.getByText(/Programming Bot is open-source software distributed under the MIT License/)).toBeInTheDocument();
     expect(screen.getByText("Self-hosted operation")).toBeInTheDocument();
   });
 
