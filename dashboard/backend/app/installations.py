@@ -229,6 +229,31 @@ class SQLiteInstallationRegistry:
         finally:
             connection.close()
 
+    def list_owned(self, *, owner_user_id: str) -> list[dict[str, object]]:
+        """Return non-secret metadata for active and revoked owned installations."""
+        owner = self._validate_snowflake(owner_user_id, "Owner user ID")
+        connection = self._connect()
+        try:
+            rows = connection.execute(
+                """
+                SELECT installation_id, status, created_at
+                FROM dashboard_installations
+                WHERE owner_user_id = ?
+                ORDER BY created_at DESC, installation_id
+                """,
+                (owner,),
+            ).fetchall()
+            return [
+                {
+                    "installation_id": row[0],
+                    "status": row[1],
+                    "created_at": row[2],
+                }
+                for row in rows
+            ]
+        finally:
+            connection.close()
+
     def can_access_guild(self, installation_id: str, guild_id: str) -> bool:
         try:
             guild = self._validate_snowflake(guild_id, "Guild ID")
