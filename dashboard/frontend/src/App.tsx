@@ -28,8 +28,34 @@ function Login() {
   return <PublicLayout><main className="center-page"><div className="login-card"><div className="login-icon"><Bot size={28}/></div><div className="eyebrow">SECURE AUTHENTICATION</div><h1>Welcome back.</h1><p>Sign in with Discord to view the servers you own or manage. Your bot token is never used for dashboard login.</p><a href="/auth/discord" className="button button-primary button-large full-width">Continue with Discord <ArrowRight size={17}/></a><small>Each self-hosted installation uses its own Discord application credentials.</small></div></main></PublicLayout>;
 }
 
+const LEGAL_SECTIONS: Record<string, Array<{ heading: string; text: string; items?: string[] }>> = {
+  "Community rules": [
+    { heading: "Treat people respectfully", text: "Be constructive and civil. Harassment, hate speech, threats, targeted abuse and discrimination are not allowed." },
+    { heading: "Keep the community useful", text: "Use the appropriate channels, stay reasonably on topic, and avoid spam, unsolicited advertising, repeated pings and disruptive self-promotion." },
+    { heading: "Share safe and lawful material", text: "Do not post malware, credential theft, malicious links, doxxing, private information or content that violates another person's rights." },
+    { heading: "Respect staff and moderation", text: "Follow moderator instructions, do not evade restrictions, and use the support or appeal process if you disagree with an action." },
+    { heading: "Protect your account", text: "Never share bot tokens, OAuth secrets, passwords, recovery codes or private server data in public channels." }
+  ],
+  "Terms of use": [
+    { heading: "Software license", text: "Programming Bot is open-source software distributed under the MIT License included in the repository. These website terms do not replace, narrow or override the MIT License for the software." },
+    { heading: "Authorized use", text: "You must have permission to connect a Discord account, manage a server, install the bot or configure a dashboard instance. You are responsible for complying with Discord's terms and applicable law." },
+    { heading: "Self-hosted operation", text: "Each operator controls their own bot process, dashboard API, hosting provider, database, backups, access policies and retention settings. The project maintainers do not operate a central dashboard service for independently hosted installations." },
+    { heading: "Availability and warranty", text: "The software and project website are provided on an as-is and as-available basis, without warranties to the extent permitted by law. Operators must test changes and maintain backups before using them on important communities." },
+    { heading: "Acceptable use", text: "Do not use the software to harass people, compromise accounts, evade platform safeguards, distribute malware or access servers and data without authorization." }
+  ],
+  "Privacy notice": [
+    { heading: "Who operates this instance", text: "A self-hosted Programming Bot dashboard is operated by the person or organization that deploys it. That operator controls the API host, database, bot configuration and operational logs. Contact that operator for questions about a particular installation." },
+    { heading: "Discord sign-in", text: "The dashboard requests Discord OAuth2 identify and guilds access. The backend receives your Discord user identifier, username and avatar information, and an OAuth access token used server-side to retrieve the servers you can manage. The access token is not sent to the browser." },
+    { heading: "Sessions and security", text: "The dashboard uses an HttpOnly session cookie and a server-side session record. The current session store is in process memory, so restarting the API signs users out. Production deployments should use HTTPS and protect the backend environment secrets." },
+    { heading: "Configuration history", text: "When an authorized user changes supported dashboard settings, the bot storage records the server identifier, actor's Discord user identifier, changed setting names and timestamp. It does not record OAuth tokens or secret values in this history." },
+    { heading: "Bot data and hosting logs", text: "The bot may separately store moderation records, server settings, security events and Modmail data according to the features enabled by the operator. Hosting providers may process request and infrastructure logs. The operator must explain their own retention, backup and deletion practices to server members." },
+    { heading: "External services", text: "Discord processes sign-in and Discord API requests under its own privacy terms. Cloudflare or another hosting provider may process traffic when used to host the frontend or API. This project does not add analytics or advertising trackers to the dashboard frontend." }
+  ]
+};
+
 function LegalPage({ title, description }: { title: string; description: string }) {
-  return <PublicLayout><main className="legal-page"><div className="eyebrow">PROGRAMMING BOT / PROJECT INFORMATION</div><h1>{title}</h1><p>{description}</p><div className="legal-note"><strong>Project notice</strong><p>This page is a project information placeholder. The maintainers must review and publish installation-specific terms and privacy disclosures before enabling public production use. The software remains licensed under the repository's MIT License; these pages do not replace or restrict that license.</p></div><Link to="/" className="text-link">← Back to home</Link></main></PublicLayout>;
+  const sections = LEGAL_SECTIONS[title] ?? [];
+  return <PublicLayout><main className="legal-page"><div className="eyebrow">PROGRAMMING BOT / PROJECT INFORMATION</div><h1>{title}</h1><p>{description}</p>{sections.map(section => <section className="legal-note" key={section.heading}><strong>{section.heading}</strong><p>{section.text}</p>{section.items && <ul>{section.items.map(item => <li key={item}>{item}</li>)}</ul>}</section>)}<p className="legal-disclaimer">For a self-hosted installation, the operator must adapt these notices to the actual hosting providers, enabled features, local laws and retention practices.</p><Link to="/" className="text-link">← Back to home</Link></main></PublicLayout>;
 }
 
 function Dashboard() {
