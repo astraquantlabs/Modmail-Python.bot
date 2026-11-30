@@ -5,7 +5,7 @@ import json
 import time
 
 from fastapi import APIRouter, HTTPException, Request, WebSocket, WebSocketDisconnect
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import Response
 
 from .agent_protocol import AgentAuthenticationError, verify_and_consume_agent_message
 from .installations import InstallationAccessError
