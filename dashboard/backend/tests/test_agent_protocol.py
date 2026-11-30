@@ -1,6 +1,4 @@
 """Tests for authenticated outbound bot-agent protocol primitives."""
-import hashlib
-import hmac
 import time
 
 import pytest
