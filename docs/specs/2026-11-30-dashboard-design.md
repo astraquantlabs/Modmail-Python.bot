@@ -10,9 +10,7 @@
 
 Design a secure, accessible, extensible management dashboard for Programming Bot. The dashboard will expose approved bot and server-management capabilities through a web interface while preserving the existing self-hosted Discord bot and its installations.
 
-This document records the approved product and architecture decisions. It is a design specification, not evidence that any dashboard code, service, deployment configuration, database backend, or feature described here already exists.
-
-Implementation is explicitly out of scope until a separate implementation plan is written and approved.
+This document records the approved product and architecture decisions and the implementation scope. Implementation is underway on `feature/universal-dashboard-control-plane`; this specification is not evidence that the complete dashboard, every module, or production deployment is finished. Implemented behavior and remaining gaps are recorded in Section 26.
 
 ## 2. Goals
 
@@ -631,16 +629,35 @@ The dashboard is not considered production-ready until:
 
 ## 26. Approval and implementation status
 
-This specification records the user's approval of the complete dashboard design through Step 43.
-
-**Current status:** implementation in progress. The first committed foundation includes HMAC-signed agent messages, corrected newline-delimited signature framing, a persistent SQLite nonce store with atomic replay rejection, and an SQLite installation registry with one-time credentials, rotation, revocation and installation-scoped guild mappings.
+This specification records the user's approval of the complete dashboard design through Step 43. Implementation is authorized on the isolated development branch.
 
 **Current branch:** `feature/universal-dashboard-control-plane`.
 
-**Not yet implemented:** the live WebSocket server and agent client, PostgreSQL adapter, production control-plane routing, browser installation-management screens, full tenant-isolation integration tests, and the requested seven-page command-help interface.
+**Implemented on this branch:**
+- HMAC-signed agent messages with timestamp checks, nonce replay prevention, persistent SQLite nonce storage and protocol version 1.
+- Owner-scoped installation registration, hashed agent credentials, one-time token display, credential rotation and revocation.
+- A versioned WebSocket gateway and outbound bot-side agent integrated into the discord.py bot lifecycle.
+- Signed request/response RPC with correlation IDs, per-installation connections and reconnect backoff.
+- Agent-reported guild mapping; server operations continue to re-check the signed-in user's live Discord guild permissions.
+- Allowlisted remote operations for health snapshots, server settings reads, AutoMod updates and configuration history. Arbitrary code and arbitrary Discord command execution are not exposed.
+- Persistent SQLite dashboard sessions with AES-GCM-encrypted OAuth access tokens, signed session identifiers and CSRF tokens.
+- Installation-management UI, remote-agent status, foundational overview/server settings screens and configuration history.
+- Seven-page Discord command help layout: four balanced public pages, two staff pages and one owner page.
+- Cloudflare Pages central-control-plane deployment instructions and bot-agent setup documentation.
 
-Changes remain isolated from `main`. Existing PR #14 is not merged or modified by this implementation.
+**Still required before the Phase 1 gate can pass:**
+- PostgreSQL implementations for installation registry, replay protection and shared sessions; the current control plane is single-instance SQLite.
+- Durable OAuth state handling and multi-instance session support.
+- Complete RBAC/tenant-isolation integration tests and end-to-end tests exercising the real WebSocket server and bot client together.
+- Protocol negotiation beyond the current fixed protocol-version check.
+- Security review of credential lifecycle, session behavior, proxy configuration and RPC authorization.
+- Full frontend and backend verification on the latest commit; CI is still being rerun after recent changes.
 
+**Later phases still outstanding:** broad moderation controls, security/anti-raid controls, Modmail/ticket management, programming dashboard modules, staff permission management, PostgreSQL/Redis enterprise infrastructure, backups/recovery, monitoring/notifications, search, plugin management, accessibility/localization hardening and production load testing.
+
+**Release status:** not production-ready and not deployed. The Cloudflare deployment guide is documentation only; no Pages project or API host has been deployed or changed in this work.
+
+Changes remain isolated from `main`. Main remains untouched. Existing PR #14 remains open, draft and unmerged; it has not been modified by this implementation.
 ## 27. Project usage, attribution and anti-misrepresentation policy
 
 This section records the project maintainer's intended-use guidance. It is not a replacement for, amendment to, or additional restriction on the repository's MIT License.
