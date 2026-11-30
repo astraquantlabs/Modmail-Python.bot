@@ -48,9 +48,14 @@ async def register_installation(request: Request):
 async def list_installations(request: Request):
     """List metadata for installations owned by the signed-in Discord user."""
     session = _session(request)
-    return request.app.state.installations.list_owned(
+    items = request.app.state.installations.list_owned(
         owner_user_id=session.user_id
     )
+    for item in items:
+        installation_id = item["installation_id"]
+        item["connected"] = installation_id in request.app.state.agent_connections
+        item["last_seen"] = request.app.state.agent_last_seen.get(installation_id)
+    return items
 
 
 @router.post("/api/v1/installations/{installation_id}/rotate")
