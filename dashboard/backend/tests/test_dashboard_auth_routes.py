@@ -155,6 +155,7 @@ def test_current_user_endpoint_returns_only_safe_profile_fields():
         "username": None,
         "avatar": None,
         "csrf_token": client.app.state.sessions.get(session_id).csrf_token,
+        "is_bot_owner": True,
     }
     assert "access_token" not in response.text
 
