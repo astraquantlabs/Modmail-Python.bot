@@ -186,3 +186,82 @@ def test_agent_connection_signs_commands_and_resolves_correlated_responses():
 
     import asyncio
     asyncio.run(scenario())
+
+
+def test_remote_agent_routes_read_update_and_audit_server_settings(monkeypatch, tmp_path):
+    import dashboard.backend.app.main as dashboard_main
+    from bot.config import AUTOMOD_FEATURES
+
+    class FakeDiscordResponse:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return [{
+                "id": "42",
+                "name": "Remote server",
+                "icon": None,
+                "owner": True,
+                "permissions": "0",
+            }]
+
+    class FakeDiscordClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return None
+
+        async def get(self, url, **kwargs):
+            assert url == dashboard_main.DISCORD_GUILDS_URL
+            return FakeDiscordResponse()
+
+    monkeypatch.setattr(dashboard_main.httpx, "AsyncClient", FakeDiscordClient)
+    calls = []
+
+    async def fake_request_agent(app, guild_id, command):
+        calls.append((guild_id, command))
+        if command["type"] == "get_guild_settings":
+            return {"automod": {feature: True for feature in AUTOMOD_FEATURES}}
+        if command["type"] == "update_automod":
+            return {"automod": command["changes"]}
+        if command["type"] == "get_configuration_history":
+            return {"events": [{"actor_id": "123", "changed_fields": ["automod.spam"]}]}
+        raise AssertionError("Unexpected remote command")
+
+    monkeypatch.setattr(dashboard_main, "request_agent", fake_request_agent)
+    monkeypatch.setenv("DASHBOARD_DATA_DIR", str(tmp_path))
+    client = TestClient(create_app(make_settings()))
+    session_id, session = client.app.state.sessions.create(
+        "123456789012345678", access_token="oauth-access-token"
+    )
+    client.cookies.set("dashboard_session", session_id)
+    installation = client.app.state.installations.register(
+        owner_user_id="123456789012345678"
+    )
+    client.app.state.installations.replace_agent_guilds(
+        installation.installation_id, guild_ids=["42"]
+    )
+
+    settings = client.get("/api/v1/guilds/42/settings")
+    assert settings.status_code == 200
+    assert settings.json()["automod"]
+
+    feature = next(iter(AUTOMOD_FEATURES))
+    updated = client.put(
+        "/api/v1/guilds/42/settings",
+        json={"automod": {feature: False}},
+        headers={"X-CSRF-Token": session.csrf_token},
+    )
+    assert updated.status_code == 200
+    assert updated.json() == {"automod": {feature: False}}
+
+    history = client.get("/api/v1/guilds/42/settings/history")
+    assert history.status_code == 200
+    assert history.json()[0]["actor_id"] == "123"
+    assert [call[1]["type"] for call in calls] == [
+        "get_guild_settings", "update_automod", "get_configuration_history"
+    ]
