@@ -84,3 +84,15 @@ def test_public_commands_are_not_duplicated_across_three_pages():
 
     for name in ("afk", "snippet", "serverinfo"):
         assert sum(name in text for text in public) == 1
+
+
+def test_code_runner_execution_is_public_but_configuration_is_staff_only():
+    bot = FakeBot(
+        CodeRunner=FakeCog(command("run"), command("runner")),
+    )
+
+    pages = build_pages(bot, is_owner=True)
+
+    assert "run" in page_text(pages[1])
+    assert "runner" not in page_text(pages[1])
+    assert "runner" in page_text(pages[3])
