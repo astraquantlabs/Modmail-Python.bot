@@ -463,3 +463,11 @@ Acceptance checks:
 - Footer attribution is present once (no duplicate footer components).
 - Legal page contains both the non-affiliation notice and the explicit no-guarantee clause.
 - No third-party logos, misleading affiliation language, or unsupported integration claims appear.
+
+
+### Additional requirement — Cloudflare footer credit
+
+- Add `Powered by Cloudflare` as the final footer line, below the AI-helper attribution.
+- Render only when the public site is actually deployed/served through Cloudflare; provide a setting or documented override for non-Cloudflare self-hosting.
+- Text-only, accessible, and no implication of endorsement or sponsorship.
+- Verify footer order and responsive behavior in desktop/mobile and light/dark themes.
