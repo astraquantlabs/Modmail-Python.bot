@@ -30,4 +30,15 @@ describe("public legal pages", () => {
     expect(screen.getByText("Treat people respectfully")).toBeInTheDocument();
     expect(screen.getByText("Protect your account")).toBeInTheDocument();
   });
+
+  it("includes the required non-affiliation and no-guarantee legal notice", () => {
+    render(<MemoryRouter initialEntries={["/legal"]}><App /></MemoryRouter>);
+
+    expect(screen.getByRole("heading", { name: "Legal notice" })).toBeInTheDocument();
+    expect(screen.getByText("Third-party AI names and trademarks")).toBeInTheDocument();
+    expect(screen.getByText(/not owned, operated, sponsored, endorsed, certified or officially affiliated/)).toBeInTheDocument();
+    expect(screen.getByText("No guarantee against legal claims or platform action")).toBeInTheDocument();
+    expect(screen.getByText(/does not.*guarantee that a rights holder will never/)).toBeInTheDocument();
+  });
+
 });
