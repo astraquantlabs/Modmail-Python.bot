@@ -673,3 +673,43 @@ This guidance does not override:
 - Any separate written agreement that is validly entered into by the relevant rights holders.
 
 Do not describe this section as a new software license or as a legally enforceable non-commercial/no-modification clause. Its purpose is to communicate intended use, attribution expectations and the prohibition on misleading claims of authorship or official affiliation.
+
+
+## 28. Public website pages, policies and project links
+
+The public-facing website must include a clear public information area, accessible without dashboard login. Provide dedicated pages/routes for the following:
+
+### 28.1 Rules
+
+Publish a readable project/community rules page covering respectful conduct, lawful use, anti-abuse expectations, moderation boundaries, responsible use of bot features and support-server conduct. Rules for the Discord support community must be clearly distinguished from technical rules governing use of the software.
+
+### 28.2 Terms of Service
+
+Provide a Terms of Service page describing the terms applicable to use of the hosted dashboard, if a hosted service is ever offered, and the self-hosted software separately. Clearly distinguish the project software's open-source license from any terms governing a separately operated hosted service. Do not imply that website terms revoke permissions granted by the repository's MIT License.
+
+### 28.3 Legal and privacy information
+
+Provide a Legal page or legal-information hub with links or sections for:
+- Project license and third-party notices.
+- Privacy policy and data-handling disclosures.
+- Attribution and trademark/affiliation clarification.
+- Contact/support route for legal or security concerns.
+- Any additional notices required by the actual deployment and jurisdiction.
+
+Do not invent legal entity details, addresses, governing law, warranties, or regulatory compliance claims. Draft policy text must be reviewed before publication. The privacy policy must accurately describe what a self-hosted operator controls versus what the project website or any centrally operated service collects. The public site must not claim that telemetry, analytics, cookies or data collection are absent unless verified in the implementation.
+
+### 28.4 Project and community links
+
+Display the following links in an accessible site navigation/footer area, with clear labels and appropriate external-link behavior:
+
+- **GitHub repository:** https://github.com/astraquantlabs/Modmail-Python.bot
+- **Support server:** https://discord.gg/P8jVhGmsnb
+- **Python D.S website:** https://python.discordserver.workers.dev/
+
+The support server and Python D.S website are external community/project resources, not authentication providers or required dependencies of the dashboard. Their availability must not be required for core dashboard functionality.
+
+### 28.5 Link configuration and verification
+
+Keep external destinations in a centralized site configuration where practical so maintainers can update them without editing multiple components. Validate links during release checks. Clearly identify external destinations and do not embed third-party pages in a way that leaks dashboard credentials or private data.
+
+These public pages and links are part of the website scope and must be included in the frontend navigation/footer, responsive layouts, accessibility checks and documentation. They are public information pages; they do not require dashboard login.
