@@ -355,7 +355,7 @@ The production frontend build is written to `dashboard/frontend/dist`. Configure
 - Dashboard AutoMod changes are recorded in a bounded, guild-scoped configuration history. The history stores actor IDs and changed field names, not OAuth credentials, bot tokens, message contents or Modmail transcripts.
 - Other server settings remain read-only in this phase; do not assume that every setting shown in the snapshot can be edited from the dashboard.
 - OAuth access tokens and sessions are held in process memory. Restarting the API signs users out.
-- The dashboard's public Rules, Terms and Privacy routes are project-page placeholders and must be reviewed and completed before production publication. If `DISCORD_TOKEN` is already configured in the bot/API host's private environment, the dashboard can verify whether the bot is installed in a server. This credential is used only by the backend for a Discord API membership check; it is never returned to the browser. If it is not configured, the dashboard reports the installation state as `not_configured` rather than guessing.
+- The public Rules, Terms and Privacy routes now contain project-specific baseline notices. A self-hosting operator must still adapt them to the actual hosting provider, enabled bot features, local legal requirements and retention practices before public production use. If `DISCORD_TOKEN` is configured in the bot/API host's private environment, the dashboard verifies bot installation through Discord; the credential is never returned to the browser. If it is absent, the dashboard reports `not_configured` rather than guessing.
 - OAuth access is not proof that the bot is installed. The dashboard checks bot membership separately using the private `DISCORD_TOKEN` when available.
 
 ## Cloudflare Pages frontend deployment
@@ -372,9 +372,9 @@ Create a Pages project connected to this repository and use these exact build se
 | Root directory | `dashboard/frontend` |
 | Build command | `npm run build` |
 | Build output directory | `dist` |
-| Node.js version | 20 |
+| Node.js version | 20 |\n| Build variable | `VITE_CLOUDFLARE_HOSTED=true` |
 
-In **Settings → Environment variables**, add the non-secret variable `API_ORIGIN` for both Preview and Production environments. Its value must be the HTTPS origin of the publicly reachable FastAPI service, for example `https://dashboard-api.example.com`. Do not include a path, credentials, query string or trailing route. The Pages proxy rejects non-HTTPS public origins. HTTP localhost is accepted only for local development.
+In **Settings → Environment variables**, add the non-secret runtime variable `API_ORIGIN` for both Preview and Production environments. Also set the build-time variable `VITE_CLOUDFLARE_HOSTED=true` so the site displays its Cloudflare hosting credit. Its value must be the HTTPS origin of the publicly reachable FastAPI service, for example `https://dashboard-api.example.com`. Do not include a path, credentials, query string or trailing route. The Pages proxy rejects non-HTTPS public origins. HTTP localhost is accepted only for local development.
 
 The API host must expose the FastAPI service through HTTPS, normally using a trusted reverse proxy in front of the bot host. Configure the proxy to forward `/api/*` and `/auth/*` requests to the integrated dashboard port. If the hosting panel requires the Python process to listen on all interfaces, set `DASHBOARD_HOST=0.0.0.0` and restrict direct access to that port at the host firewall; the public entry point should remain the HTTPS reverse proxy. Do not expose the raw Uvicorn port directly.
 
