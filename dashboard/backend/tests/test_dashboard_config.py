@@ -75,3 +75,8 @@ def test_dashboard_rejects_short_session_and_csrf_secrets():
 
     assert "SESSION_SECRET" in str(error.value)
     assert "CSRF_SECRET" in str(error.value)
+
+
+def test_dashboard_rejects_non_numeric_port_with_configuration_error():
+    with pytest.raises(DashboardConfigurationError, match="DASHBOARD_PORT"):
+        DashboardSettings.from_env(valid_environment(DASHBOARD_PORT="not-a-port"))
