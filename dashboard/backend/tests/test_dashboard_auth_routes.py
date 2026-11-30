@@ -340,3 +340,103 @@ def test_guild_detail_denies_servers_without_manage_permission(monkeypatch):
     response = client.get("/api/v1/guilds/42")
 
     assert response.status_code == 404
+
+def test_bot_installation_status_is_unknown_when_bot_token_is_not_configured():
+    client = TestClient(create_app(settings()))
+    session_id, _ = client.app.state.sessions.create(
+        "123456789012345678", access_token="oauth-token"
+    )
+    client.cookies.set("dashboard_session", session_id)
+
+    response = client.get("/api/v1/guilds/42/bot-status")
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "not_configured"}
+
+
+def test_bot_installation_status_confirms_installed_guild_without_exposing_bot_token(monkeypatch):
+    import dashboard.backend.app.main as dashboard_main
+
+    class FakeResponse:
+        status_code = 200
+
+        def raise_for_status(self):
+            return None
+
+    class FakeDiscordClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return None
+
+        async def get(self, url, **kwargs):
+            assert url == f"{dashboard_main.DISCORD_GUILD_URL}/42"
+            assert kwargs["headers"]["Authorization"] == "Bot private-bot-token"
+            return FakeResponse()
+
+    monkeypatch.setattr(dashboard_main.httpx, "AsyncClient", FakeDiscordClient)
+    configured = DashboardSettings(**{
+        **settings().__dict__,
+        "bot_token": "private-bot-token",
+    })
+    client = TestClient(create_app(configured))
+    session_id, _ = client.app.state.sessions.create(
+        "123456789012345678", access_token="oauth-token"
+    )
+    client.cookies.set("dashboard_session", session_id)
+
+    response = client.get("/api/v1/guilds/42/bot-status")
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "installed"}
+    assert "private-bot-token" not in response.text
+
+
+def test_bot_installation_status_reports_not_installed_for_discord_404(monkeypatch):
+    import dashboard.backend.app.main as dashboard_main
+
+    class FakeResponse:
+        status_code = 404
+
+        def raise_for_status(self):
+            raise dashboard_main.httpx.HTTPStatusError(
+                "not found", request=None, response=dashboard_main.httpx.Response(404)
+            )
+
+    class FakeDiscordClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return None
+
+        async def get(self, url, **kwargs):
+            return FakeResponse()
+
+    monkeypatch.setattr(dashboard_main.httpx, "AsyncClient", FakeDiscordClient)
+    configured = DashboardSettings(**{**settings().__dict__, "bot_token": "private-bot-token"})
+    client = TestClient(create_app(configured))
+    session_id, _ = client.app.state.sessions.create(
+        "123456789012345678", access_token="oauth-token"
+    )
+    client.cookies.set("dashboard_session", session_id)
+
+    response = client.get("/api/v1/guilds/42/bot-status")
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "not_installed"}
+
+
+def test_bot_installation_status_requires_dashboard_authentication():
+    client = TestClient(create_app(settings()))
+
+    response = client.get("/api/v1/guilds/42/bot-status")
+
+    assert response.status_code == 401
