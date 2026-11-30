@@ -80,3 +80,20 @@ def test_dashboard_rejects_short_session_and_csrf_secrets():
 def test_dashboard_rejects_non_numeric_port_with_configuration_error():
     with pytest.raises(DashboardConfigurationError, match="DASHBOARD_PORT"):
         DashboardSettings.from_env(valid_environment(DASHBOARD_PORT="not-a-port"))
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://localhost:99999",
+        "http://localhost:not-a-port",
+        "https://dashboard.example.test:70000",
+    ],
+)
+def test_dashboard_rejects_invalid_url_ports(url):
+    values = valid_environment(
+        DASHBOARD_PUBLIC_URL=url,
+        DISCORD_REDIRECT_URI=url + "/auth/discord/callback",
+    )
+
+    with pytest.raises(DashboardConfigurationError, match="valid"):
+        DashboardSettings.from_env(values)
