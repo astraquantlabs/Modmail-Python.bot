@@ -39,6 +39,6 @@ describe("dashboard overview", () => {
     expect(screen.getByText("AI helpers: ChatGPT (OpenAI) · Claude (Anthropic)")).toBeInTheDocument();
     expect(screen.getByText("API uptime: 120 seconds")).toBeInTheDocument();
     expect(screen.getByText("Not connected")).toBeInTheDocument();
-    expect(screen.getByText("Runtime bridge is not configured")).toBeInTheDocument();
+    expect(screen.getByText("No bot runtime or remote agent is connected")).toBeInTheDocument();
   });
 });
