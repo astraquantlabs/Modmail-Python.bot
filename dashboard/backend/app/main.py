@@ -18,6 +18,7 @@ DISCORD_AUTHORIZE_URL = "https://discord.com/oauth2/authorize"
 DISCORD_TOKEN_URL = "https://discord.com/api/oauth2/token"
 DISCORD_USER_URL = "https://discord.com/api/users/@me"
 DISCORD_GUILDS_URL = "https://discord.com/api/users/@me/guilds"
+DISCORD_GUILD_URL = "https://discord.com/api/v10/guilds"
 MANAGE_GUILD_PERMISSION = 1 << 5
 ADMINISTRATOR_PERMISSION = 1 << 3
 
@@ -150,6 +151,30 @@ def create_app(settings: DashboardSettings | Callable[[], DashboardSettings] | N
             "icon": guild.get("icon"),
             "owner": bool(guild.get("owner")),
         }
+
+    @app.get("/api/v1/guilds/{guild_id}/bot-status")
+    async def bot_installation_status(guild_id: str, request: Request) -> dict[str, str]:
+        """Check bot membership without disclosing its token or leaking guild access."""
+        # Reuse the live OAuth permission check before querying bot membership.
+        await guild_detail(guild_id, request)
+        if not configured.bot_token:
+            return {"status": "not_configured"}
+
+        try:
+            async with httpx.AsyncClient(timeout=10.0) as client:
+                response = await client.get(
+                    f"{DISCORD_GUILD_URL}/{guild_id}",
+                    headers={"Authorization": f"Bot {configured.bot_token}"},
+                )
+                if response.status_code == 404:
+                    return {"status": "not_installed"}
+                response.raise_for_status()
+        except httpx.HTTPError:
+            raise HTTPException(
+                status_code=503,
+                detail="Bot installation status is temporarily unavailable.",
+            ) from None
+        return {"status": "installed"}
 
     @app.get("/auth/discord")
     async def discord_login() -> RedirectResponse:
