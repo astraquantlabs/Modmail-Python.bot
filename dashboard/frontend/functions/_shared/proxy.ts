@@ -63,10 +63,14 @@ export async function proxyApiRequest(
 
   try {
     const upstream = await fetch(new Request(target, init));
+    const responseHeaders = new Headers(upstream.headers);
+    // OAuth callbacks and authenticated API responses must never be cached at the edge.
+    responseHeaders.set("Cache-Control", "no-store");
+    responseHeaders.set("X-Content-Type-Options", "nosniff");
     return new Response(upstream.body, {
       status: upstream.status,
       statusText: upstream.statusText,
-      headers: upstream.headers
+      headers: responseHeaders
     });
   } catch {
     return Response.json(
