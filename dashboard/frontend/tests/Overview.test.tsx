@@ -36,6 +36,7 @@ describe("dashboard overview", () => {
     );
 
     expect(await screen.findByText("Connected")).toBeInTheDocument();
+    expect(screen.getByText("AI helpers: ChatGPT (OpenAI) · Claude (Anthropic)")).toBeInTheDocument();
     expect(screen.getByText("API uptime: 120 seconds")).toBeInTheDocument();
     expect(screen.getByText("Not connected")).toBeInTheDocument();
     expect(screen.getByText("Runtime bridge is not configured")).toBeInTheDocument();
