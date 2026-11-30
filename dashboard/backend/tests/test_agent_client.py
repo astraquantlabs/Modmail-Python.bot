@@ -105,6 +105,7 @@ async def test_agent_client_verifies_and_answers_signed_dashboard_command():
     nonce = "abcdef0123456789abcdef0123456789"
     payload = json.dumps({
         "type": "command",
+        "protocol_version": 1,
         "installation_id": "installation-123",
         "request_id": "request-123",
         "command": {"type": "health_snapshot"},
