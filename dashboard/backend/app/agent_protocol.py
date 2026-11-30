@@ -33,7 +33,7 @@ def _validate_inputs(secret: bytes, timestamp: int, nonce: str) -> None:
 def _signed_bytes(timestamp: int, nonce: str, payload: bytes) -> bytes:
     if not isinstance(payload, bytes):
         raise AgentAuthenticationError("Agent message payload must be bytes.")
-    return str(timestamp).encode("ascii") + b"\n" + nonce.encode("ascii") + b"\\n" + payload
+    return str(timestamp).encode("ascii") + b"\n" + nonce.encode("ascii") + b"\n" + payload
 
 
 def sign_agent_message(secret: bytes, timestamp: int, nonce: str, payload: bytes) -> str:
@@ -67,3 +67,47 @@ def verify_agent_message(
     expected = sign_agent_message(secret, timestamp, nonce, payload)
     if not hmac.compare_digest(expected, signature):
         raise AgentAuthenticationError("Agent message signature is invalid.")
+
+
+
+class AgentReplayError(AgentAuthenticationError):
+    """Raised when an already-consumed agent nonce is presented again."""
+
+
+def verify_and_consume_agent_message(
+    secret: bytes,
+    installation_id: str,
+    timestamp: int,
+    nonce: str,
+    payload: bytes,
+    signature: str,
+    *,
+    nonce_store,
+    now: int | None = None,
+    max_clock_skew_seconds: int = 30,
+) -> None:
+    """Authenticate a message and atomically reject nonce reuse for its installation.
+
+    The signature is checked before writing to replay storage, preventing unauthenticated
+    clients from filling the nonce table. The expiry extends one second beyond the
+    accepted timestamp window so a message at the lower clock-skew boundary is still
+    recorded for the current instant.
+    """
+    current_time = int(time.time()) if now is None else now
+    verify_agent_message(
+        secret,
+        timestamp,
+        nonce,
+        payload,
+        signature,
+        now=current_time,
+        max_clock_skew_seconds=max_clock_skew_seconds,
+    )
+    consumed = nonce_store.consume_nonce(
+        installation_id,
+        nonce,
+        expires_at=timestamp + max_clock_skew_seconds + 1,
+        now=current_time,
+    )
+    if not consumed:
+        raise AgentReplayError("Agent message replay detected.")
