@@ -189,3 +189,46 @@ def test_settings_update_rolls_back_memory_when_storage_save_fails(monkeypatch, 
     assert response.status_code == 503
     assert runtime.store.guild(42)["automod"] == original
     assert runtime.store.d.get("dashboard_config_history", []) == []
+
+def test_configuration_updates_and_history_survive_sqlite_reopen(tmp_path):
+    from bot.sqlite_store import SQLiteStore
+    from dashboard.backend.app.configuration import apply_automod_update
+
+    database = tmp_path / "dashboard-state.sqlite3"
+    store = SQLiteStore(database)
+    try:
+        changed = apply_automod_update(
+            store, 42, "123456789012345678", {"spam": False, "links": True}
+        )
+        assert changed == {"spam": False, "links": True}
+    finally:
+        store.close()
+
+    reopened = SQLiteStore(database)
+    try:
+        assert reopened.guild(42)["automod"]["spam"] is False
+        assert reopened.guild(42)["automod"]["links"] is True
+        history = get_configuration_history(reopened, 42)
+        assert len(history) == 1
+        assert history[0]["actor_id"] == "123456789012345678"
+        assert history[0]["changed_fields"] == ["automod.links", "automod.spam"]
+    finally:
+        reopened.close()
+
+
+def test_dashboard_settings_read_requires_the_derived_server_role(monkeypatch, tmp_path):
+    import dashboard.backend.app.main as dashboard_main
+
+    client, _, _ = _client_with_runtime(monkeypatch, tmp_path)
+    original = dashboard_main.role_allows
+
+    def deny_settings_read(role, permission):
+        if permission == "settings.read":
+            return False
+        return original(role, permission)
+
+    monkeypatch.setattr(dashboard_main, "role_allows", deny_settings_read)
+    response = client.get("/api/v1/guilds/42/settings")
+
+    assert response.status_code == 403
+    assert response.json()["detail"] == "Server role does not permit reading settings."
