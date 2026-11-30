@@ -99,12 +99,25 @@ def create_app(
             "metrics_available": False,
         }
         runtime = app.state.bot_runtime
-        if runtime is not None:
-            if not is_global_owner(session.user_id, configured.owner_id):
-                bot_status = {"status": "restricted", "metrics_available": False}
-            else:
-                try:
-                    snapshot = runtime.health_snapshot()
+        if runtime is None:
+            owned_installations = app.state.installations.list_owned(
+                owner_user_id=session.user_id
+            )
+            connected_count = sum(
+                item["installation_id"] in app.state.agent_connections
+                for item in owned_installations
+            )
+            bot_status = {
+                "status": "agent_connected" if connected_count else "not_connected",
+                "metrics_available": False,
+                "connected_installations": connected_count,
+                "installation_count": len(owned_installations),
+            }
+        elif not is_global_owner(session.user_id, configured.owner_id):
+            bot_status = {"status": "restricted", "metrics_available": False}
+        else:
+            try:
+                snapshot = runtime.health_snapshot()
                     if not isinstance(snapshot, dict):
                         raise ValueError("Invalid bot health snapshot.")
                     storage = snapshot.get("storage")
