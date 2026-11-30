@@ -5,6 +5,7 @@ import { SiteFooter } from "./components/SiteFooter";
 
 type User = { id: string; username: string | null; avatar: string | null; csrf_token: string };
 type Guild = { id: string; name: string; icon: string | null; owner: boolean };
+type ServerSettings = { staff_role?: number | null; automod?: Record<string, boolean>; security?: Record<string, unknown> };
 type Overview = { api: { status: string; uptime_seconds: number }; bot: { status: string; metrics_available: boolean; guild_count?: number | null; active_shards?: number | null; shard_count?: number | null; latency_ms?: number | null; uptime_seconds?: number | null; storage_backend?: string | null } };
 
 function useCloudflareHosting() {
@@ -86,6 +87,7 @@ function Dashboard() {
 function ServerDetail() {
   const { guildId = "" } = useParams();
   const [guild, setGuild] = useState<Guild | null>(null);
+  const [serverSettings, setServerSettings] = useState<ServerSettings | null>(null);
   const [botStatus, setBotStatus] = useState<"loading" | "installed" | "not_installed" | "not_configured" | "unavailable">("loading");
   const [error, setError] = useState("");
 
@@ -94,11 +96,12 @@ function ServerDetail() {
     async function load() {
       try {
         const encodedId = encodeURIComponent(guildId);
-        const [guildResponse, botResponse] = await Promise.all([
+        const [guildResponse, botResponse, settingsResponse] = await Promise.all([
           fetch("/api/v1/guilds/" + encodedId, { credentials: "include" }),
-          fetch("/api/v1/guilds/" + encodedId + "/bot-status", { credentials: "include" })
+          fetch("/api/v1/guilds/" + encodedId + "/bot-status", { credentials: "include" }),
+          fetch("/api/v1/guilds/" + encodedId + "/settings", { credentials: "include" })
         ]);
-        if (guildResponse.status === 401 || botResponse.status === 401) {
+        if (guildResponse.status === 401 || botResponse.status === 401 || settingsResponse.status === 401) {
           window.location.assign("/login");
           return;
         }
@@ -106,8 +109,10 @@ function ServerDetail() {
         if (!guildResponse.ok) throw new Error("Server permissions could not be verified.");
         const server = await guildResponse.json() as Guild;
         const status = botResponse.ok ? await botResponse.json() as { status: string } : { status: "unavailable" };
+        const configuration = settingsResponse.ok ? await settingsResponse.json() as ServerSettings : null;
         if (active) {
           setGuild(server);
+          setServerSettings(configuration);
           setBotStatus(["installed", "not_installed", "not_configured"].includes(status.status)
             ? status.status as "installed" | "not_installed" | "not_configured"
             : "unavailable");
@@ -120,7 +125,7 @@ function ServerDetail() {
     return () => { active = false; };
   }, [guildId]);
 
-  return <div className="dashboard-shell"><aside className="sidebar"><Link to="/dashboard" className="side-brand"><span className="brand-mark">P</span><span>Programming Bot<small>CONTROL CENTER</small></span></Link><div className="side-label">WORKSPACE</div><Link className="side-link" to="/dashboard"><LayoutDashboard size={17}/> Overview</Link><Link className="side-link active" to="/dashboard/servers"><Server size={17}/> Servers</Link></aside><main className="dashboard-main"><header className="dash-top"><Link to="/dashboard/servers" className="text-link">← All servers</Link><strong>Server details</strong></header><section className="dash-content"><div className="page-heading"><div><div className="eyebrow">SERVER MANAGEMENT</div><h1>{guild?.name ?? "Server details"}</h1><p>Access is checked against your current Discord permissions.</p></div></div>{error && <div className="alert" role="alert">{error}</div>}{guild && <div className="stats-grid"><Stat icon={<Server/>} label="Discord access" value={guild.owner ? "Server owner" : "Manage Server"} note="Permission verified for this request"/><Stat icon={<Bot/>} label="Bot installation" value={botStatus === "loading" ? "Checking…" : botStatus.replaceAll("_", " ")} note={botStatus === "not_configured" ? "Set DISCORD_TOKEN on the dashboard API host to enable this check." : "Checked privately using the bot API credential."}/></div>}<div className="notice"><Shield size={18}/><span><strong>Protected server access</strong><br/>The API rechecks your Discord permissions before returning server information. Bot credentials are never sent to the browser.</span></div></section></main></div>;
+  return <div className="dashboard-shell"><aside className="sidebar"><Link to="/dashboard" className="side-brand"><span className="brand-mark">P</span><span>Programming Bot<small>CONTROL CENTER</small></span></Link><div className="side-label">WORKSPACE</div><Link className="side-link" to="/dashboard"><LayoutDashboard size={17}/> Overview</Link><Link className="side-link active" to="/dashboard/servers"><Server size={17}/> Servers</Link></aside><main className="dashboard-main"><header className="dash-top"><Link to="/dashboard/servers" className="text-link">← All servers</Link><strong>Server details</strong></header><section className="dash-content"><div className="page-heading"><div><div className="eyebrow">SERVER MANAGEMENT</div><h1>{guild?.name ?? "Server details"}</h1><p>Access is checked against your current Discord permissions.</p></div></div>{error && <div className="alert" role="alert">{error}</div>}{guild && <div className="stats-grid"><Stat icon={<Server/>} label="Discord access" value={guild.owner ? "Server owner" : "Manage Server"} note="Permission verified for this request"/><Stat icon={<Bot/>} label="Bot installation" value={botStatus === "loading" ? "Checking…" : botStatus.replaceAll("_", " ")} note={botStatus === "not_configured" ? "Set DISCORD_TOKEN on the dashboard API host to enable this check." : "Checked privately using the bot API credential."}/></div>}{serverSettings && <><div className="section-heading"><div><h2>Configuration snapshot</h2><p>Read-only view of the bot current server settings.</p></div></div><div className="stats-grid"><Stat icon={<Shield/>} label="AutoMod features" value={Object.values(serverSettings.automod ?? {}).filter(Boolean).length + " enabled"} note={Object.keys(serverSettings.automod ?? {}).length + " configured features"}/><Stat icon={<Users/>} label="Staff role" value={serverSettings.staff_role ? "Configured" : "Not configured"} note="Role assignment from bot settings"/><Stat icon={<SlidersHorizontal/>} label="Security policy" value={serverSettings.security ? "Configured" : "Default"} note="Current stored server policy"/></div></>}<div className="notice"><Shield size={18}/><span><strong>Protected server access</strong><br/>The API rechecks your Discord permissions before returning server information. Bot credentials are never sent to the browser.</span></div></section></main></div>;
 }
 function Stat({ icon, label, value, note }: { icon: React.ReactNode; label: string; value: string; note: string }) {
   return <article className="stat-card"><div className="stat-icon">{icon}</div><span>{label}</span><strong>{value}</strong><small>{note}</small></article>;
