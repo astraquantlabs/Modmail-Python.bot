@@ -387,8 +387,14 @@ def test_bot_installation_status_confirms_installed_guild_without_exposing_bot_t
     class FakeResponse:
         status_code = 200
 
+        def __init__(self, payload=None):
+            self.payload = payload
+
         def raise_for_status(self):
             return None
+
+        def json(self):
+            return self.payload
 
     class FakeDiscordClient:
         def __init__(self, *args, **kwargs):
@@ -433,6 +439,12 @@ def test_bot_installation_status_reports_not_installed_for_discord_404(monkeypat
 
     class FakeResponse:
         status_code = 404
+
+        def __init__(self, payload=None):
+            self.payload = payload
+
+        def json(self):
+            return self.payload
 
         def raise_for_status(self):
             raise dashboard_main.httpx.HTTPStatusError(
