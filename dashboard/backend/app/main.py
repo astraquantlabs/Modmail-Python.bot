@@ -118,25 +118,25 @@ def create_app(
         else:
             try:
                 snapshot = runtime.health_snapshot()
-                    if not isinstance(snapshot, dict):
-                        raise ValueError("Invalid bot health snapshot.")
-                    storage = snapshot.get("storage")
-                    if not isinstance(storage, dict):
-                        storage = {}
-                    bot_status = {
-                        "status": snapshot.get("status", "unknown"),
-                        "gateway_ready": bool(snapshot.get("gateway_ready", False)),
-                        "storage_status": snapshot.get("storage_status", "unknown"),
-                        "shard_count": snapshot.get("shard_count"),
-                        "active_shards": snapshot.get("active_shards"),
-                        "guild_count": snapshot.get("guild_count"),
-                        "latency_ms": snapshot.get("latency_ms"),
-                        "uptime_seconds": snapshot.get("uptime_seconds"),
-                        "storage_backend": storage.get("backend"),
-                        "metrics_available": True,
-                    }
-                except Exception:
-                    bot_status = {"status": "unavailable", "metrics_available": False}
+                if not isinstance(snapshot, dict):
+                    raise ValueError("Invalid bot health snapshot.")
+                storage = snapshot.get("storage")
+                if not isinstance(storage, dict):
+                    storage = {}
+                bot_status = {
+                    "status": snapshot.get("status", "unknown"),
+                    "gateway_ready": bool(snapshot.get("gateway_ready", False)),
+                    "storage_status": snapshot.get("storage_status", "unknown"),
+                    "shard_count": snapshot.get("shard_count"),
+                    "active_shards": snapshot.get("active_shards"),
+                    "guild_count": snapshot.get("guild_count"),
+                    "latency_ms": snapshot.get("latency_ms"),
+                    "uptime_seconds": snapshot.get("uptime_seconds"),
+                    "storage_backend": storage.get("backend"),
+                    "metrics_available": True,
+                }
+            except Exception:
+                bot_status = {"status": "unavailable", "metrics_available": False}
         return {
             "api": {
                 "status": "ready",
