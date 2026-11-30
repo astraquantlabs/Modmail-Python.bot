@@ -200,6 +200,10 @@ def create_app(
         if guild is None:
             # Do not reveal whether an inaccessible guild exists.
             raise HTTPException(status_code=404, detail="Server not found or access denied.")
+        # Discord's live Manage Server, Administrator or owner grant maps to
+        # the dashboard's server-administrator role for this request only.
+        # No role supplied by the browser or a stale session is trusted.
+        request.state.dashboard_role = "server_administrator"
         return {
             "id": guild["id"],
             "name": guild["name"],
@@ -235,6 +239,8 @@ def create_app(
     async def guild_settings(guild_id: str, request: Request) -> dict[str, object]:
         """Return a whitelist of settings for a server the caller can manage."""
         await guild_detail(guild_id, request)
+        if not role_allows(getattr(request.state, "dashboard_role", None), "settings.read"):
+            raise HTTPException(status_code=403, detail="Server role does not permit reading settings.")
         runtime = app.state.bot_runtime
         if runtime is None:
             raise HTTPException(status_code=503, detail="Bot runtime is not connected.")
@@ -268,8 +274,8 @@ def create_app(
         if not verify_csrf_token(session.csrf_token, request.headers.get("X-CSRF-Token")):
             raise HTTPException(status_code=403, detail="CSRF validation failed.")
         await guild_detail(guild_id, request)
-        if not role_allows("server_administrator", "settings.write"):
-            raise HTTPException(status_code=403, detail="Server administrator permission is required.")
+        if not role_allows(getattr(request.state, "dashboard_role", None), "settings.write"):
+            raise HTTPException(status_code=403, detail="Server role does not permit changing settings.")
         runtime = app.state.bot_runtime
         if runtime is None:
             raise HTTPException(status_code=503, detail="Bot runtime is not connected.")
@@ -290,6 +296,8 @@ def create_app(
     async def guild_settings_history(guild_id: str, request: Request) -> list[dict]:
         """Return a bounded history of non-secret dashboard configuration changes."""
         await guild_detail(guild_id, request)
+        if not role_allows(getattr(request.state, "dashboard_role", None), "audit.read"):
+            raise HTTPException(status_code=403, detail="Server role does not permit reading configuration history.")
         runtime = app.state.bot_runtime
         if runtime is None:
             raise HTTPException(status_code=503, detail="Bot runtime is not connected.")
