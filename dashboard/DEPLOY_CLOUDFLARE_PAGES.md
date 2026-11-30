@@ -7,16 +7,18 @@ requests and the Discord OAuth callback remain on one origin.
 
 ## 1. Prepare the API host
 
-Run the bot/dashboard API on a server you control. The API must be reachable from
-Cloudflare Pages over HTTPS (for example, through a Cloudflare Tunnel or a public HTTPS
-hostname). Do not expose the API's private environment file or bot token.
+Run the Discord bot on a Python-capable server you control. In integrated mode, the FastAPI
+API starts in the same process as the bot, preserving the runtime bridge required for live
+bot metrics and server settings. Make the dashboard port reachable from Cloudflare Pages
+through HTTPS (for example, a Cloudflare Tunnel or a reverse proxy). Do not expose the
+API's private environment file or bot token.
 
 Configure the API environment:
 
 - `DASHBOARD_ENABLED=true`
-- `DASHBOARD_MODE=standalone`
+- `DASHBOARD_MODE=integrated`
 - `DASHBOARD_ENV=production`
-- `DASHBOARD_HOST=0.0.0.0` (or bind to a private interface behind your reverse proxy)
+- `DASHBOARD_HOST=127.0.0.1` when a local reverse proxy or tunnel runs on the same host; otherwise use `0.0.0.0` and firewall the port so only the trusted proxy can reach it
 - `DASHBOARD_PORT=8081`
 - `DASHBOARD_PUBLIC_URL=https://YOUR-PAGES-DOMAIN`
 - `DISCORD_CLIENT_ID=YOUR_DISCORD_APPLICATION_ID`
@@ -39,7 +41,8 @@ python -m dashboard.backend.run
 ```
 
 The API origin must be reachable from Cloudflare's edge. It must not be the Pages domain
-itself, or the proxy would loop back to itself.
+itself, or the proxy would loop back to itself. Keep the bot process running; Pages does not
+run the Discord gateway bot.
 
 ## 2. Create the Cloudflare Pages project
 
@@ -47,7 +50,7 @@ In the Cloudflare dashboard:
 
 1. Open **Workers & Pages** and choose **Create application → Pages → Connect to Git**.
 2. Select `astraquantlabs/Modmail-Python.bot`.
-3. Set the production branch to `feature/dashboard-phase-1` while testing this PR branch.
+3. For a temporary test deployment, use the `feature/dashboard-phase-1` branch and protect the Pages site with Cloudflare Access or equivalent access controls. After the dashboard PR is approved and merged, use `main` as the production branch.
 4. Set **Root directory (path)** to `dashboard/frontend`.
 5. Set **Build command** to `npm run build`.
 6. Set **Build output directory** to `dist`.
