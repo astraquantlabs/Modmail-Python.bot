@@ -160,6 +160,7 @@ def test_agent_connection_signs_commands_and_resolves_correlated_responses():
         token = "z" * 48
         socket = FakeSocket()
         connection = AgentConnection(socket, "installation-123", token)
+        connection.ready.set()
         request_task = asyncio.create_task(connection.request({
             "type": "get_guild_settings",
             "guild_id": "111111111111111111",
@@ -184,7 +185,6 @@ def test_agent_connection_signs_commands_and_resolves_correlated_responses():
         })
         assert await request_task == {"automod": {"spam": True}}
 
-    import asyncio
     asyncio.run(scenario())
 
 
