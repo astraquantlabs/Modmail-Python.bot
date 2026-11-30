@@ -12,6 +12,10 @@ def main() -> None:
         raise SystemExit(
             "Dashboard is disabled. Set DASHBOARD_ENABLED=true in the private environment."
         )
+    if settings.mode != "standalone":
+        raise SystemExit(
+            "DASHBOARD_MODE is integrated. Start the bot with python main.py, or set DASHBOARD_MODE=standalone to run this API separately."
+        )
     uvicorn.run(
         "dashboard.backend.app.main:create_app",
         factory=True,
