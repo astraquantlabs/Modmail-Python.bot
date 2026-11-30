@@ -42,7 +42,7 @@ The API endpoints are:
 - `POST /api/v1/installations/{id}/rotate` — rotate the token; the new token is shown once.
 - `DELETE /api/v1/installations/{id}` — revoke the installation.
 
-## 3. Run the outbound agent on the bot host
+## 3. Connect the bot process
 
 Set these private environment variables on the machine/container that runs the bot:
 
@@ -50,13 +50,21 @@ Set these private environment variables on the machine/container that runs the b
 - `DASHBOARD_INSTALLATION_ID` — installation ID from registration
 - `DASHBOARD_AGENT_TOKEN` — one-time token from registration
 
-Install backend dependencies on the bot host, then run:
+Install the optional agent dependency on the bot host:
 
 ```bash
-python -m dashboard.backend.agent_runner
+python -m pip install -r dashboard/backend/requirements.txt
 ```
 
-The agent connects using WSS for HTTPS dashboards, signs heartbeat messages with HMAC-SHA256, uses a fresh nonce for each message, and reconnects with bounded exponential backoff. It never puts the token in the URL.
+Then start the bot normally:
+
+```bash
+python main.py
+```
+
+When all three agent variables are present, the bot starts its outbound WebSocket task automatically. It reports the guild IDs currently cached by discord.py, sends signed heartbeats, stays connected and reconnects with bounded exponential backoff. The token is sent only in the Authorization header, never in the URL. If the variables are absent, normal bot startup is unchanged.
+
+For a transport-only connectivity check without a running bot runtime, `python -m dashboard.backend.agent_runner` can be used as a standalone heartbeat client. That standalone process reports no guild list and does not provide dashboard control actions.
 
 ## 4. Security and current limits
 
