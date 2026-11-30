@@ -70,7 +70,7 @@ def create_app(settings: DashboardSettings | Callable[[], DashboardSettings] | N
         }
 
     @app.get("/api/v1/guilds")
-    async def manageable_guilds(request: Request) -> list[dict[str, str | None]]:
+    async def manageable_guilds(request: Request) -> list[dict[str, str | bool | None]]:
         session = _session_from_request(request)
         if not session.access_token:
             raise HTTPException(status_code=401, detail="Discord authorization is required.")
