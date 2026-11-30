@@ -34,10 +34,10 @@ never in Git, the Pages frontend, or a Vite `VITE_*` variable. The API host must
 in production. The dashboard currently uses process-local sessions; run one API process
 and understand that restarting it signs dashboard users out.
 
-Start the standalone API with:
+Start the bot normally so the integrated dashboard API starts with it:
 
 ```bash
-python -m dashboard.backend.run
+python main.py
 ```
 
 The API origin must be reachable from Cloudflare's edge. It must not be the Pages domain
