@@ -108,6 +108,49 @@ def create_app(settings: DashboardSettings | Callable[[], DashboardSettings] | N
             and _can_manage_guild(guild)
         ]
 
+    @app.get("/api/v1/guilds/{guild_id}")
+    async def guild_detail(guild_id: str, request: Request) -> dict[str, str | bool | None]:
+        """Recheck the caller's Discord permissions before returning guild details."""
+        session = _session_from_request(request)
+        if not session.access_token:
+            raise HTTPException(status_code=401, detail="Discord authorization is required.")
+        try:
+            async with httpx.AsyncClient(timeout=10.0) as client:
+                response = await client.get(
+                    DISCORD_GUILDS_URL,
+                    headers={"Authorization": f"Bearer {session.access_token}"},
+                )
+                response.raise_for_status()
+                guilds = response.json()
+            if not isinstance(guilds, list):
+                raise ValueError("Discord returned an invalid guild list.")
+        except (httpx.HTTPError, ValueError):
+            raise HTTPException(
+                status_code=502,
+                detail="Discord server permissions could not be checked. Please try again.",
+            ) from None
+
+        guild = next(
+            (
+                item
+                for item in guilds
+                if isinstance(item, dict)
+                and item.get("id") == guild_id
+                and isinstance(item.get("name"), str)
+                and _can_manage_guild(item)
+            ),
+            None,
+        )
+        if guild is None:
+            # Do not reveal whether an inaccessible guild exists.
+            raise HTTPException(status_code=404, detail="Server not found or access denied.")
+        return {
+            "id": guild["id"],
+            "name": guild["name"],
+            "icon": guild.get("icon"),
+            "owner": bool(guild.get("owner")),
+        }
+
     @app.get("/auth/discord")
     async def discord_login() -> RedirectResponse:
         state = app.state.oauth_states.issue()
