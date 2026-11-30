@@ -569,3 +569,66 @@ def test_overview_hides_global_bot_metrics_from_non_owner_users():
         "status": "restricted",
         "metrics_available": False,
     }
+
+def test_guild_settings_are_returned_only_for_authorized_servers_and_safe_fields():
+    class FakeGuild:
+        id = 42
+
+    class FakeBotRuntime:
+        def get_guild(self, guild_id):
+            assert guild_id == 42
+            return FakeGuild()
+
+        def settings(self, guild_id):
+            assert guild_id == 42
+            return {
+                "staff_role": 101,
+                "automod": {"spam": True},
+                "security": {"anti_nuke": {"enabled": True}},
+                "mm_threads": {"private": "ticket-state"},
+                "private_note": "must-not-be-returned",
+            }
+
+    import dashboard.backend.app.main as dashboard_main
+
+    class FakeResponse:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return [{
+                "id": "42", "name": "Allowed", "icon": None,
+                "owner": True, "permissions": "0",
+            }]
+
+    class FakeDiscordClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return None
+
+        async def get(self, url, **kwargs):
+            assert url == dashboard_main.DISCORD_GUILDS_URL
+            return FakeResponse()
+
+    dashboard_main.httpx.AsyncClient = FakeDiscordClient
+    client = TestClient(create_app(settings(), bot_runtime=FakeBotRuntime()))
+    session_id, _ = client.app.state.sessions.create(
+        "123456789012345678", access_token="oauth-token"
+    )
+    client.cookies.set("dashboard_session", session_id)
+
+    response = client.get("/api/v1/guilds/42/settings")
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "staff_role": 101,
+        "automod": {"spam": True},
+        "security": {"anti_nuke": {"enabled": True}},
+    }
+    assert "ticket-state" not in response.text
+    assert "must-not-be-returned" not in response.text
