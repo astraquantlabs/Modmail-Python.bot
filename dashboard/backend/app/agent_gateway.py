@@ -55,11 +55,14 @@ class AgentConnection:
         future = asyncio.get_running_loop().create_future()
         self._pending[request_id] = future
         try:
-            async with self._send_lock:
-                await self.websocket.send_json(envelope)
+            await self.send_json(envelope)
             return await asyncio.wait_for(future, timeout_seconds)
         finally:
             self._pending.pop(request_id, None)
+
+    async def send_json(self, message: dict) -> None:
+        async with self._send_lock:
+            await self.websocket.send_json(message)
 
     def deliver_response(self, body: dict) -> bool:
         request_id = body.get("request_id")
@@ -148,6 +151,9 @@ async def rotate_installation_credential(
         raise HTTPException(
             status_code=404, detail="Installation not found."
         ) from None
+    connection = request.app.state.agent_connections.pop(installation_id, None)
+    if connection is not None:
+        await connection.websocket.close(code=4401)
     return {
         "installation_id": credential.installation_id,
         "agent_token": credential.agent_token,
@@ -166,6 +172,9 @@ async def revoke_installation(installation_id: str, request: Request):
         raise HTTPException(
             status_code=404, detail="Installation not found."
         ) from None
+    connection = request.app.state.agent_connections.pop(installation_id, None)
+    if connection is not None:
+        await connection.websocket.close(code=4401)
     return Response(status_code=204)
 
 
@@ -229,12 +238,12 @@ async def agent_socket(websocket: WebSocket, installation_id: str):
                 elif not connection.deliver_response(body):
                     raise ValueError("unmatched agent response")
             except (KeyError, TypeError, ValueError, json.JSONDecodeError, AgentAuthenticationError):
-                await websocket.send_json({"type": "error", "detail": "Agent message rejected."})
+                await connection.send_json({"type": "error", "detail": "Agent message rejected."})
                 continue
             if body["type"] == "response":
                 continue
             websocket.app.state.agent_last_seen[installation_id] = int(time.time())
-            await websocket.send_json({
+            await connection.send_json({
                 "type": "ack",
                 "installation_id": installation_id,
                 "server_time": int(time.time()),
