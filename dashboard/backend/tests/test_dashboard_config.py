@@ -103,3 +103,15 @@ def test_dashboard_reads_existing_bot_token_only_from_private_environment():
 
     assert settings.bot_token == "private-bot-token"
     assert "private-bot-token" not in repr(settings)
+
+def test_dashboard_mode_defaults_to_integrated_and_supports_standalone():
+    integrated = DashboardSettings.from_env(valid_environment())
+    standalone = DashboardSettings.from_env(valid_environment(DASHBOARD_MODE="standalone"))
+
+    assert integrated.mode == "integrated"
+    assert standalone.mode == "standalone"
+
+
+def test_dashboard_rejects_unknown_mode():
+    with pytest.raises(DashboardConfigurationError, match="DASHBOARD_MODE"):
+        DashboardSettings.from_env(valid_environment(DASHBOARD_MODE="cluster"))
