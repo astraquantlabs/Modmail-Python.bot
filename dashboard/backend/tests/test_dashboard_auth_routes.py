@@ -446,9 +446,12 @@ def test_bot_installation_status_reports_not_installed_for_discord_404(monkeypat
             return self.payload
 
         def raise_for_status(self):
-            raise dashboard_main.httpx.HTTPStatusError(
-                "not found", request=None, response=dashboard_main.httpx.Response(404)
-            )
+            if self.status_code >= 400:
+                raise dashboard_main.httpx.HTTPStatusError(
+                    "not found",
+                    request=None,
+                    response=dashboard_main.httpx.Response(self.status_code),
+                )
 
     class FakeDiscordClient:
         def __init__(self, *args, **kwargs):
