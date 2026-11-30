@@ -33,7 +33,7 @@ def _validate_inputs(secret: bytes, timestamp: int, nonce: str) -> None:
 def _signed_bytes(timestamp: int, nonce: str, payload: bytes) -> bytes:
     if not isinstance(payload, bytes):
         raise AgentAuthenticationError("Agent message payload must be bytes.")
-    return str(timestamp).encode("ascii") + b"\\n" + nonce.encode("ascii") + b"\\n" + payload
+    return str(timestamp).encode("ascii") + b"\n" + nonce.encode("ascii") + b"\\n" + payload
 
 
 def sign_agent_message(secret: bytes, timestamp: int, nonce: str, payload: bytes) -> str:
