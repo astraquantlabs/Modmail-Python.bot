@@ -101,7 +101,7 @@ Read [Contributing](CONTRIBUTING.md) before opening a pull request. CI runs the 
 
 | Document | Purpose |
 |---|---|
-| [Setup and deployment](docs/SETUP.md) | Create the bot, install, configure, invite and host it |
+| [Setup and deployment](docs/SETUP.md) | Create the bot, install, configure, invite and host it |\n| [Cloudflare Pages deployment](dashboard/DEPLOY_CLOUDFLARE_PAGES.md) | Deploy the dashboard frontend and connect its self-hosted API |
 | [Feature guide](docs/FEATURES.md) | Overview of programming, community and moderation features |
 | [Advanced programming](docs/ADVANCED_PROGRAMMING.md) | Project analysis, static review, formatters, GitHub tools and quizzes |
 | [Operations](docs/OPERATIONS.md) | Storage, backups, permissions, privacy and troubleshooting |\n| [Verification and staging tests](docs/TESTING.md) | Automated checks, Discord staging, runner and load-test checklist |
