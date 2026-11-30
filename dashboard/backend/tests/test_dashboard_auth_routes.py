@@ -202,3 +202,27 @@ def test_guild_endpoint_rejects_unauthenticated_requests():
     response = client.get("/api/v1/guilds")
 
     assert response.status_code == 401
+
+
+def test_logout_requires_csrf_token_for_authenticated_session():
+    client = TestClient(create_app(settings))
+    session_id, session = client.app.state.sessions.create("123456789012345678")
+    client.cookies.set("dashboard_session", session_id)
+
+    rejected = client.post("/auth/logout")
+    accepted = client.post("/auth/logout", headers={"X-CSRF-Token": session.csrf_token})
+
+    assert rejected.status_code == 403
+    assert accepted.status_code == 200
+    assert client.app.state.sessions.get(session_id) is None
+
+
+def test_current_user_response_includes_session_csrf_token():
+    client = TestClient(create_app(settings))
+    session_id, session = client.app.state.sessions.create("123456789012345678")
+    client.cookies.set("dashboard_session", session_id)
+
+    response = client.get("/api/v1/me")
+
+    assert response.status_code == 200
+    assert response.json()["csrf_token"] == session.csrf_token
