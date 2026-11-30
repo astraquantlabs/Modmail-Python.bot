@@ -1,8 +1,16 @@
 name: CI
 
 on:
-  push:
   pull_request:
+  push:
+    branches:
+      - main
+
+# A PR branch is tested once per new commit; direct pushes to main are also tested.
+# Cancel superseded runs so a rapid sequence of commits cannot leave stale CI queued.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
