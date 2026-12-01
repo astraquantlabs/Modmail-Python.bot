@@ -26,7 +26,7 @@ pytestmark = pytest.mark.skipif(
 
 @pytest.fixture
 def namespace():
-    return "test_" + uuid.uuid4().hex
+    return "t" + uuid.uuid4().hex[:20]
 
 
 def test_postgres_nonce_claim_is_atomic_and_scoped(namespace):
