@@ -641,20 +641,21 @@ This specification records the user's approval of the complete dashboard design 
 - Agent-reported guild mapping; server operations re-check the signed-in user's live Discord guild permissions.
 - Tenant-routing safeguards: agent dispatch re-checks the exact installation/guild authorization pair, and duplicate guild reports are treated as ambiguous instead of selecting an arbitrary installation; regression tests cover both cases.
 - Allowlisted remote operations for health snapshots, server settings reads, AutoMod updates and configuration history. Arbitrary code and arbitrary Discord command execution are not exposed.
-- Persistent SQLite dashboard sessions with AES-GCM-encrypted OAuth access tokens, signed session identifiers and CSRF tokens.
-- Persistent, digest-only OAuth login state with atomic one-time consumption across processes sharing the SQLite database, with concurrent-consumption regression coverage.
+- Persistent SQLite and PostgreSQL dashboard sessions with AES-GCM-encrypted OAuth access tokens, signed session identifiers and CSRF tokens.
+- Persistent, digest-only OAuth login state with atomic one-time consumption across SQLite and PostgreSQL; PostgreSQL state is shared across API processes.
 - Installation-management UI, remote-agent status, foundational overview/server settings screens and configuration history.
 - Seven-page Discord command help layout: four balanced public pages, two staff pages and one owner page.
+- PostgreSQL adapters for installation registry, guild authorization, replay protection, OAuth state and encrypted sessions, with live PostgreSQL integration tests in CI.
 - Cloudflare Pages central-control-plane deployment instructions and bot-agent setup documentation.
 
 **Still required before the Phase 1 gate can pass:**
-- PostgreSQL implementations for installation registry, replay protection, OAuth state and encrypted sessions; the current control plane is single-host SQLite.
+- Shared agent-connection broker and multi-instance WebSocket routing; live agent connections are currently process-local, so the API must run as one instance.
 - Broader RBAC/tenant-isolation integration coverage and end-to-end tests exercising the real WebSocket server and bot client together.
 - Protocol negotiation beyond the current fixed protocol-version check.
 - Security review of credential lifecycle, session behavior, proxy configuration and RPC authorization.
-- Multi-host deployment verification after shared persistence is implemented.
+- Multi-host deployment verification after the shared agent-connection broker is implemented.
 
-**Later phases still outstanding:** broad moderation controls, security/anti-raid controls, Modmail/ticket management, programming dashboard modules, staff permission management, Redis-backed distributed jobs, backups/recovery, monitoring/notifications, search, plugin management, accessibility/localization hardening and production load testing.
+**Later phases still outstanding:** broad moderation controls, security/anti-raid controls, Modmail/ticket management, programming dashboard modules, staff permission management, distributed jobs, backups/recovery, monitoring/notifications, search, plugin management, accessibility/localization hardening and production load testing.
 
 **Release status:** not production-ready and not deployed. The Cloudflare deployment guide is documentation only; no Pages project or API host has been deployed or changed in this work.
 
