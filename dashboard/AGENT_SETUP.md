@@ -26,7 +26,7 @@ Run the API:
 python -m dashboard.backend.run
 ```
 
-Keep the data directory persistent. It stores installation credentials (as hashes), replay-protection nonces and encrypted dashboard sessions. OAuth access tokens are encrypted with AES-GCM; keep the session secret stable and private. Back it up securely.
+Keep the data directory persistent. It stores installation credentials (as hashes), replay-protection nonces, digest-only one-time OAuth login states and encrypted dashboard sessions. OAuth access tokens are encrypted with AES-GCM; keep the session secret stable and private. OAuth state values are stored only as SHA-256 digests and are consumed atomically once. Back up the data directory securely.
 
 ## 2. Register an installation
 
