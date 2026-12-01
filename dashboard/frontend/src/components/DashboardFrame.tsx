@@ -11,6 +11,7 @@ type DashboardFrameProps = {
   profile?: ReactNode;
   headerAside?: ReactNode;
   footerControls?: ReactNode;
+  theme?: "dark" | "light";
 };
 
 const navigation = [
@@ -25,12 +26,13 @@ export default function DashboardFrame({
   children,
   profile,
   headerAside,
-  footerControls
+  footerControls,
+  theme = "dark"
 }: DashboardFrameProps) {
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
-    <div className="dashboard-shell">
+    <div className={theme === "light" ? "dashboard-shell light" : "dashboard-shell"}>
       <aside id="dashboard-navigation" className={menuOpen ? "sidebar open" : "sidebar"}>
         <Link to="/dashboard" className="side-brand">
           <span className="brand-mark">P</span>
