@@ -46,7 +46,7 @@ Start the central API:
 python -m dashboard.backend.run
 ```
 
-Keep one API instance running and preserve `DASHBOARD_DATA_DIR` across restarts. Dashboard sessions are persisted in SQLite, with OAuth access tokens encrypted using AES-GCM and a key derived from the server-side session secret. OAuth state remains process-local, so an in-progress login is invalidated by an API restart. The registry, replay nonces and sessions survive restarts, but are not configured for multi-node concurrent deployment.
+Keep one API instance running and preserve `DASHBOARD_DATA_DIR` across restarts. Dashboard sessions are persisted in SQLite, with OAuth access tokens encrypted using AES-GCM and a key derived from the server-side session secret. OAuth login state is stored as a SHA-256 digest in the persistent SQLite data directory and is consumed atomically once, including across API workers sharing that database. An in-progress login survives an API restart, provided the same persistent data directory is mounted. The registry, replay nonces, OAuth state and encrypted sessions survive restarts, but the control plane remains a single-host deployment; SQLite is not a substitute for a shared PostgreSQL adapter across independent hosts.
 
 ## 2. Create the Cloudflare Pages project
 
