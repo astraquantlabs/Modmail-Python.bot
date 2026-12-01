@@ -85,7 +85,11 @@ async def request_agent(app, guild_id: str, command: dict):
     """Send a narrowly defined command to the active agent assigned to a guild."""
     installation_id = app.state.installations.installation_for_guild(guild_id)
     if installation_id is None:
-        raise HTTPException(status_code=503, detail="No active bot installation reports this server.")
+        raise HTTPException(status_code=503, detail="No unique active bot installation reports this server.")
+    # Defense in depth: do not dispatch a command solely because a lookup
+    # returned an installation. Re-check the exact installation/guild pair.
+    if not app.state.installations.can_access_guild(installation_id, guild_id):
+        raise HTTPException(status_code=404, detail="Server not found or access denied.")
     connection = app.state.agent_connections.get(installation_id)
     if connection is None:
         raise HTTPException(status_code=503, detail="The bot agent for this server is offline.")
