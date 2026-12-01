@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, Route, Routes, useLocation, useParams } from "react-router-dom";
 import { Activity, ArrowRight, Bot, ChevronDown, Command, LayoutDashboard, Menu, Moon, Server, Shield, SlidersHorizontal, Sparkles, Sun, Users, X } from "lucide-react";
 import { SiteFooter } from "./components/SiteFooter";
+import DashboardFrame from "./components/DashboardFrame";
 import Installations from "./pages/Installations";
 
 type User = { id: string; username: string | null; avatar: string | null; csrf_token: string };
@@ -74,7 +75,6 @@ function Dashboard() {
   const [overview, setOverview] = useState<Overview | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
-  const [menuOpen, setMenuOpen] = useState(false);
   const [dark, setDark] = useState(true);
   const location = useLocation();
 
@@ -105,20 +105,27 @@ function Dashboard() {
     window.location.assign("/");
   }
 
-  return <div className={dark ? "dashboard-shell" : "dashboard-shell light"}>
-    <aside className={menuOpen ? "sidebar open" : "sidebar"}><Link to="/" className="side-brand"><span className="brand-mark">P</span><span>Programming Bot<small>CONTROL CENTER</small></span></Link><div className="side-label">WORKSPACE</div><Link className={location.pathname === "/dashboard" ? "side-link active" : "side-link"} to="/dashboard"><LayoutDashboard size={17}/> Overview</Link><Link className={location.pathname === "/dashboard/servers" ? "side-link active" : "side-link"} to="/dashboard/servers" onClick={() => setMenuOpen(false)}><Server size={17}/> Servers</Link><Link className={location.pathname === "/dashboard/installations" ? "side-link active" : "side-link"} to="/dashboard/installations" onClick={() => setMenuOpen(false)}><Server size={17}/> Installations</Link><div className="side-link side-disabled" aria-disabled="true"><Shield size={17}/> Moderation & security <small>PHASE 2</small></div><div className="side-link side-disabled" aria-disabled="true"><Users size={17}/> Staff & permissions <small>PHASE 2</small></div><div className="side-bottom"><button className="side-link" onClick={() => setDark(!dark)}>{dark ? <Sun size={17}/> : <Moon size={17}/>} {dark ? "Light theme" : "Dark theme"}</button><button className="side-link" onClick={logout}>Sign out</button></div></aside>
-    {menuOpen && <button className="mobile-scrim" aria-label="Close menu" onClick={() => setMenuOpen(false)}/>}
-    <main className="dashboard-main"><header className="dash-top"><button className="icon-button mobile-menu" onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle navigation">{menuOpen ? <X/> : <Menu/>}</button><div><span className="breadcrumb">Workspace</span><span className="crumb-divider">/</span><strong>{location.pathname === "/dashboard" ? "Overview" : "Dashboard"}</strong></div><div className="profile">{user?.avatar && <img src={`https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png?size=64`} alt=""/>}<span>{user?.username ?? "Loading account"}</span><button className="icon-button" aria-label="Account options" onClick={logout}><ChevronDown size={16}/></button></div></header>
-      <section className="dash-content"><div className="page-heading"><div><div className="eyebrow">YOUR CONTROL CENTER</div><h1>{location.pathname === "/dashboard/servers" ? "Servers" : "Overview"}</h1><p>Monitor your bot and manage the communities you have access to.</p></div><span className="status-pill"><i/> Dashboard API</span></div>
+  return <DashboardFrame
+    activeSection={location.pathname === "/dashboard/servers" ? "servers" : "overview"}
+    title={location.pathname === "/dashboard/servers" ? "Servers" : "Overview"}
+    profile={<>{user?.avatar && <img src={`https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png?size=64`} alt=""/>}<span>{user?.username ?? "Loading account"}</span></>}
+    headerAside={<button className="icon-button" aria-label="Sign out" onClick={logout}><ChevronDown size={16}/></button>}
+    footerControls={<><button className="side-link" onClick={() => setDark(!dark)}>{dark ? <Sun size={17}/> : <Moon size={17}/>} {dark ? "Light theme" : "Dark theme"}</button><button className="side-link" onClick={logout}>Sign out</button></>}
+  >
+    <section className="dash-content">
+      <div className="page-heading"><div><div className="eyebrow">YOUR CONTROL CENTER</div><h1>{location.pathname === "/dashboard/servers" ? "Servers" : "Overview"}</h1><p>Monitor your bot and manage the communities you have access to.</p></div><span className="status-pill"><i/> Dashboard API</span></div>
       {error && <div className="alert" role="alert">{error}</div>}
-      <div className="stats-grid"><Stat icon={<Activity/>} label="API status" value={loading ? "Checking…" : error ? "Attention" : overview?.api.status === "ready" ? "Connected" : "Unavailable"} note={overview ? "API uptime: " + overview.api.uptime_seconds + " seconds" : "Authenticated session"}/><Stat icon={<Server/>} label="Manageable servers" value={loading ? "—" : String(guilds.length)} note="Based on your Discord permissions"/><Stat icon={<Bot/>} label="Bot runtime" value={overview?.bot.status === "ready" ? "Online" : overview?.bot.status === "agent_connected" ? "Agent connected" : overview?.bot.status === "not_connected" ? "Not connected" : overview?.bot.status ?? "Checking…"} note={overview?.bot.metrics_available ? "Guilds: " + (overview.bot.guild_count ?? "—") + " · Shards: " + (overview.bot.active_shards ?? "—") + "/" + (overview.bot.shard_count ?? "—") + " · Latency: " + (overview.bot.latency_ms ?? "—") + " ms" : overview?.bot.status === "restricted" ? "Global metrics are restricted to the Bot Owner" : overview?.bot.status === "agent_connected" ? (overview.bot.connected_installations ?? 0) + " remote installation(s) connected" : "No bot runtime or remote agent is connected"}/></div>
+      <div className="stats-grid">
+        <Stat icon={<Activity/>} label="API status" value={loading ? "Checking…" : error ? "Attention" : overview?.api.status === "ready" ? "Connected" : "Unavailable"} note={overview ? "API uptime: " + overview.api.uptime_seconds + " seconds" : "Authenticated session"}/>
+        <Stat icon={<Server/>} label="Manageable servers" value={loading ? "—" : String(guilds.length)} note="Based on your Discord permissions"/>
+        <Stat icon={<Bot/>} label="Bot runtime" value={overview?.bot.status === "ready" ? "Online" : overview?.bot.status === "agent_connected" ? "Agent connected" : overview?.bot.status === "not_connected" ? "Not connected" : overview?.bot.status ?? "Checking…"} note={overview?.bot.metrics_available ? "Guilds: " + (overview.bot.guild_count ?? "—") + " · Shards: " + (overview.bot.active_shards ?? "—") + "/" + (overview.bot.shard_count ?? "—") + " · Latency: " + (overview.bot.latency_ms ?? "—") + " ms" : overview?.bot.status === "restricted" ? "Global metrics are restricted to the Bot Owner" : overview?.bot.status === "agent_connected" ? (overview.bot.connected_installations ?? 0) + " remote installation(s) connected" : "No bot runtime or remote agent is connected"}/>
+      </div>
       <div className="section-heading"><div><h2>Your servers</h2><p>Select a server to manage its bot settings.</p></div><span className="subtle-tag">{guilds.length} AVAILABLE</span></div>
       {loading ? <div className="empty-state">Loading your Discord servers…</div> : guilds.length ? <div className="server-grid">{guilds.map(guild => <Link className="server-card" key={guild.id} to={"/dashboard/servers/" + guild.id}><div className="server-avatar">{guild.icon ? <img src={`https://cdn.discordapp.com/icons/${guild.id}/${guild.icon}.png?size=96`} alt=""/> : guild.name.slice(0,1).toUpperCase()}</div><div className="server-info"><strong>{guild.name}</strong><small>{guild.owner ? "Server owner" : "Manage server permission"}</small></div><ArrowRight className="server-arrow" size={17}/></Link>)}</div> : <div className="empty-state"><Server size={25}/><strong>No manageable servers found</strong><p>Make sure you own a server or have the Manage Server permission, and that the bot is invited there.</p></div>}
       <div className="notice"><SlidersHorizontal size={18}/><span><strong>Phase 1 foundation</strong><br/>Server selection, AutoMod controls and configuration history are available now. Broader moderation, security and staff controls are planned for later approved phases.</span></div>
-      </section>
-      <DashboardFooter />
-    </main>
-  </div>;
+    </section>
+    <DashboardFooter/>
+  </DashboardFrame>;
 }
 
 function ServerDetail() {
@@ -198,7 +205,30 @@ function ServerDetail() {
     }
   }
 
-  return <div className="dashboard-shell"><aside className="sidebar"><Link to="/dashboard" className="side-brand"><span className="brand-mark">P</span><span>Programming Bot<small>CONTROL CENTER</small></span></Link><div className="side-label">WORKSPACE</div><Link className="side-link" to="/dashboard"><LayoutDashboard size={17}/> Overview</Link><Link className="side-link active" to="/dashboard/servers"><Server size={17}/> Servers</Link></aside><main className="dashboard-main"><header className="dash-top"><Link to="/dashboard/servers" className="text-link">← All servers</Link><strong>Server details</strong></header><section className="dash-content"><div className="page-heading"><div><div className="eyebrow">SERVER MANAGEMENT</div><h1>{guild?.name ?? "Server details"}</h1><p>Access is checked against your current Discord permissions.</p></div></div>{error && <div className="alert" role="alert">{error}</div>}{guild && <div className="stats-grid"><Stat icon={<Server/>} label="Discord access" value={guild.owner ? "Server owner" : "Manage Server"} note="Permission verified for this request"/><Stat icon={<Bot/>} label="Bot installation" value={botStatus === "loading" ? "Checking…" : botStatus.replaceAll("_", " ")} note={botStatus === "agent_offline" ? "This server is mapped to an installation, but its agent is currently offline." : botStatus === "not_configured" ? "No remote agent or central bot credential is configured." : "Checked through the connected bot agent or private bot API credential."}/></div>}{serverSettings && <><div className="section-heading"><div><h2>Configuration snapshot</h2><p>Read-only view of the bot current server settings.</p></div></div><div className="stats-grid"><Stat icon={<Shield/>} label="AutoMod features" value={Object.values(serverSettings.automod ?? {}).filter(Boolean).length + " enabled"} note={Object.keys(serverSettings.automod ?? {}).length + " configured features"}/><Stat icon={<Users/>} label="Staff role" value={serverSettings.staff_role ? "Configured" : "Not configured"} note="Role assignment from bot settings"/><Stat icon={<SlidersHorizontal/>} label="Security policy" value={serverSettings.security ? "Configured" : "Default"} note="Current stored server policy"/></div><div className="section-heading"><div><h2>AutoMod controls</h2><p>Toggle supported protections. Changes are saved immediately and recorded.</p></div></div><div className="stats-grid">{Object.entries(serverSettings.automod ?? {}).map(([feature, enabled]) => <label className="stat-card" key={feature} style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: 12 }}><input type="checkbox" checked={Boolean(enabled)} disabled={!csrfToken || savingFeature !== null} onChange={event => void updateAutomod(feature, event.target.checked)} aria-label={"Enable " + feature}/><span>{feature.replaceAll("_", " ")}</span><small>{savingFeature === feature ? "Saving…" : enabled ? "Enabled" : "Disabled"}</small></label>)}</div><div className="section-heading"><div><h2>Configuration history</h2><p>Recent dashboard changes for this server.</p></div></div>{history.length ? <div className="stats-grid">{history.map((event, index) => <article className="stat-card" key={event.timestamp ?? index}><strong>{event.changed_fields.join(", ")}</strong><small>By Discord user {event.actor_id}</small><small>{event.timestamp ? new Date(event.timestamp).toLocaleString() : "Recorded change"}</small></article>)}</div> : <div className="empty-state">No dashboard configuration changes recorded yet.</div>}</>}<div className="notice"><Shield size={18}/><span><strong>Protected server access</strong><br/>The API rechecks your Discord permissions before returning server information. Bot credentials are never sent to the browser.</span></div></section><DashboardFooter /></main></div>;
+  return <DashboardFrame activeSection="servers" title={guild?.name ?? "Server details"} headerAside={<Link to="/dashboard/servers" className="text-link">← All servers</Link>}>
+    <section className="dash-content">
+      <div className="page-heading"><div><div className="eyebrow">SERVER MANAGEMENT</div><h1>{guild?.name ?? "Server details"}</h1><p>Access is checked against your current Discord permissions.</p></div></div>
+      {error && <div className="alert" role="alert">{error}</div>}
+      {guild && <div className="stats-grid">
+        <Stat icon={<Server/>} label="Discord access" value={guild.owner ? "Server owner" : "Manage Server"} note="Permission verified for this request"/>
+        <Stat icon={<Bot/>} label="Bot installation" value={botStatus === "loading" ? "Checking…" : botStatus.replaceAll("_", " ")} note={botStatus === "agent_offline" ? "This server is mapped to an installation, but its agent is currently offline." : botStatus === "not_configured" ? "No remote agent or central bot credential is configured." : "Checked through the connected bot agent or private bot API credential."}/>
+      </div>}
+      {serverSettings && <>
+        <div className="section-heading"><div><h2>Configuration snapshot</h2><p>Read-only view of the bot current server settings.</p></div></div>
+        <div className="stats-grid">
+          <Stat icon={<Shield/>} label="AutoMod features" value={Object.values(serverSettings.automod ?? {}).filter(Boolean).length + " enabled"} note={Object.keys(serverSettings.automod ?? {}).length + " configured features"}/>
+          <Stat icon={<Users/>} label="Staff role" value={serverSettings.staff_role ? "Configured" : "Not configured"} note="Role assignment from bot settings"/>
+          <Stat icon={<SlidersHorizontal/>} label="Security policy" value={serverSettings.security ? "Configured" : "Default"} note="Current stored server policy"/>
+        </div>
+        <div className="section-heading"><div><h2>AutoMod controls</h2><p>Toggle supported protections. Changes are saved immediately and recorded.</p></div></div>
+        <div className="stats-grid">{Object.entries(serverSettings.automod ?? {}).map(([feature, enabled]) => <label className="stat-card" key={feature} style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: 12 }}><input type="checkbox" checked={Boolean(enabled)} disabled={!csrfToken || savingFeature !== null} onChange={event => void updateAutomod(feature, event.target.checked)} aria-label={"Enable " + feature}/><span>{feature.replaceAll("_", " ")}</span><small>{savingFeature === feature ? "Saving…" : enabled ? "Enabled" : "Disabled"}</small></label>)}</div>
+        <div className="section-heading"><div><h2>Configuration history</h2><p>Recent dashboard changes for this server.</p></div></div>
+        {history.length ? <div className="stats-grid">{history.map((event, index) => <article className="stat-card" key={event.timestamp ?? index}><strong>{event.changed_fields.join(", ")}</strong><small>By Discord user {event.actor_id}</small><small>{event.timestamp ? new Date(event.timestamp).toLocaleString() : "Recorded change"}</small></article>)}</div> : <div className="empty-state">No dashboard configuration changes recorded yet.</div>}
+      </>}
+      <div className="notice"><Shield size={18}/><span><strong>Protected server access</strong><br/>The API rechecks your Discord permissions before returning server information. Bot credentials are never sent to the browser.</span></div>
+    </section>
+    <DashboardFooter/>
+  </DashboardFrame>;
 }
 function Stat({ icon, label, value, note }: { icon: React.ReactNode; label: string; value: string; note: string }) {
   return <article className="stat-card"><div className="stat-icon">{icon}</div><span>{label}</span><strong>{value}</strong><small>{note}</small></article>;
