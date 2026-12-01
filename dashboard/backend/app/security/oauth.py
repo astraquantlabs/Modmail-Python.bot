@@ -67,7 +67,8 @@ class SQLiteOAuthStateStore:
         self._ttl_seconds = ttl_seconds
         self._clock = clock
         self._timeout_seconds = float(timeout_seconds)
-        with self._connect() as connection:
+        connection = self._connect()
+        try:
             connection.execute(
                 """CREATE TABLE IF NOT EXISTS dashboard_oauth_states (
                     state_digest TEXT PRIMARY KEY,
@@ -78,6 +79,8 @@ class SQLiteOAuthStateStore:
                 "CREATE INDEX IF NOT EXISTS idx_dashboard_oauth_states_expiry "
                 "ON dashboard_oauth_states (expires_at)"
             )
+        finally:
+            connection.close()
 
     def _connect(self) -> sqlite3.Connection:
         connection = sqlite3.connect(
