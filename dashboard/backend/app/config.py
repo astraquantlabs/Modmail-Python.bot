@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+import re
 from urllib.parse import urlsplit
 
 
@@ -50,6 +51,7 @@ class DashboardSettings:
     session_secret: str = ""
     csrf_secret: str = ""
     database_url: str = field(default="", repr=False)
+    database_table_prefix: str = "dashboard"
     owner_id: int | None = None
 
     @classmethod
@@ -100,6 +102,7 @@ class DashboardSettings:
             session_secret=value("SESSION_SECRET"),
             csrf_secret=value("CSRF_SECRET"),
             database_url=value("DASHBOARD_DATABASE_URL"),
+            database_table_prefix=value("DASHBOARD_DATABASE_TABLE_PREFIX") or "dashboard",
             owner_id=owner_id,
         )
         if not 1 <= settings.port <= 65535:
@@ -108,6 +111,8 @@ class DashboardSettings:
             return settings
         if settings.database_url and not settings.database_url.startswith(("postgres://", "postgresql://")):
             raise DashboardConfigurationError("DASHBOARD_DATABASE_URL must be a PostgreSQL connection URL.")
+        if not re.fullmatch(r"[a-z][a-z0-9_]{0,30}", settings.database_table_prefix):
+            raise DashboardConfigurationError("DASHBOARD_DATABASE_TABLE_PREFIX must start with a lowercase letter and contain at most 31 lowercase letters, digits or underscores.")
 
         required = (
             "DASHBOARD_PUBLIC_URL",
