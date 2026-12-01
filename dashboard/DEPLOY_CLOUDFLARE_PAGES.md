@@ -50,6 +50,46 @@ python -m dashboard.backend.run
 
 Keep one API instance running for now: agent WebSocket connections are currently held in that process. With `DASHBOARD_DATABASE_URL`, installation credentials, replay nonces, OAuth state and encrypted sessions are stored in PostgreSQL and survive API restarts or process replacement. OAuth access tokens are encrypted using AES-GCM with a key derived from the server-side session secret; OAuth state is stored as a SHA-256 digest and consumed atomically once. If `DASHBOARD_DATABASE_URL` is omitted, SQLite files under `DASHBOARD_DATA_DIR` are used and that directory must be persistent. PostgreSQL persistence alone does not make WebSocket connections multi-instance; a shared connection broker and routing layer are still required before adding API replicas.
 
+
+## Hosting the central dashboard API on a panel (including HeavenCloud)
+
+The central API is a separate long-running Python web service. A hosting panel is suitable only if the selected plan supports all of the following:
+
+- A persistent Python process and the dashboard's Python dependencies.
+- A public HTTPS URL routed to the API process.
+- An allocated application port that can be configured with `DASHBOARD_PORT`.
+- WebSocket pass-through for the agent endpoint (HTTPS/WSS).
+- Persistent writable storage, or a separately managed PostgreSQL database.
+
+### HeavenCloud / Pterodactyl-style panels
+
+HeavenCloud's published FAQ says its bot services use a Pterodactyl-based panel, support Python, and allow file upload through SFTP with a configurable startup command ([HeavenCloud FAQ](https://billing.heavencloud.in/faq)). The FAQ does **not** establish that every bot-hosting plan provides a public HTTPS web route, a usable inbound application allocation, or WebSocket proxying. Confirm those capabilities with the provider before choosing a plan. If they are unavailable, use a VPS or another Python web-service host for the central API; ordinary bot hosting can still run the Discord bot agent.
+
+If the plan supports the requirements above:
+
+1. Create a separate application/server for the **central dashboard API**. Do not replace the normal Discord bot's startup command with the API command.
+2. Upload the complete repository while preserving its directory structure (SFTP is suitable).
+3. Set the server's working directory to the repository root, where the top-level `dashboard/` directory exists.
+4. Install the API dependencies from the repository root:
+
+   ```bash
+   python -m pip install -r dashboard/backend/requirements.txt
+   ```
+
+5. Set the panel's startup command to:
+
+   ```bash
+   python -m dashboard.backend.run
+   ```
+
+6. Add the private environment variables listed in [Prepare the central API host](DEPLOY_CLOUDFLARE_PAGES.md#1-prepare-the-central-api-host). Set `DASHBOARD_MODE=standalone`, `DASHBOARD_HOST=0.0.0.0`, and `DASHBOARD_PORT` to the exact port allocated by the panel. Keep `DASHBOARD_ENV=production`.
+7. Attach persistent storage for the configured data directory if using SQLite, or configure PostgreSQL with `DASHBOARD_DATABASE_URL` (recommended). Do not rely on an ephemeral container filesystem for SQLite data.
+8. Configure the provider's HTTPS domain/reverse proxy to forward requests to the allocated port and preserve WebSocket upgrades. The public API origin must be HTTPS; do not expose the raw application port without the provider's supported proxy/security controls.
+9. Test the API directly, then set Cloudflare Pages `API_ORIGIN` to that public API origin and redeploy the Pages frontend.
+
+**Important:** The API currently keeps live agent WebSocket connections in process memory. Run exactly one central API instance; do not enable multiple replicas. A free hosting tier that requires periodic manual renewal is not suitable for an unattended production control plane. Review the provider's current renewal and uptime terms before relying on it.
+
+These instructions are panel-neutral where provider-specific controls differ. Menu names, port allocation, domain routing, persistent-volume setup and WebSocket support must be confirmed in the hosting provider's own documentation or support channel.
 ## 2. Create the Cloudflare Pages project
 
 In Cloudflare:
