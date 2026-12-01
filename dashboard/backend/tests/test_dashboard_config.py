@@ -115,3 +115,20 @@ def test_dashboard_mode_defaults_to_integrated_and_supports_standalone():
 def test_dashboard_rejects_unknown_mode():
     with pytest.raises(DashboardConfigurationError, match="DASHBOARD_MODE"):
         DashboardSettings.from_env(valid_environment(DASHBOARD_MODE="cluster"))
+
+
+def test_dashboard_accepts_private_postgresql_database_url_without_exposing_it():
+    database_url = "postgresql://dashboard:private-password@db.example.test:5432/control_plane"
+    settings = DashboardSettings.from_env(
+        valid_environment(DASHBOARD_DATABASE_URL=database_url)
+    )
+
+    assert settings.database_url == database_url
+    assert "private-password" not in repr(settings)
+
+
+def test_dashboard_rejects_non_postgresql_database_url():
+    with pytest.raises(DashboardConfigurationError, match="PostgreSQL"):
+        DashboardSettings.from_env(
+            valid_environment(DASHBOARD_DATABASE_URL="sqlite:///tmp/dashboard.sqlite3")
+        )
