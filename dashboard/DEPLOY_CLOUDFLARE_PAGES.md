@@ -2,7 +2,7 @@
 
 This is the **central dashboard** deployment profile. Cloudflare Pages hosts the React frontend. One separately hosted FastAPI control-plane API serves the dashboard and maintains the installation registry. Each Discord bot process, regardless of its hosting provider, makes an outbound WebSocket connection directly to that API.
 
-Do not deploy one separate control plane per bot host if you want one shared dashboard. All bot installations must register with the same control-plane API and persistent data directory.
+Do not deploy one separate control plane per bot host if you want one shared dashboard. All bot installations must register with the same control-plane API and shared database.
 
 ## Architecture
 
@@ -36,7 +36,8 @@ Configure the API host's private environment:
 - `OWNER_ID=YOUR_DISCORD_USER_ID`
 - `SESSION_SECRET=` a cryptographically random value of at least 32 bytes
 - `CSRF_SECRET=` a different cryptographically random value of at least 32 bytes
-- `DASHBOARD_DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/DATABASE` — recommended for hosted deployments; keep the URL private and use a least-privilege database role
+- `DASHBOARD_DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/DATABASE?sslmode=require` — recommended for hosted deployments; keep the URL private and use a least-privilege database role
+- `DASHBOARD_DATABASE_TABLE_PREFIX=dashboard` — optional table namespace when sharing a PostgreSQL database with other deployments
 - `DASHBOARD_DATA_DIR=` a persistent private directory, for example `/var/lib/programming-bot-dashboard` (used by the SQLite fallback)
 
 The API's `DASHBOARD_PUBLIC_URL` is the browser-facing Pages origin. It is not the API origin. Store OAuth secrets, session secrets and database files only on the API host. Never put them in Git, Pages variables prefixed with `VITE_`, or browser code.
