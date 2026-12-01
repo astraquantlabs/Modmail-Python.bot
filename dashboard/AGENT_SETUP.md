@@ -19,6 +19,7 @@ Configure the dashboard API using the variables in the dashboard deployment guid
 - `DISCORD_REDIRECT_URI=https://your-dashboard.example/auth/discord/callback`
 - `SESSION_SECRET` and `CSRF_SECRET` (each at least 32 random bytes)
 - `DASHBOARD_DATABASE_URL` to a private PostgreSQL connection URL for shared persistence (recommended for hosted control planes); if omitted, SQLite is used and the API must remain single-instance
+- `DASHBOARD_DATABASE_TABLE_PREFIX` to a lowercase namespace for this dashboard deployment (optional; defaults to `dashboard`)
 - `DASHBOARD_DATA_DIR` to a persistent writable directory when using SQLite
 
 Run the API:
