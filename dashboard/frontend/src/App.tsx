@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, Route, Routes, useLocation, useParams } from "react-router-dom";
-import { Activity, ArrowRight, Bot, ChevronDown, Command, LayoutDashboard, Menu, Moon, Server, Shield, SlidersHorizontal, Sparkles, Sun, Users } from "lucide-react";
+import { Activity, ArrowRight, Bot, ChevronDown, Command, LayoutDashboard, Moon, Server, Shield, SlidersHorizontal, Sparkles, Sun, Users } from "lucide-react";
 import { SiteFooter } from "./components/SiteFooter";
 import DashboardFrame from "./components/DashboardFrame";
 import Installations from "./pages/Installations";
