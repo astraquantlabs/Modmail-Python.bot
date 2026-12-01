@@ -2,3 +2,12 @@
 
 .installation-card{align-items:center;gap:14px}.installation-actions{display:flex;gap:8px;margin-left:auto}.installation-card .server-info{min-width:0}.installation-card .server-info strong{overflow-wrap:anywhere;font-size:12px}.agent-token{display:inline-block;max-width:100%;margin-top:8px;padding:9px 11px;border:1px solid var(--dline);border-radius:8px;background:#080e19;color:#dce5ff;overflow-wrap:anywhere;user-select:all}.installation-card .icon-button:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:700px){.installation-card{align-items:flex-start}.installation-actions{flex-direction:column}.installation-card .server-info strong{max-width:180px}}
+
+/* Programming Bot's own control-room navigation treatment */
+.sidebar nav{display:grid;gap:4px}
+.sidebar .side-modules-label{margin-top:24px}
+.sidebar nav .side-link{position:relative;min-height:42px;border:1px solid transparent;transition:background .16s ease,border-color .16s ease,color .16s ease}
+.sidebar nav .side-link.active{background:linear-gradient(105deg,#718cff24,#718cff09);border-color:#8297ff2e;box-shadow:inset 3px 0 0 #91a5ff;color:#dbe3ff}
+.sidebar nav .side-link:focus-visible,.side-bottom .side-link:focus-visible{outline:2px solid #9eafff;outline-offset:2px}
+.side-brand small{letter-spacing:.18em}
+@media(prefers-reduced-motion:reduce){.sidebar nav .side-link{transition:none}}
