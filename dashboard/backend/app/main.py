@@ -75,17 +75,36 @@ def create_app(
     app.state.bot_runtime = bot_runtime
     data_dir = Path(os.environ.get("DASHBOARD_DATA_DIR", "data/dashboard"))
     data_dir.mkdir(parents=True, exist_ok=True)
-    app.state.installations = SQLiteInstallationRegistry(data_dir / "installations.sqlite3")
-    app.state.agent_nonces = SQLiteNonceStore(data_dir / "agent-nonces.sqlite3")
     app.state.agent_connections = {}
     app.state.agent_last_seen = {}
     app.include_router(agent_gateway_router)
-    app.state.oauth_states = SQLiteOAuthStateStore(data_dir / "oauth-states.sqlite3")
-    app.state.sessions = SQLiteSessionStore(
-        data_dir / "sessions.sqlite3",
-        session_secret=configured.session_secret,
-        csrf_secret=configured.csrf_secret,
-    )
+    if configured.database_url:
+        from .postgres_store import (
+            PostgresInstallationRegistry,
+            PostgresNonceStore,
+            PostgresOAuthStateStore,
+            PostgresSessionStore,
+        )
+
+        app.state.storage_backend = "postgresql"
+        app.state.installations = PostgresInstallationRegistry(configured.database_url)
+        app.state.agent_nonces = PostgresNonceStore(configured.database_url)
+        app.state.oauth_states = PostgresOAuthStateStore(configured.database_url)
+        app.state.sessions = PostgresSessionStore(
+            configured.database_url,
+            session_secret=configured.session_secret,
+            csrf_secret=configured.csrf_secret,
+        )
+    else:
+        app.state.storage_backend = "sqlite"
+        app.state.installations = SQLiteInstallationRegistry(data_dir / "installations.sqlite3")
+        app.state.agent_nonces = SQLiteNonceStore(data_dir / "agent-nonces.sqlite3")
+        app.state.oauth_states = SQLiteOAuthStateStore(data_dir / "oauth-states.sqlite3")
+        app.state.sessions = SQLiteSessionStore(
+            data_dir / "sessions.sqlite3",
+            session_secret=configured.session_secret,
+            csrf_secret=configured.csrf_secret,
+        )
 
     @app.get("/api/v1/health")
     async def health() -> dict[str, str]:
