@@ -18,7 +18,8 @@ Configure the dashboard API using the variables in the dashboard deployment guid
 - `DISCORD_CLIENT_ID` and `DISCORD_CLIENT_SECRET`
 - `DISCORD_REDIRECT_URI=https://your-dashboard.example/auth/discord/callback`
 - `SESSION_SECRET` and `CSRF_SECRET` (each at least 32 random bytes)
-- `DASHBOARD_DATA_DIR` to a persistent writable directory
+- `DASHBOARD_DATABASE_URL` to a private PostgreSQL connection URL for shared persistence (recommended for hosted control planes); if omitted, SQLite is used and the API must remain single-instance
+- `DASHBOARD_DATA_DIR` to a persistent writable directory when using SQLite
 
 Run the API:
 
@@ -26,7 +27,7 @@ Run the API:
 python -m dashboard.backend.run
 ```
 
-Keep the data directory persistent. It stores installation credentials (as hashes), replay-protection nonces, digest-only one-time OAuth login states and encrypted dashboard sessions. OAuth access tokens are encrypted with AES-GCM; keep the session secret stable and private. OAuth state values are stored only as SHA-256 digests and are consumed atomically once. Back up the data directory securely.
+With `DASHBOARD_DATABASE_URL`, installation credentials (as hashes), replay-protection nonces, digest-only OAuth login states and encrypted browser sessions are stored in PostgreSQL and shared across API process restarts. Without it, those stores use SQLite files under `DASHBOARD_DATA_DIR`, which must be persistent. OAuth access tokens are encrypted with AES-GCM; keep the session secret stable and private. Back up the database or SQLite data directory securely.
 
 ## 2. Register an installation
 
@@ -71,6 +72,6 @@ For a transport-only connectivity check without a running bot runtime, `python -
 - Use HTTPS in production. Do not expose the bot token, Discord OAuth client secret, agent token, session secret or CSRF secret to the browser.
 - Rotate the agent token immediately if it may have been exposed. The previous token becomes invalid.
 - Revoke installations that are no longer in use.
-- The current SQLite registry and nonce store are for a single control-plane instance or processes sharing the same suitable SQLite file. Do not horizontally scale this API until a shared transactional PostgreSQL adapter is implemented.
+- PostgreSQL persistence is available through `DASHBOARD_DATABASE_URL`; SQLite remains suitable for a single control-plane instance or processes sharing the same suitable SQLite file. The live WebSocket connection registry is still process-local, so keep one API instance until a shared agent-connection broker and multi-instance routing are implemented.
 - The agent protocol supports signed heartbeats and a narrow allowlist of remote operations: health snapshots, server settings reads, AutoMod updates and configuration history. It does not execute arbitrary code or arbitrary Discord commands. Moderation actions, anti-nuke policy controls, staff administration, tickets and the remaining dashboard modules are not yet exposed through remote RPC.
 - The agent reports the guilds currently cached by discord.py; the dashboard still rechecks the signed-in user's live Discord Manage Server/Administrator/owner permission on every server request. Registration alone does not grant a dashboard user access to a server.
