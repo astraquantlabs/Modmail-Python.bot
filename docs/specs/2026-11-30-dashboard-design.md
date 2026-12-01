@@ -646,6 +646,7 @@ This specification records the user's approval of the complete dashboard design 
 - Installation-management UI, remote-agent status, foundational overview/server settings screens and configuration history.
 - Seven-page Discord command help layout: four balanced public pages, two staff pages and one owner page.
 - PostgreSQL adapters for installation registry, guild authorization, replay protection, OAuth state and encrypted sessions, with live PostgreSQL integration tests in CI.
+- Configurable, validated PostgreSQL table namespaces so multiple dashboard deployments can share one database without colliding.
 - Cloudflare Pages central-control-plane deployment instructions and bot-agent setup documentation.
 
 **Still required before the Phase 1 gate can pass:**
