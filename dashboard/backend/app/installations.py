@@ -296,19 +296,21 @@ class SQLiteInstallationRegistry:
             return None
         connection = self._connect()
         try:
-            row = connection.execute(
+            rows = connection.execute(
                 """
                 SELECT guilds.installation_id
                 FROM dashboard_installation_guilds AS guilds
                 JOIN dashboard_installations AS installations
                   ON installations.installation_id = guilds.installation_id
                 WHERE guilds.guild_id = ? AND installations.status = 'active'
-                ORDER BY installations.created_at DESC
-                LIMIT 1
+                ORDER BY installations.installation_id
+                LIMIT 2
                 """,
                 (guild,),
-            ).fetchone()
-            return row[0] if row else None
+            ).fetchall()
+            # Never choose an arbitrary agent if duplicate reports make routing
+            # ambiguous. An operator must resolve the duplicate installation.
+            return rows[0][0] if len(rows) == 1 else None
         finally:
             connection.close()
 
