@@ -61,7 +61,7 @@ export default function DashboardFrame({
         <div className="side-link side-disabled" aria-disabled="true"><Users size={17}/> Access control <small>PLANNED</small></div>
         <div className="side-bottom">{footerControls}</div>
       </aside>
-      {menuOpen && <button className="mobile-scrim" aria-label="Close dashboard navigation" onClick={() => setMenuOpen(false)}/>}
+      {menuOpen && <button className="mobile-scrim" aria-label="Dismiss navigation backdrop" onClick={() => setMenuOpen(false)}/>}
       <main className="dashboard-main">
         <header className="dash-top">
           <button
