@@ -641,19 +641,23 @@ This specification records the user's approval of the complete dashboard design 
 - Agent-reported guild mapping; server operations continue to re-check the signed-in user's live Discord guild permissions.
 - Allowlisted remote operations for health snapshots, server settings reads, AutoMod updates and configuration history. Arbitrary code and arbitrary Discord command execution are not exposed.
 - Persistent SQLite dashboard sessions with AES-GCM-encrypted OAuth access tokens, signed session identifiers and CSRF tokens.
+- Persistent, digest-only OAuth login state with atomic one-time consumption across processes sharing the SQLite database; concurrent-consumption regression coverage.
 - Installation-management UI, remote-agent status, foundational overview/server settings screens and configuration history.
 - Seven-page Discord command help layout: four balanced public pages, two staff pages and one owner page.
 - Cloudflare Pages central-control-plane deployment instructions and bot-agent setup documentation.
 
 **Still required before the Phase 1 gate can pass:**
 - PostgreSQL implementations for installation registry, replay protection and shared sessions; the current control plane is single-instance SQLite.
-- Durable OAuth state handling and multi-instance session support.
+- PostgreSQL implementations for the installation registry, replay protection, OAuth state and encrypted sessions before independent multi-host control-plane scaling.
 - Complete RBAC/tenant-isolation integration tests and end-to-end tests exercising the real WebSocket server and bot client together.
 - Protocol negotiation beyond the current fixed protocol-version check.
 - Security review of credential lifecycle, session behavior, proxy configuration and RPC authorization.
-- Full frontend and backend verification on the latest commit; CI is still being rerun after recent changes.
+- Full RBAC/tenant-isolation integration tests and end-to-end tests exercising the real WebSocket server and bot client together.
+- Protocol negotiation beyond the current fixed protocol-version check.
+- Security review of credential lifecycle, session behavior, proxy configuration and RPC authorization.
+- PostgreSQL-backed shared persistence and multi-host deployment verification.
 
-**Later phases still outstanding:** broad moderation controls, security/anti-raid controls, Modmail/ticket management, programming dashboard modules, staff permission management, PostgreSQL/Redis enterprise infrastructure, backups/recovery, monitoring/notifications, search, plugin management, accessibility/localization hardening and production load testing.
+**Later phases still outstanding:** broad moderation controls, security/anti-raid controls, Modmail/ticket management, programming dashboard modules, staff permission management, Redis-backed distributed jobs, backups/recovery, monitoring/notifications, search, plugin management, accessibility/localization hardening and production load testing.
 
 **Release status:** not production-ready and not deployed. The Cloudflare deployment guide is documentation only; no Pages project or API host has been deployed or changed in this work.
 
