@@ -31,11 +31,11 @@ describe("Programming Bot dashboard frame", () => {
       </MemoryRouter>
     );
 
-    const toggle = screen.getByRole("button", { name: "Open dashboard navigation" });
+    const toggle = screen.getByRole("button", { name: "Open dashboard navigation", hidden: true });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "true");
-    fireEvent.click(screen.getByRole("button", { name: "Close dashboard navigation" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close dashboard navigation", hidden: true }));
     expect(screen.getByRole("button", { name: "Open dashboard navigation" })).toHaveAttribute("aria-expanded", "false");
   });
 });
