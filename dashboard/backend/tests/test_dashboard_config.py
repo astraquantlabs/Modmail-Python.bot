@@ -132,3 +132,25 @@ def test_dashboard_rejects_non_postgresql_database_url():
         DashboardSettings.from_env(
             valid_environment(DASHBOARD_DATABASE_URL="sqlite:///tmp/dashboard.sqlite3")
         )
+
+
+def test_dashboard_accepts_configurable_postgresql_table_namespace():
+    settings = DashboardSettings.from_env(
+        valid_environment(
+            DASHBOARD_DATABASE_URL="postgresql://user:pass@db.example.test/dashboard",
+            DASHBOARD_DATABASE_TABLE_PREFIX="tenant_alpha",
+        )
+    )
+
+    assert settings.database_table_prefix == "tenant_alpha"
+
+
+@pytest.mark.parametrize("prefix", ["", "1tenant", "UpperCase", "tenant-name", "x" * 32])
+def test_dashboard_rejects_invalid_postgresql_table_namespace(prefix):
+    with pytest.raises(DashboardConfigurationError, match="DASHBOARD_DATABASE_TABLE_PREFIX"):
+        DashboardSettings.from_env(
+            valid_environment(
+                DASHBOARD_DATABASE_URL="postgresql://user:pass@db.example.test/dashboard",
+                DASHBOARD_DATABASE_TABLE_PREFIX=prefix,
+            )
+        )
