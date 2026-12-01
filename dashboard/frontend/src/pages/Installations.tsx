@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { ArrowLeft, KeyRound, Plus, RefreshCw, Server, Shield, Trash2 } from "lucide-react";
+import { KeyRound, Plus, RefreshCw, Server, Shield, Trash2 } from "lucide-react";
+import DashboardFrame from "../components/DashboardFrame";
 
 type Installation = {
   installation_id: string;
@@ -73,26 +73,14 @@ export default function Installations() {
     }
   }
 
-  return <div className="dashboard-shell">
-    <aside className="sidebar">
-      <Link to="/dashboard" className="side-brand"><span className="brand-mark">P</span><span>Programming Bot<small>CONTROL CENTER</small></span></Link>
-      <div className="side-label">WORKSPACE</div>
-      <Link className="side-link" to="/dashboard"><Server size={17}/> Overview</Link>
-      <Link className="side-link" to="/dashboard/servers"><Server size={17}/> Servers</Link>
-      <Link className="side-link active" to="/dashboard/installations"><KeyRound size={17}/> Installations</Link>
-      <div className="side-bottom"><Link className="side-link" to="/dashboard"><ArrowLeft size={17}/> Back to dashboard</Link></div>
-    </aside>
-    <main className="dashboard-main">
-      <header className="dash-top"><div><span className="breadcrumb">Workspace</span><span className="crumb-divider">/</span><strong>Installations</strong></div><span className="status-pill"><i/> Secure agent setup</span></header>
-      <section className="dash-content">
-        <div className="page-heading"><div><div className="eyebrow">MULTI-HOST CONTROL PLANE</div><h1>Bot installations</h1><p>Connect bot processes running on different hosting providers to this dashboard.</p></div><button className="button button-primary" disabled={busy || loading} onClick={() => void mutate("/api/v1/installations", "POST")}><Plus size={16}/> Register installation</button></div>
-        {error && <div className="alert" role="alert">{error}</div>}
-        {credential && <div className="notice" role="status"><KeyRound size={18}/><span><strong>Save this agent token now — it is shown only once.</strong><br/>Installation ID: <code>{credential.installation_id}</code><br/><code className="agent-token">{credential.agent_token}</code><br/>Add this token as DASHBOARD_AGENT_TOKEN on the bot host. Never publish it.</span></div>}
-        <div className="section-heading"><div><h2>Registered installations</h2><p>Only installations owned by your signed-in Discord account appear here.</p></div><button className="icon-button" onClick={() => void load()} aria-label="Refresh installations"><RefreshCw size={16}/></button></div>
-        {loading ? <div className="empty-state">Loading installations…</div> : items.length ? <div className="server-grid">{items.map(item => <article className="server-card installation-card" key={item.installation_id}><div className="server-avatar"><Server size={20}/></div><div className="server-info"><strong>{item.installation_id}</strong><small>{new Date(item.created_at * 1000).toLocaleString()}</small><small>{item.status === "active" ? "Active" : "Revoked"} · {item.connected ? "Agent connected" : "Agent offline"}</small>{item.last_seen && <small>Last heartbeat: {new Date(item.last_seen * 1000).toLocaleString()}</small>}</div><div className="installation-actions">{item.status === "active" && <><button className="icon-button" title="Rotate credential" aria-label={"Rotate " + item.installation_id} disabled={busy} onClick={() => void mutate("/api/v1/installations/" + encodeURIComponent(item.installation_id) + "/rotate", "POST")}><RefreshCw size={15}/></button><button className="icon-button" title="Revoke installation" aria-label={"Revoke " + item.installation_id} disabled={busy} onClick={() => void mutate("/api/v1/installations/" + encodeURIComponent(item.installation_id), "DELETE")}><Trash2 size={15}/></button></>}</div></article>)}</div> : <div className="empty-state"><Shield size={24}/><strong>No installations registered</strong><p>Register one installation for each independently hosted bot process.</p></div>}
-        <div className="notice"><Shield size={18}/><span><strong>Security model</strong><br/>Agent tokens are stored as hashes, returned only during registration or rotation, and never placed in a URL. The agent makes an outbound WebSocket connection, so the bot host does not need an inbound public port. The agent supports signed heartbeats and allowlisted health/settings/history operations. It does not execute arbitrary code or arbitrary Discord commands.</span></div>
-        <p className="text-link"><Link to="/dashboard">Return to overview</Link> · <a href="https://github.com/astraquantlabs/Modmail-Python.bot/blob/feature/universal-dashboard-control-plane/dashboard/AGENT_SETUP.md">Agent setup guide</a></p>
-      </section>
-    </main>
-  </div>;
+  return <DashboardFrame activeSection="installations" title="Installations" headerAside={<span className="status-pill"><i/> Secure agent setup</span>}>
+    <section className="dash-content">
+      <div className="page-heading"><div><div className="eyebrow">MULTI-HOST CONTROL PLANE</div><h1>Bot installations</h1><p>Connect bot processes running on different hosting providers to this dashboard.</p></div><button className="button button-primary" disabled={busy || loading} onClick={() => void mutate("/api/v1/installations", "POST")}><Plus size={16}/> Register installation</button></div>
+      {error && <div className="alert" role="alert">{error}</div>}
+      {credential && <div className="notice" role="status"><KeyRound size={18}/><span><strong>Save this agent token now — it is shown only once.</strong><br/>Installation ID: <code>{credential.installation_id}</code><br/><code className="agent-token">{credential.agent_token}</code><br/>Add this token as DASHBOARD_AGENT_TOKEN on the bot host. Never publish it.</span></div>}
+      <div className="section-heading"><div><h2>Registered installations</h2><p>Only installations owned by your signed-in Discord account appear here.</p></div><button className="icon-button" onClick={() => void load()} aria-label="Refresh installations"><RefreshCw size={16}/></button></div>
+      {loading ? <div className="empty-state">Loading installations…</div> : items.length ? <div className="server-grid">{items.map(item => <article className="server-card installation-card" key={item.installation_id}><div className="server-avatar"><Server size={20}/></div><div className="server-info"><strong>{item.installation_id}</strong><small>{new Date(item.created_at * 1000).toLocaleString()}</small><small>{item.status === "active" ? "Active" : "Revoked"} · {item.connected ? "Agent connected" : "Agent offline"}</small>{item.last_seen && <small>Last heartbeat: {new Date(item.last_seen * 1000).toLocaleString()}</small>}</div><div className="installation-actions">{item.status === "active" && <><button className="icon-button" title="Rotate credential" aria-label={"Rotate " + item.installation_id} disabled={busy} onClick={() => void mutate("/api/v1/installations/" + encodeURIComponent(item.installation_id) + "/rotate", "POST")}><RefreshCw size={15}/></button><button className="icon-button" title="Revoke installation" aria-label={"Revoke " + item.installation_id} disabled={busy} onClick={() => void mutate("/api/v1/installations/" + encodeURIComponent(item.installation_id), "DELETE")}><Trash2 size={15}/></button></>}</div></article>)}</div> : <div className="empty-state"><Shield size={24}/><strong>No installations registered</strong><p>Register one installation for each independently hosted bot process.</p></div>}
+      <div className="notice"><Shield size={18}/><span><strong>Security model</strong><br/>Agent tokens are stored as hashes, returned only during registration or rotation, and never placed in a URL. The agent makes an outbound WebSocket connection, so the bot host does not need an inbound public port. The agent supports signed heartbeats and allowlisted health/settings/history operations. It does not expose arbitrary remote code execution.</span></div>
+    </section>
+  </DashboardFrame>;
 }
