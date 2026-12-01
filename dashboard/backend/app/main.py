@@ -14,7 +14,7 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from .config import DashboardSettings
 from .configuration import (ConfigurationUpdateError, apply_automod_update, get_configuration_history, validate_automod_update)
 from .security.csrf import verify_csrf_token
-from .security.oauth import OAuthStateStore
+from .security.oauth import SQLiteOAuthStateStore
 from .security.rbac import is_global_owner, role_allows
 from .security.sessions import SQLiteSessionStore
 from .agent_gateway import request_agent, router as agent_gateway_router
@@ -80,7 +80,7 @@ def create_app(
     app.state.agent_connections = {}
     app.state.agent_last_seen = {}
     app.include_router(agent_gateway_router)
-    app.state.oauth_states = OAuthStateStore()
+    app.state.oauth_states = SQLiteOAuthStateStore(data_dir / "oauth-states.sqlite3")
     app.state.sessions = SQLiteSessionStore(
         data_dir / "sessions.sqlite3",
         session_secret=configured.session_secret,
