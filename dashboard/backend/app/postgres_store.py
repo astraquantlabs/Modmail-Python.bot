@@ -256,7 +256,7 @@ class PostgresInstallationRegistry(_PostgresAdapter):
         with self._connect() as connection:
             self._require_owner(connection, installation_id, owner)
             connection.execute(f"DELETE FROM {self.guilds_table} WHERE installation_id = %s", (installation_id,))
-            connection.executemany(
+            connection.cursor().executemany(
                 f"INSERT INTO {self.guilds_table} (installation_id, guild_id) VALUES (%s, %s)",
                 [(installation_id, guild_id) for guild_id in validated],
             )
