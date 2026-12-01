@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, Route, Routes, useLocation, useParams } from "react-router-dom";
-import { Activity, ArrowRight, Bot, ChevronDown, Command, LayoutDashboard, Menu, Moon, Server, Shield, SlidersHorizontal, Sparkles, Sun, Users, X } from "lucide-react";
+import { Activity, ArrowRight, Bot, ChevronDown, Command, LayoutDashboard, Menu, Moon, Server, Shield, SlidersHorizontal, Sparkles, Sun, Users } from "lucide-react";
 import { SiteFooter } from "./components/SiteFooter";
 import DashboardFrame from "./components/DashboardFrame";
 import Installations from "./pages/Installations";
@@ -107,6 +107,7 @@ function Dashboard() {
 
   return <DashboardFrame
     activeSection={location.pathname === "/dashboard/servers" ? "servers" : "overview"}
+    theme={dark ? "dark" : "light"}
     title={location.pathname === "/dashboard/servers" ? "Servers" : "Overview"}
     profile={<>{user?.avatar && <img src={`https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png?size=64`} alt=""/>}<span>{user?.username ?? "Loading account"}</span></>}
     headerAside={<button className="icon-button" aria-label="Sign out" onClick={logout}><ChevronDown size={16}/></button>}
