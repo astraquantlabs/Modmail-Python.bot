@@ -45,3 +45,21 @@ def test_oauth_state_requires_a_persistent_database(tmp_path):
 
     with pytest.raises(ValueError):
         SQLiteOAuthStateStore(":memory:")
+
+
+def test_oauth_state_can_be_consumed_only_once_across_concurrent_workers(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+
+    database = tmp_path / "oauth-state.sqlite3"
+    issuer = SQLiteOAuthStateStore(database, ttl_seconds=60)
+    state = issuer.issue()
+
+    def consume():
+        worker = SQLiteOAuthStateStore(database, ttl_seconds=60)
+        return worker.consume(state)
+
+    with ThreadPoolExecutor(max_workers=12) as pool:
+        results = list(pool.map(lambda _: consume(), range(12)))
+
+    assert results.count(True) == 1
+    assert results.count(False) == 11
