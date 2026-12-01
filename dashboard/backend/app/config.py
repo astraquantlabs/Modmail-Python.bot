@@ -49,6 +49,7 @@ class DashboardSettings:
     bot_token: str = field(default="", repr=False)
     session_secret: str = ""
     csrf_secret: str = ""
+    database_url: str = field(default="", repr=False)
     owner_id: int | None = None
 
     @classmethod
@@ -98,12 +99,15 @@ class DashboardSettings:
             bot_token=value("DISCORD_TOKEN"),
             session_secret=value("SESSION_SECRET"),
             csrf_secret=value("CSRF_SECRET"),
+            database_url=value("DASHBOARD_DATABASE_URL"),
             owner_id=owner_id,
         )
         if not 1 <= settings.port <= 65535:
             raise DashboardConfigurationError("DASHBOARD_PORT must be between 1 and 65535.")
         if not enabled:
             return settings
+        if settings.database_url and not settings.database_url.startswith(("postgres://", "postgresql://")):
+            raise DashboardConfigurationError("DASHBOARD_DATABASE_URL must be a PostgreSQL connection URL.")
 
         required = (
             "DASHBOARD_PUBLIC_URL",
