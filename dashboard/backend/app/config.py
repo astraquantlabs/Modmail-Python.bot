@@ -102,7 +102,7 @@ class DashboardSettings:
             session_secret=value("SESSION_SECRET"),
             csrf_secret=value("CSRF_SECRET"),
             database_url=value("DASHBOARD_DATABASE_URL"),
-            database_table_prefix=value("DASHBOARD_DATABASE_TABLE_PREFIX") or "dashboard",
+            database_table_prefix=str(values.get("DASHBOARD_DATABASE_TABLE_PREFIX", "dashboard")).strip(),
             owner_id=owner_id,
         )
         if not 1 <= settings.port <= 65535:
