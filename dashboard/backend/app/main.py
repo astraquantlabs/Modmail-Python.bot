@@ -87,13 +87,20 @@ def create_app(
         )
 
         app.state.storage_backend = "postgresql"
-        app.state.installations = PostgresInstallationRegistry(configured.database_url)
-        app.state.agent_nonces = PostgresNonceStore(configured.database_url)
-        app.state.oauth_states = PostgresOAuthStateStore(configured.database_url)
+        app.state.installations = PostgresInstallationRegistry(
+            configured.database_url, table_prefix=configured.database_table_prefix
+        )
+        app.state.agent_nonces = PostgresNonceStore(
+            configured.database_url, table_prefix=configured.database_table_prefix
+        )
+        app.state.oauth_states = PostgresOAuthStateStore(
+            configured.database_url, table_prefix=configured.database_table_prefix
+        )
         app.state.sessions = PostgresSessionStore(
             configured.database_url,
             session_secret=configured.session_secret,
             csrf_secret=configured.csrf_secret,
+            table_prefix=configured.database_table_prefix,
         )
     else:
         app.state.storage_backend = "sqlite"
