@@ -639,6 +639,7 @@ This specification records the user's approval of the complete dashboard design 
 - A versioned WebSocket gateway and outbound bot-side agent integrated into the discord.py bot lifecycle.
 - Signed request/response RPC with correlation IDs, per-installation connections and reconnect backoff.
 - Agent-reported guild mapping; server operations re-check the signed-in user's live Discord guild permissions.
+- Tenant-routing safeguards: agent dispatch re-checks the exact installation/guild authorization pair, and duplicate guild reports are treated as ambiguous instead of selecting an arbitrary installation; regression tests cover both cases.
 - Allowlisted remote operations for health snapshots, server settings reads, AutoMod updates and configuration history. Arbitrary code and arbitrary Discord command execution are not exposed.
 - Persistent SQLite dashboard sessions with AES-GCM-encrypted OAuth access tokens, signed session identifiers and CSRF tokens.
 - Persistent, digest-only OAuth login state with atomic one-time consumption across processes sharing the SQLite database, with concurrent-consumption regression coverage.
@@ -648,7 +649,7 @@ This specification records the user's approval of the complete dashboard design 
 
 **Still required before the Phase 1 gate can pass:**
 - PostgreSQL implementations for installation registry, replay protection, OAuth state and encrypted sessions; the current control plane is single-host SQLite.
-- Complete RBAC/tenant-isolation integration tests and end-to-end tests exercising the real WebSocket server and bot client together.
+- Broader RBAC/tenant-isolation integration coverage and end-to-end tests exercising the real WebSocket server and bot client together.
 - Protocol negotiation beyond the current fixed protocol-version check.
 - Security review of credential lifecycle, session behavior, proxy configuration and RPC authorization.
 - Multi-host deployment verification after shared persistence is implemented.
