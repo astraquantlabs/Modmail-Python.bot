@@ -9,7 +9,7 @@ Do not deploy one separate control plane per bot host if you want one shared das
 - **Cloudflare Pages:** static React frontend and same-origin HTTP proxy for `/api/*` and `/auth/*`.
 - **Central FastAPI API:** Discord OAuth callback, dashboard sessions, installation registry, server authorization, remote agent RPC and WebSocket endpoint.
 - **Bot hosts:** normal discord.py bot process plus the optional outbound dashboard agent. Bot hosts do not need public inbound ports.
-- **Database:** the current registry and replay protection use persistent SQLite files. Run one control-plane API instance with a persistent disk. Do not horizontally scale it yet.
+- **Database:** PostgreSQL is supported for shared installation registry, replay protection, OAuth state and encrypted sessions. SQLite remains available for single-instance development. The live WebSocket connection registry is process-local, so run one API instance until a shared agent-connection broker is added.
 - **WebSocket:** agent connections go directly to the API origin using WSS. The Pages Function currently proxies HTTP API requests, not WebSocket upgrades.
 
 ## 1. Prepare the central API host
@@ -36,7 +36,8 @@ Configure the API host's private environment:
 - `OWNER_ID=YOUR_DISCORD_USER_ID`
 - `SESSION_SECRET=` a cryptographically random value of at least 32 bytes
 - `CSRF_SECRET=` a different cryptographically random value of at least 32 bytes
-- `DASHBOARD_DATA_DIR=` a persistent private directory, for example `/var/lib/programming-bot-dashboard`
+- `DASHBOARD_DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/DATABASE` — recommended for hosted deployments; keep the URL private and use a least-privilege database role
+- `DASHBOARD_DATA_DIR=` a persistent private directory, for example `/var/lib/programming-bot-dashboard` (used by the SQLite fallback)
 
 The API's `DASHBOARD_PUBLIC_URL` is the browser-facing Pages origin. It is not the API origin. Store OAuth secrets, session secrets and database files only on the API host. Never put them in Git, Pages variables prefixed with `VITE_`, or browser code.
 
@@ -46,7 +47,7 @@ Start the central API:
 python -m dashboard.backend.run
 ```
 
-Keep one API instance running and preserve `DASHBOARD_DATA_DIR` across restarts. Dashboard sessions are persisted in SQLite, with OAuth access tokens encrypted using AES-GCM and a key derived from the server-side session secret. OAuth login state is stored as a SHA-256 digest in the persistent SQLite data directory and is consumed atomically once, including across API workers sharing that database. An in-progress login survives an API restart, provided the same persistent data directory is mounted. The registry, replay nonces, OAuth state and encrypted sessions survive restarts, but the control plane remains a single-host deployment; SQLite is not a substitute for a shared PostgreSQL adapter across independent hosts.
+Keep one API instance running for now: agent WebSocket connections are currently held in that process. With `DASHBOARD_DATABASE_URL`, installation credentials, replay nonces, OAuth state and encrypted sessions are stored in PostgreSQL and survive API restarts or process replacement. OAuth access tokens are encrypted using AES-GCM with a key derived from the server-side session secret; OAuth state is stored as a SHA-256 digest and consumed atomically once. If `DASHBOARD_DATABASE_URL` is omitted, SQLite files under `DASHBOARD_DATA_DIR` are used and that directory must be persistent. PostgreSQL persistence alone does not make WebSocket connections multi-instance; a shared connection broker and routing layer are still required before adding API replicas.
 
 ## 2. Create the Cloudflare Pages project
 
@@ -113,7 +114,7 @@ When the three agent variables are present, the bot opens an outbound WSS connec
 
 ## Current release limitations
 
-- The API currently requires one control-plane instance and persistent SQLite storage. A PostgreSQL adapter and shared multi-node session backend are not yet implemented.
+- PostgreSQL-backed shared persistence is implemented and covered by CI integration tests. The API still requires one control-plane instance because live agent WebSocket connections are process-local; multi-instance routing needs a shared connection broker.
 - The agent supports authenticated heartbeats and allowlisted operations for health snapshots, server settings reads, AutoMod updates and configuration history. Broader moderation, security, staff, modmail and programming dashboard modules are not yet exposed through remote RPC.
 - The browser currently supports overview, server selection, foundational AutoMod controls, configuration history and installation management.
 - Do not claim production readiness until the remaining modules, database scaling, session hardening, deployment checks and security review are complete.
