@@ -115,7 +115,7 @@ JOIN_COUNT, JOIN_SECONDS = 8, 15         # join-raid: 8 joins in 15s switches ra
 RAID_MODE_MINUTES = 10                   # ...for 10 minutes
 YOUNG_ACCOUNT_DAYS = 7                   # during raid protection accounts younger than this are kicked
 
-# ---- rules (merged: Python D.S website rules + the extra rules from the old app.py) ----------
+# ---- rules (merged: Developers Home website rules + the extra rules from the old app.py) ----------
 RULES = [
     ("Respect every member", "Treat people respectfully. Harassment, hate speech, threats, discrimination and personal attacks are not acceptable."),
     ("Keep discussions relevant", "Use channels for their intended topics. Avoid flooding, repeated messages and disruptive off-topic content."),
