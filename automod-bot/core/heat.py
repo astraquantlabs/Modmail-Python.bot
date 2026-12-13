@@ -1,4 +1,4 @@
-"""In-memory heat accounting with lazy decay."""
+"""In-memory heat accounting with lazy decay and stale-user pruning."""
 from __future__ import annotations
 import time
 from collections import defaultdict
@@ -19,4 +19,10 @@ class HeatTracker:
         current=time.monotonic() if now is None else now;key=(guild_id,user_id);self._decay(key,current);return round(self._heat[key],3)
     def reset(self,guild_id:int,user_id:int):
         key=(guild_id,user_id);self._heat.pop(key,None);self._updated.pop(key,None)
+    def prune(self,now:float|None=None):
+        current=time.monotonic() if now is None else now
+        for key,updated in list(self._updated.items()):
+            self._decay(key,current)
+            if self._heat.get(key,0)<=0 and current-self._updated.get(key,updated)>3600:
+                self._heat.pop(key,None);self._updated.pop(key,None)
     def clear(self):self._heat.clear();self._updated.clear()
