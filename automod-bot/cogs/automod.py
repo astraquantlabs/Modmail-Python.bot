@@ -51,7 +51,7 @@ class AutomodCog(commands.Cog):
             heat,reached=self.bot.heat.add(message.guild.id,message.author.id,finding.heat)
             punishment="Heat added; no punishment threshold reached"
             if reached:
-                ok,result=await self.bot.punisher.apply(message.guild,message.author,options.get("punishment","auto_mute"),config.get("mute_duration","10m"),f"Automod: {filter_obj.name}")
+                ok,result=await self.bot.punisher.apply(message.guild,message.author,options.get("punishment","auto_mute"),options.get("duration",config.get("mute_duration","10m")),f"Automod: {filter_obj.name}")
                 punishment=result if ok else f"Punishment failed: {result}"
             await log_event(message.guild,config,message.author,filter_obj.name,finding.heat,punishment,message.content,message.jump_url)
             now=time.monotonic();key2=(message.guild.id,message.author.id)
