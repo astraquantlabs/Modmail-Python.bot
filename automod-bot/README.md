@@ -63,6 +63,7 @@ Slash commands synchronize on startup. Prefix defaults to !; change BOT_PREFIX t
 | automod whitelist add/remove user/role/channel ID [filter_key] | Manage global or per-filter exemptions |
 | automod wlshow | Show whitelist entries |
 | automod logging [channel] | Set a log channel; omit to disable |
+| automod allowdomain add/remove example.com | Manage Anti link allowed domains |
 | automod reset | Reset all automod settings after confirmation |
 | blword add word,word,... | Add multiple blacklist entries |
 | blword remove WORD | Remove one entry |
