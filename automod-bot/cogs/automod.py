@@ -26,7 +26,7 @@ class AutomodCog(commands.Cog):
         member=message.author
         if member.id==OWNER_ID or member.guild_permissions.manage_guild or member.guild_permissions.administrator:return True
         whitelist=config.get("whitelist",{})
-        if member.id in whitelist.get("users",[]) or message.channel.id in whitelist.get("channels",[]):return True
+        if member.id in whitelist.get("users",[]) or message.channel.id in whitelist.get("channels",[]) or getattr(message.channel,"parent_id",None) in whitelist.get("channels",[]):return True
         return bool({r.id for r in member.roles}.intersection(whitelist.get("roles",[])))
     async def process_message(self,message,edited=False):
         if not message.guild or message.author.bot or not isinstance(message.author,discord.Member):return
@@ -38,7 +38,7 @@ class AutomodCog(commands.Cog):
             if not options.get("enabled") or (edited and key in ("spam","similar")):continue
             if key=="image_mod" and not await self.bot.db.is_premium(message.guild.id):continue
             scoped=config.get("whitelist",{}).get("per_filter",{}).get(key,{})
-            if message.author.id in scoped.get("users",[]) or message.channel.id in scoped.get("channels",[]):continue
+            if message.author.id in scoped.get("users",[]) or message.channel.id in scoped.get("channels",[]) or getattr(message.channel,"parent_id",None) in scoped.get("channels",[]):continue
             if {r.id for r in message.author.roles}.intersection(scoped.get("roles",[])):continue
             try:finding=await filter_obj.detect(message,options,words)
             except Exception:
