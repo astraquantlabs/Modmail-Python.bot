@@ -1,5 +1,6 @@
 """Hybrid commands for per-server blacklist word management."""
 import discord
+import shlex
 from discord.ext import commands
 from core.utils import base_embed,split_pages
 class WordResetView(discord.ui.View):
@@ -33,7 +34,7 @@ class BlacklistCog(commands.Cog):
         await ctx.send(embed=base_embed("Word Blacklist","Use blword add, remove, show, guide or reset."),ephemeral=ctx.interaction is not None)
     @blword.command(name="add")
     async def add(self,ctx,*,words:str):
-        values=[x.strip() for x in words.split(",") if x.strip()]
+        values=[x.strip() for x in shlex.split(words.replace(",", " ")) if x.strip()]
         if not values:
             await ctx.send("Provide comma-separated words or wildcard patterns.",ephemeral=ctx.interaction is not None);return
         count=await self.bot.db.add_words(ctx.guild.id,values)
