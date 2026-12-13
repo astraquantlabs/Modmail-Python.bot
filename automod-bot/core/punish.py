@@ -32,5 +32,10 @@ class Punisher:
         key=(guild_id,user_id);now=time.monotonic();queue=self.offenses[key]
         while queue and now-queue[0]>7*86400:queue.popleft()
         queue.append(now);return AUTO_MUTE_STEPS[min(len(queue),len(AUTO_MUTE_STEPS))-1][1]
+    def prune(self,now:float|None=None):
+        current=time.monotonic() if now is None else now
+        for key,queue in list(self.offenses.items()):
+            while queue and current-queue[0]>7*86400:queue.popleft()
+            if not queue:self.offenses.pop(key,None)
     def clear_guild(self,guild_id:int):
         for key in [k for k in self.offenses if k[0]==guild_id]:self.offenses.pop(key,None)
