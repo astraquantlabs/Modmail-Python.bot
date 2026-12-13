@@ -24,6 +24,8 @@ class SettingsView(discord.ui.View):
         if not interaction.guild or not interaction.user.guild_permissions.manage_guild and not interaction.user.guild_permissions.administrator:
             await interaction.response.send_message("Manage Server permission is required.",ephemeral=True);return
         self.filter_key=select.values[0]
+        config=await self.bot.db.get_config(interaction.guild_id)
+        self.punishment=config["filters"][self.filter_key].get("punishment","auto_mute")
         await interaction.response.edit_message(view=SettingsView(self.bot,interaction.guild_id,self.filter_key,self.punishment))
     @discord.ui.select(placeholder="Select punishment type",min_values=1,max_values=1,custom_id="automod:settings:punishment")
     async def punishment_select(self,interaction:discord.Interaction,select:discord.ui.Select):
