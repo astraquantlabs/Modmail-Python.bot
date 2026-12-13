@@ -6,6 +6,8 @@ class WordResetView(discord.ui.View):
     def __init__(self,bot):super().__init__(timeout=60);self.bot=bot
     @discord.ui.button(label="Confirm reset",style=discord.ButtonStyle.danger)
     async def confirm(self,interaction,button):
+        if not interaction.guild or not interaction.user.guild_permissions.manage_guild and not interaction.user.guild_permissions.administrator:
+            await interaction.response.send_message("Manage Server permission is required.",ephemeral=True);return
         await self.bot.db.reset_words(interaction.guild_id)
         await interaction.response.edit_message(content="Blacklist cleared.",embed=None,view=None)
     @discord.ui.button(label="Cancel",style=discord.ButtonStyle.secondary)
