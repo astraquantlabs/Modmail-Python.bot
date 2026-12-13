@@ -85,7 +85,7 @@ class AutomodCog(commands.Cog):
     @automod.command(name="settings")
     async def settings(self,ctx):
         config=await self.bot.db.get_config(ctx.guild.id)
-        await ctx.send(embed=settings_embed(config),view=SettingsView(self.bot,ctx.guild.id),ephemeral=ctx.interaction is not None)
+        await ctx.send(embed=settings_embed(config),view=SettingsView(self.bot,ctx.guild.id,"spam",config["filters"]["spam"].get("punishment","auto_mute")),ephemeral=ctx.interaction is not None)
     @automod.command(name="whitelist")
     async def whitelist(self,ctx,action:str,kind:str,target:str,filter_key:str="global"):
         action=action.lower();kind=kind.lower()
