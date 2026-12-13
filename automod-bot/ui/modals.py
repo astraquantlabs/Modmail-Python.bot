@@ -50,8 +50,8 @@ class FilterSettingsModal(discord.ui.Modal):
         await interaction.followup.send("Automod filter settings saved.",ephemeral=True)
 class ConfirmResetView(discord.ui.View):
     def __init__(self,bot):
-        super().__init__(timeout=60);self.bot=bot
-    @discord.ui.button(label="Confirm reset",style=discord.ButtonStyle.danger)
+        super().__init__(timeout=None);self.bot=bot
+    @discord.ui.button(label="Confirm reset",style=discord.ButtonStyle.danger,custom_id="automod:reset:confirm")
     async def confirm(self,interaction:discord.Interaction,button:discord.ui.Button):
         if not interaction.guild or not interaction.user.guild_permissions.manage_guild and not interaction.user.guild_permissions.administrator:
             await interaction.response.send_message("Manage Server permission is required.",ephemeral=True);return
@@ -59,7 +59,8 @@ class ConfirmResetView(discord.ui.View):
         import copy
         config=copy.deepcopy(DEFAULTS);config["filters"]=copy.deepcopy(FILTER_DEFAULTS)
         await self.bot.db.save_config(interaction.guild_id,config)
+        self.bot.heat.clear_guild(interaction.guild_id);self.bot.punisher.clear_guild(interaction.guild_id)
         await interaction.response.edit_message(embed=base_embed("Automod reset","All automod filters and settings have been reset to their defaults."),view=None)
-    @discord.ui.button(label="Cancel",style=discord.ButtonStyle.secondary)
+    @discord.ui.button(label="Cancel",style=discord.ButtonStyle.secondary,custom_id="automod:reset:cancel")
     async def cancel(self,interaction:discord.Interaction,button:discord.ui.Button):
         await interaction.response.edit_message(content="Reset cancelled.",embed=None,view=None)
