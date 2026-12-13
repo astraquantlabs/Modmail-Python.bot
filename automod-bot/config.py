@@ -8,7 +8,7 @@ load_dotenv(ROOT/".env")
 TOKEN=os.getenv("DISCORD_TOKEN","").strip()
 OWNER_ID=int(os.getenv("OWNER_ID","0") or 0)
 PREFIX=os.getenv("BOT_PREFIX","!").strip() or "!"
-BOT_NAME=os.getenv("BOT_NAME","ZEON-style Automod").strip()[:80]
+BOT_NAME=os.getenv("BOT_NAME","Automod").strip()[:80]
 DATABASE_PATH=Path(os.getenv("DATABASE_PATH",str(ROOT/"data"/"automod.sqlite3")))
 HEAT_DECAY_AMOUNT=max(0.0,float(os.getenv("HEAT_DECAY_AMOUNT","1")))
 HEAT_DECAY_SECONDS=max(0.25,float(os.getenv("HEAT_DECAY_SECONDS","3")))
