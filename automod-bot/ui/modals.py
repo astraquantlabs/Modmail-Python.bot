@@ -12,6 +12,8 @@ class FilterSettingsModal(discord.ui.Modal):
         self.window=discord.ui.TextInput(label="Spam window seconds (optional)",placeholder="5",max_length=4,required=False)
         self.add_item(self.heat);self.add_item(self.duration);self.add_item(self.threshold);self.add_item(self.window)
     async def on_submit(self,interaction:discord.Interaction):
+        if not interaction.guild or not interaction.user.guild_permissions.manage_guild and not interaction.user.guild_permissions.administrator:
+            await interaction.response.send_message("Manage Server permission is required.",ephemeral=True);return
         try:heat=float(str(self.heat.value).strip())
         except ValueError:
             await interaction.response.send_message("Heat must be a number.",ephemeral=True);return
@@ -40,8 +42,6 @@ class FilterSettingsModal(discord.ui.Modal):
                 await interaction.response.send_message("Spam window must be between 0.5 and 120 seconds.",ephemeral=True);return
             item["window"]=window
         if self.punishment=="mute":config["mute_duration"]=duration
-        if not interaction.guild or not interaction.user.guild_permissions.manage_guild and not interaction.user.guild_permissions.administrator:
-            await interaction.response.send_message("Manage Server permission is required.",ephemeral=True);return
         await self.bot.db.save_config(interaction.guild_id,config)
         await interaction.response.defer(ephemeral=True)
         if self.source_message is not None:
