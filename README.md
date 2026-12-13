@@ -97,6 +97,10 @@ python -m pytest -q
 
 Read [Contributing](CONTRIBUTING.md) before opening a pull request. CI runs the project's compile, lint and test checks across its configured Python versions.
 
+## Standalone automod-only distribution
+
+A separate lightweight Python 3.11+ automod-only bot is available in [automod-bot/](automod-bot/README.md). It uses discord.py, aiosqlite and python-dotenv, keeps all 14 filters disabled by default, and has its own SQLite database, commands, persistent configuration panels and CI test job. It is a standalone subproject and does not replace the existing multi-purpose Programming Bot.
+
 ## Project documentation
 
 | Document | Purpose |
