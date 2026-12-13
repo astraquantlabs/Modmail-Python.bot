@@ -14,6 +14,7 @@ class LinkFilter(BaseFilter):
     async def detect(self,message,settings,words=None):
         allowed={str(x).lower().strip(".") for x in settings.get("allowed_domains",[]) if x}
         for url in URL_RE.findall(message.content):
+            if INVITE_RE.search(url):continue
             host=_host(url)
             if host and not any(host==domain or host.endswith("."+domain) for domain in allowed):
                 return Finding(float(settings.get("heat",100)),f"Unauthorized URL host: {host[:100]}")
