@@ -1,0 +1,1 @@
+"""Automod core package."""
