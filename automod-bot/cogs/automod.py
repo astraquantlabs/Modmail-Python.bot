@@ -113,6 +113,17 @@ class AutomodCog(commands.Cog):
         config=await self.bot.db.get_config(ctx.guild.id);config["log_channel_id"]=channel.id if channel else None
         await self.bot.db.save_config(ctx.guild.id,config)
         await ctx.send("Automod logging updated.",ephemeral=ctx.interaction is not None)
+    @automod.command(name="allowdomain",help="Add or remove a domain allowed by Anti link.")
+    async def allowdomain(self,ctx,action:str,domain:str):
+        import re
+        action=action.lower();domain=domain.lower().strip().rstrip(".")
+        if action not in ("add","remove") or not re.fullmatch(r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}",domain):
+            await ctx.send("Usage: automod allowdomain <add|remove> example.com",ephemeral=ctx.interaction is not None);return
+        config=await self.bot.db.get_config(ctx.guild.id);allowed=config["filters"]["links"].setdefault("allowed_domains",[])
+        if action=="add" and domain not in allowed:allowed.append(domain)
+        elif action=="remove" and domain in allowed:allowed.remove(domain)
+        await self.bot.db.save_config(ctx.guild.id,config)
+        await ctx.send(f"Allowed-domain list updated ({action} {domain}).",ephemeral=ctx.interaction is not None)
     @automod.command(name="manage")
     async def manage(self,ctx,filter_key:str,enabled:bool|None=None):
         if filter_key not in FILTERS:
