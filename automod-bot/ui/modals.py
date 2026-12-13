@@ -41,7 +41,7 @@ class FilterSettingsModal(discord.ui.Modal):
             if not 0.5<=window<=120:
                 await interaction.response.send_message("Spam window must be between 0.5 and 120 seconds.",ephemeral=True);return
             item["window"]=window
-        if self.punishment=="mute":config["mute_duration"]=duration
+        if self.punishment=="mute":item["duration"]=duration
         await self.bot.db.save_config(interaction.guild_id,config)
         await interaction.response.defer(ephemeral=True)
         if self.source_message is not None:
