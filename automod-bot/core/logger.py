@@ -5,9 +5,11 @@ from core.utils import base_embed
 async def log_event(guild:discord.Guild,config:dict,member:discord.Member,filter_name:str,heat:float,punishment:str,content:str,jump_url:str)->None:
     channel_id=config.get("log_channel_id")
     if not channel_id:return
-    channel=guild.get_channel(int(channel_id))
+    try:channel_id=int(channel_id)
+    except (TypeError,ValueError):return
+    channel=guild.get_channel(channel_id)
     if channel is None:
-        try:channel=await guild.fetch_channel(int(channel_id))
+        try:channel=await guild.fetch_channel(channel_id)
         except (discord.NotFound,discord.Forbidden,discord.HTTPException,ValueError):return
     if not isinstance(channel,(discord.TextChannel,discord.Thread)):return
     embed=base_embed(f"Automod • {filter_name}",color=0xE67E22)
