@@ -11,6 +11,8 @@ from core.punish import Punisher
 from database import Database
 from ui.setup_view import SetupView
 from ui.settings_view import SettingsView
+from ui.modals import ConfirmResetView
+from cogs.blword import WordResetView
 logging.basicConfig(level=logging.INFO,format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log=logging.getLogger("automod")
 class AutomodBot(commands.Bot):
@@ -30,6 +32,8 @@ class AutomodBot(commands.Bot):
             await self.load_extension(extension)
         self.add_view(SetupView(self))
         self.add_view(SettingsView(self))
+        self.add_view(ConfirmResetView(self))
+        self.add_view(WordResetView(self))
         try:
             synced=await self.tree.sync()
             log.info("Synced %d application commands",len(synced))
