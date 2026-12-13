@@ -2,14 +2,14 @@
 import discord
 from core.utils import base_embed,parse_duration
 from filters import FILTER_NAMES
-from ui.settings_view import settings_embed
 class FilterSettingsModal(discord.ui.Modal):
-    def __init__(self,bot,filter_key:str,punishment:str):
+    def __init__(self,bot,filter_key:str,punishment:str,source_message=None):
         super().__init__(title=f"Settings for {FILTER_NAMES[filter_key]}",timeout=300)
-        self.bot=bot;self.filter_key=filter_key;self.punishment=punishment
+        self.bot=bot;self.filter_key=filter_key;self.punishment=punishment;self.source_message=source_message
         self.heat=discord.ui.TextInput(label="Heat Value (0.01–100)",placeholder="100",max_length=12,required=True)
-        self.duration=discord.ui.TextInput(label="Mute Duration (e.g. 10m)",placeholder="10m",max_length=16,required=False)
-        self.add_item(self.heat);self.add_item(self.duration)
+        self.duration=discord.ui.TextInput(label="Mute Duration (e.g. 10m)",placeholder="10m",max_length=16,required=punishment=="mute")
+        self.threshold=discord.ui.TextInput(label="Detection threshold / limit (optional)",placeholder="Leave blank to keep current",max_length=12,required=False)
+        self.add_item(self.heat);self.add_item(self.duration);self.add_item(self.threshold)
     async def on_submit(self,interaction:discord.Interaction):
         try:heat=float(str(self.heat.value).strip())
         except ValueError:
@@ -21,9 +21,22 @@ class FilterSettingsModal(discord.ui.Modal):
             await interaction.response.send_message("Mute duration must be a valid value such as 10m, 1h or 1d (maximum 28 days).",ephemeral=True);return
         config=await self.bot.db.get_config(interaction.guild_id)
         item=config["filters"][self.filter_key];item["heat"]=heat;item["punishment"]=self.punishment
+        raw_threshold=str(self.threshold.value).strip()
+        if raw_threshold:
+            try: threshold=int(raw_threshold)
+            except ValueError:
+                await interaction.response.send_message("Detection threshold must be a whole number.",ephemeral=True);return
+            if not 1<=threshold<=2000:
+                await interaction.response.send_message("Detection threshold must be between 1 and 2000.",ephemeral=True);return
+            threshold_key={"spam":"threshold","mentions":"threshold","emoji":"threshold","attachments":"threshold","zalgo":"threshold","similar":"threshold","newlines":"threshold","caps":"min_length","characters":"limit"}.get(self.filter_key)
+            if threshold_key:item[threshold_key]=threshold
         if self.punishment=="mute":config["mute_duration"]=duration
         await self.bot.db.save_config(interaction.guild_id,config)
-        await interaction.response.send_message("Saved. Refresh the Automod Master Settings panel to view the updated policy.",ephemeral=True)
+        await interaction.response.defer(ephemeral=True)
+        if self.source_message is not None:
+            from ui.settings_view import SettingsView,settings_embed
+            await self.source_message.edit(embed=settings_embed(config),view=SettingsView(self.bot,interaction.guild_id,self.filter_key,self.punishment))
+        await interaction.followup.send("Automod filter settings saved.",ephemeral=True)
 class ConfirmResetView(discord.ui.View):
     def __init__(self,bot):
         super().__init__(timeout=60);self.bot=bot
