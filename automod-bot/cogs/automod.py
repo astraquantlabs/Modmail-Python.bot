@@ -107,6 +107,7 @@ class AutomodCog(commands.Cog):
     async def wlshow(self,ctx):
         config=await self.bot.db.get_config(ctx.guild.id);wl=config["whitelist"]
         lines=[f"**{label}:** "+(", ".join(map(str,wl.get(key,[]))) or "None") for key,label in (("users","Users"),("roles","Roles"),("channels","Channels"))]
+        for filter_name,entries in wl.get("per_filter",{}).items():lines.append(f"**{filter_name}:** {entries}")
         await ctx.send(embed=base_embed("Automod Whitelist","\n".join(lines)),ephemeral=ctx.interaction is not None)
     @automod.command(name="logging")
     async def logging(self,ctx,channel:discord.TextChannel|None=None):
