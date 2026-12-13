@@ -2,7 +2,7 @@
 from __future__ import annotations
 import time
 import discord
-from discord.ext import commands
+from discord.ext import commands,tasks
 from config import OWNER_ID,WARNING_DELETE_SECONDS
 from core.logger import log_event
 from core.utils import base_embed
@@ -12,7 +12,16 @@ from ui.setup_view import SetupView,setup_embed
 from ui.settings_view import SettingsView,settings_embed
 class AutomodCog(commands.Cog):
     def __init__(self,bot):
-        self.bot=bot;self.notice_times={}
+        self.bot=bot;self.notice_times={};self.cleanup.start()
+    def cog_unload(self):self.cleanup.cancel()
+    @tasks.loop(minutes=10)
+    async def cleanup(self):
+        now=time.monotonic()
+        self.bot.heat.prune(now);self.bot.punisher.prune(now)
+        for detector in FILTERS.values():
+            if hasattr(detector,"prune"):detector.prune(now)
+        for key,last in list(self.notice_times.items()):
+            if now-last>60:self.notice_times.pop(key,None)
     def bypassed(self,message,config):
         member=message.author
         if member.id==OWNER_ID or member.guild_permissions.manage_guild or member.guild_permissions.administrator:return True
