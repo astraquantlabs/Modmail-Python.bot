@@ -14,6 +14,8 @@ class FilterSettingsModal(discord.ui.Modal):
     async def on_submit(self,interaction:discord.Interaction):
         if not interaction.guild or not interaction.user.guild_permissions.manage_guild and not interaction.user.guild_permissions.administrator:
             await interaction.response.send_message("Manage Server permission is required.",ephemeral=True);return
+        if self.filter_key=="image_mod" and not await self.bot.db.is_premium(interaction.guild_id):
+            await interaction.response.send_message("Image Moderation is premium-only for this server.",ephemeral=True);return
         try:heat=float(str(self.heat.value).strip())
         except ValueError:
             await interaction.response.send_message("Heat must be a number.",ephemeral=True);return
