@@ -4,14 +4,14 @@ import shlex
 from discord.ext import commands
 from core.utils import base_embed,split_pages
 class WordResetView(discord.ui.View):
-    def __init__(self,bot):super().__init__(timeout=60);self.bot=bot
-    @discord.ui.button(label="Confirm reset",style=discord.ButtonStyle.danger)
+    def __init__(self,bot):super().__init__(timeout=None);self.bot=bot
+    @discord.ui.button(label="Confirm reset",style=discord.ButtonStyle.danger,custom_id="automod:blword:reset:confirm")
     async def confirm(self,interaction,button):
         if not interaction.guild or not interaction.user.guild_permissions.manage_guild and not interaction.user.guild_permissions.administrator:
             await interaction.response.send_message("Manage Server permission is required.",ephemeral=True);return
         await self.bot.db.reset_words(interaction.guild_id)
         await interaction.response.edit_message(content="Blacklist cleared.",embed=None,view=None)
-    @discord.ui.button(label="Cancel",style=discord.ButtonStyle.secondary)
+    @discord.ui.button(label="Cancel",style=discord.ButtonStyle.secondary,custom_id="automod:blword:reset:cancel")
     async def cancel(self,interaction,button):
         await interaction.response.edit_message(content="Reset cancelled.",embed=None,view=None)
 class WordPages(discord.ui.View):
