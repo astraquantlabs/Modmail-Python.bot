@@ -19,7 +19,7 @@ class SettingsView(discord.ui.View):
         super().__init__(timeout=None);self.bot=bot;self.guild_id=guild_id;self.filter_key=filter_key;self.punishment=punishment
         self.filter_select.options=[discord.SelectOption(label=name,value=key,default=key==filter_key) for key,name in FILTER_NAMES.items()]
         self.punishment_select.options=[discord.SelectOption(label=x.replace("_"," ").title(),value=x,default=x==punishment) for x in ("mute","kick","ban","auto_mute")]
-    @discord.ui.select(placeholder="Select a filter",min_values=1,max_values=1,custom_id="automod:settings:filter")
+    @discord.ui.select(placeholder="Anti spam",min_values=1,max_values=1,custom_id="automod:settings:filter")
     async def filter_select(self,interaction:discord.Interaction,select:discord.ui.Select):
         self.filter_key=select.values[0]
         await interaction.response.edit_message(view=SettingsView(self.bot,interaction.guild_id,self.filter_key,self.punishment))
