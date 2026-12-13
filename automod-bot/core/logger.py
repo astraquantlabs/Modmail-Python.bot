@@ -1,10 +1,13 @@
 """Moderation audit embeds delivered to a configured guild log channel."""
 from __future__ import annotations
+import logging
 import discord
 from core.utils import base_embed
 async def log_event(guild:discord.Guild,config:dict,member:discord.Member,filter_name:str,heat:float,punishment:str,content:str,jump_url:str)->None:
     channel_id=config.get("log_channel_id")
-    if not channel_id:return
+    if not channel_id:
+        logging.getLogger("automod.audit").info("guild=%s member=%s filter=%s heat=%s punishment=%s message=%r jump=%s",guild.id,member.id,filter_name,heat,punishment,content[:500],jump_url)
+        return
     try:channel_id=int(channel_id)
     except (TypeError,ValueError):return
     channel=guild.get_channel(channel_id)
@@ -19,4 +22,6 @@ async def log_event(guild:discord.Guild,config:dict,member:discord.Member,filter
     embed.add_field(name="Message",value=(content[:1000] or "[No text content]").replace(chr(96)*3,"'''"),inline=False)
     if jump_url:embed.add_field(name="Message link",value=f"[Jump to message]({jump_url})",inline=False)
     try:await channel.send(embed=embed,allowed_mentions=discord.AllowedMentions.none())
-    except (discord.Forbidden,discord.HTTPException):return
+    except (discord.Forbidden,discord.HTTPException) as exc:
+        logging.getLogger("automod.audit").warning("Could not send guild automod log for guild %s: %s",guild.id,exc)
+        logging.getLogger("automod.audit").info("guild=%s member=%s filter=%s heat=%s punishment=%s message=%r jump=%s",guild.id,member.id,filter_name,heat,punishment,content[:500],jump_url)
