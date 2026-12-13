@@ -1,6 +1,6 @@
 # Lightweight Automod Bot
 
-A standalone, automod-only Discord bot inspired by the configurable moderation workflows found in ZEON Management, Turtle, Zipper and Red. This is an independent implementation; it does not copy proprietary source code or claim feature parity with those services.
+A standalone, configurable moderation system with independent implementation, focused on clear controls, predictable enforcement and lightweight operation.
 
 ## Features
 
