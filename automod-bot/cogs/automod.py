@@ -32,7 +32,7 @@ class AutomodCog(commands.Cog):
         if not message.guild or message.author.bot or not isinstance(message.author,discord.Member):return
         config=await self.bot.db.get_config(message.guild.id)
         if not config.get("enabled") or self.bypassed(message,config):return
-        words=await self.bot.db.list_words(message.guild.id)
+        words=await self.bot.db.list_words(message.guild.id) if config.get("filters",{}).get("blacklist",{}).get("enabled") else []
         for key,filter_obj in FILTERS.items():
             options=config.get("filters",{}).get(key,{})
             if not options.get("enabled") or (edited and key in ("spam","similar")):continue
