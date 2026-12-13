@@ -75,7 +75,7 @@ class AutomodCog(commands.Cog):
     @automod.command(name="enable")
     async def enable(self,ctx):
         config=await self.bot.db.get_config(ctx.guild.id)
-        await ctx.send(embed=setup_embed(config),view=SetupView(self.bot),ephemeral=ctx.interaction is not None)
+        await ctx.send(embed=setup_embed(config),view=SetupView(self.bot,config),ephemeral=ctx.interaction is not None)
     @automod.command(name="disable")
     async def disable(self,ctx):
         config=await self.bot.db.get_config(ctx.guild.id)
