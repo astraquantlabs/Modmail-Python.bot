@@ -9,7 +9,8 @@ class FilterSettingsModal(discord.ui.Modal):
         self.heat=discord.ui.TextInput(label="Heat Value (0.01–100)",placeholder="100",max_length=12,required=True)
         self.duration=discord.ui.TextInput(label="Mute Duration (e.g. 10m)",placeholder="10m",max_length=16,required=punishment=="mute")
         self.threshold=discord.ui.TextInput(label="Detection threshold / limit (optional)",placeholder="Leave blank to keep current",max_length=12,required=False)
-        self.add_item(self.heat);self.add_item(self.duration);self.add_item(self.threshold)
+        self.window=discord.ui.TextInput(label="Spam window seconds (optional)",placeholder="5",max_length=4,required=False)
+        self.add_item(self.heat);self.add_item(self.duration);self.add_item(self.threshold);self.add_item(self.window)
     async def on_submit(self,interaction:discord.Interaction):
         try:heat=float(str(self.heat.value).strip())
         except ValueError:
@@ -30,7 +31,17 @@ class FilterSettingsModal(discord.ui.Modal):
                 await interaction.response.send_message("Detection threshold must be between 1 and 2000.",ephemeral=True);return
             threshold_key={"spam":"threshold","mentions":"threshold","emoji":"threshold","attachments":"threshold","zalgo":"threshold","similar":"threshold","newlines":"threshold","caps":"min_length","characters":"limit"}.get(self.filter_key)
             if threshold_key:item[threshold_key]=threshold
+        raw_window=str(self.window.value).strip()
+        if raw_window and self.filter_key=="spam":
+            try:window=float(raw_window)
+            except ValueError:
+                await interaction.response.send_message("Spam window must be a number of seconds.",ephemeral=True);return
+            if not 0.5<=window<=120:
+                await interaction.response.send_message("Spam window must be between 0.5 and 120 seconds.",ephemeral=True);return
+            item["window"]=window
         if self.punishment=="mute":config["mute_duration"]=duration
+        if not interaction.guild or not interaction.user.guild_permissions.manage_guild and not interaction.user.guild_permissions.administrator:
+            await interaction.response.send_message("Manage Server permission is required.",ephemeral=True);return
         await self.bot.db.save_config(interaction.guild_id,config)
         await interaction.response.defer(ephemeral=True)
         if self.source_message is not None:
@@ -42,6 +53,8 @@ class ConfirmResetView(discord.ui.View):
         super().__init__(timeout=60);self.bot=bot
     @discord.ui.button(label="Confirm reset",style=discord.ButtonStyle.danger)
     async def confirm(self,interaction:discord.Interaction,button:discord.ui.Button):
+        if not interaction.guild or not interaction.user.guild_permissions.manage_guild and not interaction.user.guild_permissions.administrator:
+            await interaction.response.send_message("Manage Server permission is required.",ephemeral=True);return
         from config import DEFAULTS,FILTER_DEFAULTS
         import copy
         config=copy.deepcopy(DEFAULTS);config["filters"]=copy.deepcopy(FILTER_DEFAULTS)
