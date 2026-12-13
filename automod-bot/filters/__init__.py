@@ -10,8 +10,8 @@ from .mentions import MentionFilter
 from .spam import SimilarFilter,SpamFilter
 from .zalgo import ZalgoFilter
 FILTERS={item.key:item for item in (
-    SpamFilter(),CapsFilter(),LinkFilter(),InviteFilter(),MentionFilter(),EmojiFilter(),
-    NsfwLinkFilter(),AttachmentFilter(),ZalgoFilter(),SimilarFilter(),CharacterFilter(),
+    SpamFilter(),CapsFilter(),InviteFilter(),NsfwLinkFilter(),LinkFilter(),MentionFilter(),
+    EmojiFilter(),AttachmentFilter(),ZalgoFilter(),SimilarFilter(),CharacterFilter(),
     NewlineFilter(),BlacklistFilter(),ImageModerationFilter())}
 FILTER_NAMES={key:item.name for key,item in FILTERS.items()}
 FILTER_DESCRIPTIONS={key:item.description for key,item in FILTERS.items()}
