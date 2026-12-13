@@ -22,7 +22,7 @@ class Database:
     def _defaults(self):
         result=copy.deepcopy(DEFAULTS);result["filters"]=copy.deepcopy(FILTER_DEFAULTS);return result
     async def get_config(self,guild_id:int)->dict[str,Any]:
-        if guild_id in self.cache:return self.cache[guild_id]
+        if guild_id in self.cache:return copy.deepcopy(self.cache[guild_id])
         if self.connection is None:raise RuntimeError("Database is not initialized")
         cur=await self.connection.execute("SELECT config_json FROM guild_config WHERE guild_id=?",(guild_id,));row=await cur.fetchone();config=self._defaults()
         if row:
@@ -34,15 +34,15 @@ class Database:
                         if key in merged and isinstance(value,dict):merged[key].update(value)
                     config["filters"]=merged
             except (ValueError,TypeError,AttributeError):pass
-        self.cache[guild_id]=config;return config
+        self.cache[guild_id]=copy.deepcopy(config);return copy.deepcopy(config)
     async def save_config(self,guild_id:int,config:dict[str,Any]):
         if self.connection is None:raise RuntimeError("Database is not initialized")
         payload=json.dumps(config,separators=(",",":"),ensure_ascii=False)
         async with self._write_lock:
             await self.connection.execute("INSERT INTO guild_config VALUES(?,?) ON CONFLICT(guild_id) DO UPDATE SET config_json=excluded.config_json",(guild_id,payload))
-            await self.connection.commit();self.cache[guild_id]=config
+            await self.connection.commit();self.cache[guild_id]=copy.deepcopy(config)
     async def update_config(self,guild_id:int,mutator):
-        value=copy.deepcopy(await self.get_config(guild_id));mutator(value);await self.save_config(guild_id,value);return value
+        value=await self.get_config(guild_id);mutator(value);await self.save_config(guild_id,value);return value
     async def list_words(self,guild_id:int)->list[str]:
         if guild_id in self.word_cache:return list(self.word_cache[guild_id])
         if self.connection is None:raise RuntimeError("Database is not initialized")
@@ -51,6 +51,7 @@ class Database:
         return list(self.word_cache[guild_id])
     async def add_words(self,guild_id:int,words:list[str])->int:
         if self.connection is None:raise RuntimeError("Database is not initialized")
+        await self.list_words(guild_id)
         clean=sorted({word.strip()[:80] for word in words if word.strip()})
         async with self._write_lock:
             before=self.connection.total_changes
