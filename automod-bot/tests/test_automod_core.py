@@ -74,6 +74,8 @@ def test_link_invite_and_nsfw_filters():
     async def run():
         assert await LinkFilter().detect(fake_message("https://example.com"),{"heat":100})
         assert await InviteFilter().detect(fake_message("discord.gg/abc123"),{"heat":100})
+        assert await LinkFilter().detect(fake_message("discord.gg/abc123"),{"heat":100}) is None
+        assert await LinkFilter().detect(fake_message("https://trusted.example"),{"heat":100,"allowed_domains":["trusted.example"]}) is None
         assert await NsfwLinkFilter().detect(fake_message("visit pornhub.com"),{"heat":100})
         assert await LinkFilter().detect(fake_message("example.com"),{"heat":100})
     asyncio.run(run())
