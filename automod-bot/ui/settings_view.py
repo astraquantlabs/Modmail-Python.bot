@@ -31,4 +31,4 @@ class SettingsView(discord.ui.View):
     async def configure(self,interaction:discord.Interaction,button:discord.ui.Button):
         if not interaction.guild:
             await interaction.response.send_message("Server only.",ephemeral=True);return
-        await interaction.response.send_modal(FilterSettingsModal(self.bot,self.filter_key,self.punishment))
+        await interaction.response.send_modal(FilterSettingsModal(self.bot,self.filter_key,self.punishment,interaction.message))
