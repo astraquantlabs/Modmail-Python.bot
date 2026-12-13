@@ -21,14 +21,18 @@ class SettingsView(discord.ui.View):
         self.punishment_select.options=[discord.SelectOption(label=x.replace("_"," ").title(),value=x,default=x==punishment) for x in ("mute","kick","ban","auto_mute")]
     @discord.ui.select(placeholder="Anti spam",min_values=1,max_values=1,custom_id="automod:settings:filter")
     async def filter_select(self,interaction:discord.Interaction,select:discord.ui.Select):
+        if not interaction.guild or not interaction.user.guild_permissions.manage_guild and not interaction.user.guild_permissions.administrator:
+            await interaction.response.send_message("Manage Server permission is required.",ephemeral=True);return
         self.filter_key=select.values[0]
         await interaction.response.edit_message(view=SettingsView(self.bot,interaction.guild_id,self.filter_key,self.punishment))
     @discord.ui.select(placeholder="Select punishment type",min_values=1,max_values=1,custom_id="automod:settings:punishment")
     async def punishment_select(self,interaction:discord.Interaction,select:discord.ui.Select):
+        if not interaction.guild or not interaction.user.guild_permissions.manage_guild and not interaction.user.guild_permissions.administrator:
+            await interaction.response.send_message("Manage Server permission is required.",ephemeral=True);return
         self.punishment=select.values[0]
         await interaction.response.edit_message(view=SettingsView(self.bot,interaction.guild_id,self.filter_key,self.punishment))
     @discord.ui.button(label="Configure selected filter",style=discord.ButtonStyle.primary,custom_id="automod:settings:configure")
     async def configure(self,interaction:discord.Interaction,button:discord.ui.Button):
-        if not interaction.guild:
+        if not interaction.guild or not interaction.user.guild_permissions.manage_guild and not interaction.user.guild_permissions.administrator:
             await interaction.response.send_message("Server only.",ephemeral=True);return
         await interaction.response.send_modal(FilterSettingsModal(self.bot,self.filter_key,self.punishment,interaction.message))
