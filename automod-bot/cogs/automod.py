@@ -7,7 +7,7 @@ from config import OWNER_ID,WARNING_DELETE_SECONDS
 from core.logger import log_event
 from core.utils import base_embed
 from filters import FILTERS,FILTER_NAMES
-from ui.help_view import HelpView
+from ui.help_view import HelpView,help_embed
 from ui.setup_view import SetupView,setup_embed
 from ui.settings_view import SettingsView,settings_embed
 class AutomodCog(commands.Cog):
@@ -62,7 +62,7 @@ class AutomodCog(commands.Cog):
     @commands.guild_only()
     @commands.has_guild_permissions(manage_guild=True)
     async def automod(self,ctx):
-        view=HelpView();await ctx.send(embed=view.embed() if hasattr(view,"embed") else base_embed("Automod Help","Use the buttons and module selector below."),view=view,ephemeral=ctx.interaction is not None)
+        view=HelpView();await ctx.send(embed=help_embed(0),view=view,ephemeral=ctx.interaction is not None)
     @automod.command(name="enable")
     async def enable(self,ctx):
         config=await self.bot.db.get_config(ctx.guild.id)
