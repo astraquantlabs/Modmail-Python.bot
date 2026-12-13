@@ -25,4 +25,6 @@ class HeatTracker:
             self._decay(key,current)
             if self._heat.get(key,0)<=0 and current-self._updated.get(key,updated)>3600:
                 self._heat.pop(key,None);self._updated.pop(key,None)
+    def clear_guild(self,guild_id:int):
+        for key in [key for key in self._heat if key[0]==guild_id]:self.reset(*key)
     def clear(self):self._heat.clear();self._updated.clear()
