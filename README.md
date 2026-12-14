@@ -4,6 +4,8 @@
 
 Programming Bot brings developer utilities, community tools, moderation, automod, raid protection, and member support into one self-hosted Python project. Its cog-based architecture keeps features separated so contributors can maintain and extend the bot without turning the project into one giant file.
 
+> **Legacy Python edition:** The current Bun + TypeScript implementation is maintained separately at [AstraQuant Labs / Programming Bot](https://github.com/astraquantlabs/Mail_Mod). This repository remains public for existing Python deployments and contributors; it is not a drop-in upgrade path.
+
 [![CI](https://github.com/astraquantlabs/Modmail-Python.bot/actions/workflows/ci.yml/badge.svg)](https://github.com/astraquantlabs/Modmail-Python.bot/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
